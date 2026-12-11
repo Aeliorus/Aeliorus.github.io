@@ -187,8 +187,8 @@
       switchStop: (ct, nt) => `Arrêter le ${ct} et lancer le ${nt}`, keepBoth: 'Garder les deux en même temps',
       copiedN: (n) => `${n} entrée${n > 1 ? 's' : ''} copiée${n > 1 ? 's' : ''}`, copiedAll: (n) => `Les ${n} entrées ont été copiées`,
       shareTitle: 'Copier les données pour…', shareRead: '👀 Les lire', shareReadSub: 'Texte lisible, à envoyer ou à garder (comme avant)',
-      shareMove: '📲 Un autre téléphone', shareMoveSub: 'Texte codé avec l’accueil et les archives, à coller dans Little Tracker sur l’autre téléphone (Paramètres › icône d’import en haut)',
-      moveHead: (n) => `Little Tracker · transfert de ${n} entrée${n > 1 ? 's' : ''} (accueil et archives)\nÀ coller dans Little Tracker : Paramètres › icône d’import en haut`,
+      shareMove: '📲 Un autre téléphone', shareMoveSub: 'Texte codé avec les entrées de l’accueil, à coller dans Little Tracker sur l’autre téléphone (Paramètres › icône d’import en haut)',
+      moveHead: (n) => `Little Tracker · transfert de ${n} entrée${n > 1 ? 's' : ''}\nÀ coller dans Little Tracker : Paramètres › icône d’import en haut`,
       movedAll: (n) => `Code de transfert copié (${n} entrée${n > 1 ? 's' : ''})`,
       importTitle: 'Importer des données', importBtn: 'Importer des données',
       importHelp: 'Sur l’autre téléphone : « Copier les données » › « Un autre téléphone », envoyez le message, puis collez-le ici en entier.',
@@ -291,8 +291,8 @@
       switchStop: (ct, nt) => `Stop ${ct} and start ${nt}`, keepBoth: 'Keep both running',
       copiedN: (n) => `Copied ${n} entr${n > 1 ? 'ies' : 'y'}`, copiedAll: (n) => `Copied all ${n} entries`,
       shareTitle: 'Copy the data to…', shareRead: '👀 Read it', shareReadSub: 'Readable text, to send or keep (as before)',
-      shareMove: '📲 Another phone', shareMoveSub: 'Coded text with the home entries and the archive, to paste into Little Tracker on the other phone (Settings › import icon at the top)',
-      moveHead: (n) => `Little Tracker · transfer of ${n} entr${n > 1 ? 'ies' : 'y'} (home and archive)\nPaste into Little Tracker: Settings › import icon at the top`,
+      shareMove: '📲 Another phone', shareMoveSub: 'Coded text with the home screen entries, to paste into Little Tracker on the other phone (Settings › import icon at the top)',
+      moveHead: (n) => `Little Tracker · transfer of ${n} entr${n > 1 ? 'ies' : 'y'}\nPaste into Little Tracker: Settings › import icon at the top`,
       movedAll: (n) => `Transfer code copied (${n} entr${n > 1 ? 'ies' : 'y'})`,
       importTitle: 'Import data', importBtn: 'Import data',
       importHelp: 'On the other phone: “Copy all data” › “Another phone”, send the message, then paste all of it here.',
@@ -648,29 +648,28 @@
   };
   // "Copy all data" first asks what the copy is for: reading (the readable text) or another phone (a code)
   const copyAll = () => {
-    if (!state.logs.length && !state.archive.length) return showToast(L().nothingCopy);
+    if (!state.logs.length) return showToast(L().nothingCopy);
     moveCode = null;
-    const logs = state.logs, archive = state.archive;
-    encodeEntries(logs, archive).then(c => { if (state.shareChoice && state.logs === logs && state.archive === archive) moveCode = c; }).catch(() => {});
+    const logs = state.logs;
+    encodeEntries(logs).then(c => { if (state.shareChoice && state.logs === logs) moveCode = c; }).catch(() => {});
     upd({ shareChoice: true });
   };
   const copyRead = () => {
     state.shareChoice = false;
-    if (!state.logs.length) return showToast(L().nothingCopy);
     const order = { sleep: 0, eat: 1, poop: 2, obs: 3 };
     const g = [...state.logs].sort((a, b) => order[a.type] - order[b.type] || a.timestamp - b.timestamp);
     copy(g.map(lineFor).join('\n\n'), L().copiedAll(g.length));
   };
   const copyMove = async () => {
-    const n = transferCount();
+    const n = state.logs.length;
     let code = moveCode;
-    if (!code) { try { code = await encodeEntries(state.logs, state.archive); } catch (e) { state.shareChoice = false; return showToast(L().copyFail); } }
+    if (!code) { try { code = await encodeEntries(state.logs); } catch (e) { state.shareChoice = false; return showToast(L().copyFail); } }
     state.shareChoice = false;
     copy(`${L().moveHead(n)}\n${code}`, L().movedAll(n));
   };
 
   // ---------- transfer between phones ----------
-  // The home entries (e) and the archived ones that are not on the home screen (a) are written as JSON, compressed (deflate) when the browser can, and turned into letters
+  // The entries of the home screen (not the archive) are written as JSON, compressed (deflate) when the browser can, and turned into letters
   // and digits only (base64url), so the code survives a text message. "LT1:" = compressed, "LT0:" = not.
   // The code carries everything (ids, times to the second), so importing it twice adds nothing twice
   // and an entry edited on the other phone replaces the old one instead of making a copy.
@@ -679,15 +678,12 @@
   const unb64u = (txt) => { const s = atob(txt.replace(/-/g, '+').replace(/_/g, '/')); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; };
   const pipeBytes = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
   const canZip = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
-  const archiveOnly = (logs, archive) => { const home = new Set(logs.map(e => e.id)); return archive.filter(e => !home.has(e.id)); };
-  const transferCount = () => state.logs.length + archiveOnly(state.logs, state.archive).length;
-  const encodeEntries = async (logs, archive) => {
-    const raw = new TextEncoder().encode(JSON.stringify({ v: 2, e: logs, a: archiveOnly(logs, archive) }));
+  const encodeEntries = async (entries) => {
+    const raw = new TextEncoder().encode(JSON.stringify({ v: 1, e: entries }));
     if (canZip()) { try { return 'LT1:' + b64u(await pipeBytes(raw, new CompressionStream('deflate-raw'))); } catch (e) {} }
     return 'LT0:' + b64u(raw);
   };
-  // the entries found in a pasted text; null = no code, false = a code that can't be read.
-  // Each entry gets a "home" mark (on the other phone's home screen or only in its archive), not saved.
+  // the entries found in a pasted text; null = no code, false = a code that can't be read
   const decodeEntries = async (text) => {
     const m = /LT([01]):([A-Za-z0-9_-]+)/.exec(text || '');
     if (!m) return null;
@@ -696,8 +692,7 @@
       if (m[1] === '1') { if (!canZip()) return false; bytes = await pipeBytes(bytes, new DecompressionStream('deflate-raw')); }
       const data = JSON.parse(new TextDecoder().decode(bytes));
       if (!data || !Array.isArray(data.e)) return false;
-      const mark = (list, home) => (Array.isArray(list) ? list : []).map(cleanEntry).filter(Boolean).map(e => ({ e, home }));
-      return [...mark(data.e, true), ...mark(data.a, false)];
+      return data.e.map(cleanEntry).filter(Boolean);
     } catch (e) { return false; }
   };
   // keep only the fields an entry can have, with the right kinds of values
@@ -720,11 +715,10 @@
     const byId = new Map();
     [...state.archive, ...state.logs].forEach(e => byId.set(e.id, e));
     const seen = new Set();
-    list.forEach(x => {
-      const e = x.e;
+    list.forEach(e => {
       if (seen.has(e.id)) return; seen.add(e.id);
       const cur = byId.get(e.id);
-      if (!cur) out.add.push(x); else if (sameEntry(cur, e)) out.same++; else out.upd.push(x);
+      if (!cur) out.add.push(e); else if (sameEntry(cur, e)) out.same++; else out.upd.push(e);
     });
     return out;
   };
@@ -747,15 +741,15 @@
     if (go) go.disabled = !info.n;
   };
   // An imported entry always goes to the archive. It is updated on the home screen if it is already there,
-  // and added to it if it is new to this phone and was on the other phone's home screen. An entry that
-  // was archived from the home screen here, or only archived on the other phone, stays in the archive.
+  // and added to it if it is new to this phone. An entry that was archived from the home screen here
+  // stays only in the archive.
   const doImport = () => {
     const info = state.importInfo;
     if (!info || !info.n) return;
     const inLogs = new Set(state.logs.map(e => e.id)), inArch = new Set(state.archive.map(e => e.id));
-    const incoming = new Map(info.entries.map(x => [x.e.id, x.e]));
-    const logs = [...state.logs.map(e => incoming.get(e.id) || e), ...info.entries.filter(x => x.home && !inLogs.has(x.e.id) && !inArch.has(x.e.id)).map(x => x.e)];
-    const archive = [...state.archive.filter(e => !incoming.has(e.id)), ...info.entries.map(x => x.e)];
+    const incoming = new Map(info.entries.map(e => [e.id, e]));
+    const logs = [...state.logs.map(e => incoming.get(e.id) || e), ...info.entries.filter(e => !inLogs.has(e.id) && !inArch.has(e.id))];
+    const archive = [...state.archive.filter(e => !incoming.has(e.id)), ...info.entries];
     Object.assign(state, { importOpen: false, importText: '', importInfo: null });
     set({ logs: sortDesc(logs), archive: sortDesc(archive) });
     showToast(L().imported(info.n));

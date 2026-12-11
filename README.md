@@ -4,7 +4,7 @@ Application de suivi de bébé : **dodo, repas, cacas, remarques**, avec chronos
 C'est une appli web installable (PWA) en HTML / CSS / JavaScript pur, sans serveur : **toutes les données restent sur le téléphone**.
 
 > Ce fichier est tenu à jour à chaque modification de l'appli (voir « Journal des modifications » en bas).
-> Version actuelle du cache de l'appli : `little-tracker-v18` (fichier `sw.js`).
+> Version actuelle du cache de l'appli : `little-tracker-v19` (fichier `sw.js`).
 
 ---
 
@@ -53,7 +53,7 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - **Cadre « moment idéal »** : deux barres (dodo, repas) dans un seul cadre cliquable ; un toucher ouvre le scénario de la journée (§ 5).
 - **Quatre cartes** : Dodo, Repas, Caca, Remarques. Chaque carte montre la dernière entrée ; « +N entrées » déplie la liste de la carte (les autres cartes gardent leur taille).
 - **Compteurs du jour** en haut, boutons Statistiques, Archives (disquette) et Paramètres (engrenage).
-- **Copier les données** : demande d'abord à quoi sert la copie : **« Les lire »** (texte lisible, comme avant) ou **« Un autre téléphone »** (texte codé avec l'accueil et les archives, à coller dans Little Tracker sur l'autre téléphone, voir « Transfert entre téléphones »). **Tout archiver** : retire toutes les entrées de l'accueil (elles restent dans les Archives).
+- **Copier les données** : demande d'abord à quoi sert la copie : **« Les lire »** (texte lisible, comme avant) ou **« Un autre téléphone »** (texte codé avec les entrées de l'accueil, à coller dans Little Tracker sur l'autre téléphone, voir « Transfert entre téléphones »). **Tout archiver** : retire toutes les entrées de l'accueil (elles restent dans les Archives).
 - Sur chaque entrée : ✎ pour modifier, **glisser vers la droite** pour la retirer de l'accueil, **Reprendre** pour relancer un chrono (voir règles).
 - L'écran est conçu pour tenir sans défiler sur un téléphone d'environ 800 px de haut.
 
@@ -170,11 +170,10 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 
 ### Transfert entre téléphones
 - Téléphone A : « Copier les données » › « Un autre téléphone », puis envoyer le message (SMS, WhatsApp…). Téléphone B : **Paramètres**, petite **icône d'import** (plateau avec une flèche) en haut à droite, coller **tout** le message (bouton « Coller » ou appui long), puis « Importer ».
-- Le message contient une en-tête lisible puis une ligne `LT1:…` : les entrées de l'accueil **et des archives** (pas les chronos en cours), au format JSON compressé (deflate) puis écrit en lettres et chiffres. `LT0:` = même chose sans compression, pour les navigateurs qui ne savent pas compresser. Taille : environ 80 caractères par entrée.
+- Le message contient une en-tête lisible puis une ligne `LT1:…` : les entrées de l'accueil **seulement** (ni les archives ni les chronos en cours), au format JSON compressé (deflate) puis écrit en lettres et chiffres. `LT0:` = même chose sans compression, pour les navigateurs qui ne savent pas compresser. Taille : environ 80 caractères par entrée.
 - Avant d'enregistrer, l'appli affiche un résumé : « N nouvelles entrées, M mises à jour, K déjà présentes ». « Importer » reste grisé s'il n'y a rien de nouveau ou si le code est incomplet.
 - Chaque entrée garde son identifiant : réimporter le même message n'ajoute rien, et une entrée modifiée sur l'autre téléphone **remplace** l'ancienne (c'est la version importée qui gagne).
-- Une entrée importée va toujours dans les **Archives**. Elle est mise à jour sur l'accueil si elle y est déjà, et ajoutée à l'accueil si elle est nouvelle sur ce téléphone **et** était sur l'accueil de l'autre. Une entrée archivée ici, ou seulement archivée sur l'autre téléphone, reste dans les Archives.
-- Les anciens messages (sans les archives) s'importent toujours.
+- Une entrée importée va toujours dans les **Archives**. Elle est mise à jour sur l'accueil si elle y est déjà, et ajoutée à l'accueil si elle est nouvelle sur ce téléphone. Une entrée que vous aviez archivée ici est mise à jour dans les Archives mais ne revient pas sur l'accueil.
 - Les suppressions ne sont pas transmises. Seuls les champs connus d'une entrée sont repris (le reste est ignoré).
 - Les autres copies (une entrée, une carte) restent en texte lisible seulement.
 
@@ -252,6 +251,7 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
 
+- **2026-12-11** — Le transfert entre téléphones ne contient plus que les entrées **non archivées** (accueil), pour un import plus simple. L'ajout des archives, fait un peu plus tôt le même jour, est retiré.
 - **2026-12-11** — Le transfert entre téléphones inclut aussi les **archives** ; l'import se fait par une petite **icône en haut de la page Paramètres** (au lieu d'une carte).
 - **2026-12-11** — **Transfert entre téléphones** : « Copier les données » propose « Les lire » ou « Un autre téléphone » (code compressé) ; nouvelle fenêtre **Paramètres › Importer des données** avec résumé avant import, sans doublons.
 - **2026-11-24** — **Diversification alimentaire** : 3e mode de repas sans chrono, une ligne par aliment avec quantité facultative, propositions d'aliments, 3 derniers repas proposés, export « type · heure · aliments ». Tenu à part de la barre des repas, de la frise et du RGO.
