@@ -461,3 +461,17 @@ body.dimmed .dimmable { opacity: .12; }
 .ing-sugg button:first-child { border-top: none; }
 .ing-sugg button:active { background: var(--chip); }
 .ing-add { width: 100%; border: 1.5px dashed var(--line-2); background: none; color: var(--eat); border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+/* copy choice (read / another phone) and import */
+.share-opts { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.share-opt { display: flex; flex-direction: column; gap: 4px; text-align: left; border: 1.5px solid var(--line-2); background: var(--surface-2); color: var(--ink); border-radius: 15px; padding: 14px 15px; }
+.share-opt b { font-size: 16px; }
+.share-opt span { font-size: 13px; color: var(--mute); line-height: 1.4; }
+.share-opt:active { border-color: var(--sleep); }
+.imp-text { margin-top: 14px; resize: vertical; min-height: 96px; font-family: inherit; word-break: break-all; }
+.imp-paste { width: 100%; margin-top: 8px; padding: 11px; flex: none; }
+.imp-sum { min-height: 20px; margin-top: 10px; font-size: 14px; text-align: center; color: var(--sleep); font-weight: 600; }
+.imp-sum.bad { color: var(--danger); }
+.btn-solid:disabled { opacity: .4; }
+.bar-icon { width: 54px; min-height: 44px; display: flex; align-items: center; justify-content: flex-end; border: none; background: none; color: var(--mute-2); padding: 0 4px; }
+.bar-icon:active { color: var(--ink); }

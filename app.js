@@ -186,6 +186,18 @@
       switchBody: (nt) => `Voulez-vous l’arrêter et l’enregistrer pour lancer le ${nt}, ou garder les deux chronos en même temps ?`,
       switchStop: (ct, nt) => `Arrêter le ${ct} et lancer le ${nt}`, keepBoth: 'Garder les deux en même temps',
       copiedN: (n) => `${n} entrée${n > 1 ? 's' : ''} copiée${n > 1 ? 's' : ''}`, copiedAll: (n) => `Les ${n} entrées ont été copiées`,
+      shareTitle: 'Copier les données pour…', shareRead: '👀 Les lire', shareReadSub: 'Texte lisible, à envoyer ou à garder (comme avant)',
+      shareMove: '📲 Un autre téléphone', shareMoveSub: 'Texte codé avec l’accueil et les archives, à coller dans Little Tracker sur l’autre téléphone (Paramètres › icône d’import en haut)',
+      moveHead: (n) => `Little Tracker · transfert de ${n} entrée${n > 1 ? 's' : ''} (accueil et archives)\nÀ coller dans Little Tracker : Paramètres › icône d’import en haut`,
+      movedAll: (n) => `Code de transfert copié (${n} entrée${n > 1 ? 's' : ''})`,
+      importTitle: 'Importer des données', importBtn: 'Importer des données',
+      importHelp: 'Sur l’autre téléphone : « Copier les données » › « Un autre téléphone », envoyez le message, puis collez-le ici en entier.',
+      importPlaceholder: 'Collez ici le message reçu',
+      importPaste: 'Coller', importGo: 'Importer',
+      impNone: 'Aucun code de transfert trouvé dans ce texte.', impBad: 'Code de transfert illisible (message incomplet ?).',
+      impSum: (a, u, s) => [a ? `${a} nouvelle${a > 1 ? 's' : ''} entrée${a > 1 ? 's' : ''}` : '', u ? `${u} mise${u > 1 ? 's' : ''} à jour` : '', s ? `${s} déjà présente${s > 1 ? 's' : ''}` : ''].filter(Boolean).join(', '),
+      impNothing: 'Rien de nouveau : tout est déjà présent.',
+      imported: (n) => `${n} entrée${n > 1 ? 's' : ''} importée${n > 1 ? 's' : ''}`,
       more: (n) => `+${n} entrée${n > 1 ? 's' : ''}`, showMore: (n) => (n === 1 ? 'Voir l’autre entrée' : `Voir les ${n} autres`),
       all: 'Tout', newestFirst: '↓ Récentes d’abord', oldestFirst: '↑ Anciennes d’abord',
       noEntryType: 'Aucune entrée de ce type.', noEntry: 'Aucune entrée pour le moment.',
@@ -278,6 +290,18 @@
       switchBody: (nt) => `Do you want to stop and save it to start the ${nt}, or keep both timers running at the same time?`,
       switchStop: (ct, nt) => `Stop ${ct} and start ${nt}`, keepBoth: 'Keep both running',
       copiedN: (n) => `Copied ${n} entr${n > 1 ? 'ies' : 'y'}`, copiedAll: (n) => `Copied all ${n} entries`,
+      shareTitle: 'Copy the data to…', shareRead: '👀 Read it', shareReadSub: 'Readable text, to send or keep (as before)',
+      shareMove: '📲 Another phone', shareMoveSub: 'Coded text with the home entries and the archive, to paste into Little Tracker on the other phone (Settings › import icon at the top)',
+      moveHead: (n) => `Little Tracker · transfer of ${n} entr${n > 1 ? 'ies' : 'y'} (home and archive)\nPaste into Little Tracker: Settings › import icon at the top`,
+      movedAll: (n) => `Transfer code copied (${n} entr${n > 1 ? 'ies' : 'y'})`,
+      importTitle: 'Import data', importBtn: 'Import data',
+      importHelp: 'On the other phone: “Copy all data” › “Another phone”, send the message, then paste all of it here.',
+      importPlaceholder: 'Paste the message you received',
+      importPaste: 'Paste', importGo: 'Import',
+      impNone: 'No transfer code found in this text.', impBad: 'Unreadable transfer code (incomplete message?).',
+      impSum: (a, u, s) => [a ? `${a} new entr${a > 1 ? 'ies' : 'y'}` : '', u ? `${u} updated` : '', s ? `${s} already here` : ''].filter(Boolean).join(', '),
+      impNothing: 'Nothing new: everything is already here.',
+      imported: (n) => `Imported ${n} entr${n > 1 ? 'ies' : 'y'}`,
       more: (n) => `+${n} more`, showMore: (n) => `Show ${n} more`,
       all: 'All', newestFirst: '↓ Newest first', oldestFirst: '↑ Oldest first',
       noEntryType: 'No entries of this type.', noEntry: 'No entries yet.',
@@ -331,7 +355,7 @@
     feedDefault: load('feedDefault', 'bottle'),   // what a new feed timer starts on: 'bottle' or 'breast'
     panel: null, mismatchPrompt: false,
     anomalyOn: false, anomalyKind: null, anomalyNote: '',
-    toast: '', deleteTarget: null, editDraft: null,
+    toast: '', deleteTarget: null, editDraft: null, shareChoice: false, importOpen: false, importText: '', importInfo: null,
     metric: 'sleep', selectedDay: null, archiveFilter: 'all', archiveSort: 'desc',
     poopPicker: false, poopSel: emptyPoopSel(), obsPicker: false, switchPrompt: null, sidePrompt: null, solidRecentOpen: false, expanded: {}
   };
@@ -622,11 +646,119 @@
     const n = items.length;
     copy(items.reverse().map(lineFor).join('\n\n'), L().copiedN(n));
   };
+  // "Copy all data" first asks what the copy is for: reading (the readable text) or another phone (a code)
   const copyAll = () => {
+    if (!state.logs.length && !state.archive.length) return showToast(L().nothingCopy);
+    moveCode = null;
+    const logs = state.logs, archive = state.archive;
+    encodeEntries(logs, archive).then(c => { if (state.shareChoice && state.logs === logs && state.archive === archive) moveCode = c; }).catch(() => {});
+    upd({ shareChoice: true });
+  };
+  const copyRead = () => {
+    state.shareChoice = false;
     if (!state.logs.length) return showToast(L().nothingCopy);
     const order = { sleep: 0, eat: 1, poop: 2, obs: 3 };
     const g = [...state.logs].sort((a, b) => order[a.type] - order[b.type] || a.timestamp - b.timestamp);
     copy(g.map(lineFor).join('\n\n'), L().copiedAll(g.length));
+  };
+  const copyMove = async () => {
+    const n = transferCount();
+    let code = moveCode;
+    if (!code) { try { code = await encodeEntries(state.logs, state.archive); } catch (e) { state.shareChoice = false; return showToast(L().copyFail); } }
+    state.shareChoice = false;
+    copy(`${L().moveHead(n)}\n${code}`, L().movedAll(n));
+  };
+
+  // ---------- transfer between phones ----------
+  // The home entries (e) and the archived ones that are not on the home screen (a) are written as JSON, compressed (deflate) when the browser can, and turned into letters
+  // and digits only (base64url), so the code survives a text message. "LT1:" = compressed, "LT0:" = not.
+  // The code carries everything (ids, times to the second), so importing it twice adds nothing twice
+  // and an entry edited on the other phone replaces the old one instead of making a copy.
+  let moveCode = null;
+  const b64u = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const unb64u = (txt) => { const s = atob(txt.replace(/-/g, '+').replace(/_/g, '/')); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; };
+  const pipeBytes = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  const canZip = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+  const archiveOnly = (logs, archive) => { const home = new Set(logs.map(e => e.id)); return archive.filter(e => !home.has(e.id)); };
+  const transferCount = () => state.logs.length + archiveOnly(state.logs, state.archive).length;
+  const encodeEntries = async (logs, archive) => {
+    const raw = new TextEncoder().encode(JSON.stringify({ v: 2, e: logs, a: archiveOnly(logs, archive) }));
+    if (canZip()) { try { return 'LT1:' + b64u(await pipeBytes(raw, new CompressionStream('deflate-raw'))); } catch (e) {} }
+    return 'LT0:' + b64u(raw);
+  };
+  // the entries found in a pasted text; null = no code, false = a code that can't be read.
+  // Each entry gets a "home" mark (on the other phone's home screen or only in its archive), not saved.
+  const decodeEntries = async (text) => {
+    const m = /LT([01]):([A-Za-z0-9_-]+)/.exec(text || '');
+    if (!m) return null;
+    try {
+      let bytes = unb64u(m[2]);
+      if (m[1] === '1') { if (!canZip()) return false; bytes = await pipeBytes(bytes, new DecompressionStream('deflate-raw')); }
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      if (!data || !Array.isArray(data.e)) return false;
+      const mark = (list, home) => (Array.isArray(list) ? list : []).map(cleanEntry).filter(Boolean).map(e => ({ e, home }));
+      return [...mark(data.e, true), ...mark(data.a, false)];
+    } catch (e) { return false; }
+  };
+  // keep only the fields an entry can have, with the right kinds of values
+  const ENTRY_STR = ['id', 'type', 'mode', 'unit', 'side', 'size', 'consistency', 'anomaly', 'anomalyNote', 'obs', 'milk'];
+  const ENTRY_NUM = ['timestamp', 'trueStartedAt', 'duration', 'endTimestamp'];
+  const cleanEntry = (x) => {
+    if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id || x.id.length > 60 || !TYPES.includes(x.type) || !Number.isFinite(x.timestamp)) return null;
+    const e = {};
+    ENTRY_STR.forEach(k => { if (typeof x[k] === 'string' || (k === 'milk' && typeof x[k] === 'number')) e[k] = String(x[k]).slice(0, 300); });
+    ENTRY_NUM.forEach(k => { if (Number.isFinite(x[k])) e[k] = x[k]; });
+    if (x.breast === true) e.breast = true;
+    if (x.solid === true) e.solid = true;
+    if (Array.isArray(x.items)) e.items = cleanItems(x.items.filter(it => it && typeof it === 'object').map(it => ({ name: String(it.name || '').slice(0, 100), qty: String(it.qty || '').slice(0, 50) })));
+    return e;
+  };
+  const sameEntry = (a, b) => { const k = (o) => JSON.stringify(Object.keys(o).sort().map(x => [x, o[x]])); return k(a) === k(b); };
+  // sort the pasted entries into new / changed / already here
+  const sortImport = (list) => {
+    const out = { add: [], upd: [], same: 0 };
+    const byId = new Map();
+    [...state.archive, ...state.logs].forEach(e => byId.set(e.id, e));
+    const seen = new Set();
+    list.forEach(x => {
+      const e = x.e;
+      if (seen.has(e.id)) return; seen.add(e.id);
+      const cur = byId.get(e.id);
+      if (!cur) out.add.push(x); else if (sameEntry(cur, e)) out.same++; else out.upd.push(x);
+    });
+    return out;
+  };
+  let importSeq = 0;
+  const checkImport = async () => {
+    const seq = ++importSeq, list = await decodeEntries(state.importText);
+    if (seq !== importSeq || !state.importOpen) return;
+    const l = L();
+    let info;
+    if (list === null) info = { msg: state.importText.trim() ? l.impNone : '', bad: !!state.importText.trim(), n: 0 };
+    else if (list === false || !list.length) info = { msg: l.impBad, bad: true, n: 0 };
+    else {
+      const r = sortImport(list), n = r.add.length + r.upd.length;
+      info = { msg: n ? l.impSum(r.add.length, r.upd.length, r.same) : l.impNothing, bad: false, n, entries: [...r.add, ...r.upd] };
+    }
+    state.importInfo = info;
+    const box = root.querySelector('.imp-sum');
+    if (box) { box.textContent = info.msg; box.classList.toggle('bad', info.bad); }
+    const go = root.querySelector('.imp-go');
+    if (go) go.disabled = !info.n;
+  };
+  // An imported entry always goes to the archive. It is updated on the home screen if it is already there,
+  // and added to it if it is new to this phone and was on the other phone's home screen. An entry that
+  // was archived from the home screen here, or only archived on the other phone, stays in the archive.
+  const doImport = () => {
+    const info = state.importInfo;
+    if (!info || !info.n) return;
+    const inLogs = new Set(state.logs.map(e => e.id)), inArch = new Set(state.archive.map(e => e.id));
+    const incoming = new Map(info.entries.map(x => [x.e.id, x.e]));
+    const logs = [...state.logs.map(e => incoming.get(e.id) || e), ...info.entries.filter(x => x.home && !inLogs.has(x.e.id) && !inArch.has(x.e.id)).map(x => x.e)];
+    const archive = [...state.archive.filter(e => !incoming.has(e.id)), ...info.entries.map(x => x.e)];
+    Object.assign(state, { importOpen: false, importText: '', importInfo: null });
+    set({ logs: sortDesc(logs), archive: sortDesc(archive) });
+    showToast(L().imported(info.n));
   };
 
   // edit draft
@@ -741,7 +873,14 @@
     toggleAnomaly: () => upd({ anomalyOn: !state.anomalyOn, anomalyKind: null, anomalyNote: '' }),
     anomalyKind: (v) => upd({ anomalyKind: v }),
     toggleExpand: (t) => upd({ expanded: { ...state.expanded, [t]: !state.expanded[t] } }),
-    copyType, copyAll,
+    copyType, copyAll, copyRead, copyMove,
+    cancelShare: () => upd({ shareChoice: false }),
+    openImport: () => upd({ importOpen: true, importText: '', importInfo: null }),
+    cancelImport: () => { importSeq++; upd({ importOpen: false, importText: '', importInfo: null }); },
+    pasteImport: async () => {
+      try { const t = await navigator.clipboard.readText(); state.importText = t || ''; render(); checkImport(); } catch (e) { showToast(L().copyFail); }
+    },
+    doImport,
     clear: (t) => upd({ deleteTarget: t }),
     askDeleteAll: () => upd({ deleteTarget: 'all' }),
     cancelDelete: () => upd({ deleteTarget: null }),
@@ -906,6 +1045,7 @@
     setIngList(scope, ingList(scope).map((it, i) => (i === idx ? { ...it, [field]: v } : it)));
   };
   const INPUTS = {
+    importText: (v) => { state.importText = v; checkImport(); },
     ing_name: (v, root, el) => {
       setIngField(el, 'name', v);
       const box = el.parentElement.querySelector('.ing-sugg'), m = foodMatches(v);
@@ -1209,6 +1349,8 @@
     return 'M' + pts.join('L') + 'ZM15 12a3 3 0 1 0-6 0a3 3 0 1 0 6 0Z';
   })();
   const ICON = {
+    // import: a tray with an arrow coming down into it
+    import: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="M7.5 9.5 12 14l4.5-4.5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>',
     // floppy disk: violet body, orange shutter, coral label
     save: svg(`<path d="M4 4a1 1 0 0 1 1-1h12l3.5 3.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" fill="${THEME.sleep.c}"/><rect x="7.5" y="3" width="7" height="5" rx="1" fill="${THEME.eat.c}"/><rect x="12.3" y="4" width="1.6" height="3" rx=".5" fill="#161320"/><rect x="7" y="13" width="10" height="8" rx="1.2" fill="${THEME.poop.c}"/>`),
     // gear: one 8-tooth outline with a hole, filled with a brushed-metal grey gradient
@@ -1309,6 +1451,30 @@
       <div class="modal-title">${t === 'all' ? l.delAllTitle : l.clearTitle[t]}</div>
       <div class="modal-body">${t === 'all' ? l.delAllBody : l.clearBody}</div>
       <div class="modal-btns"><button class="btn-line" ${attr('cancelDelete')}>${l.cancel}</button><button class="btn-solid danger" ${attr('confirmDelete')}>${t === 'all' ? l.delAllCta : l.clearCta}</button></div>`);
+  };
+
+  const shareHtml = () => {
+    if (!state.shareChoice) return '';
+    const l = L();
+    return modal(`
+      <div class="modal-title">${l.shareTitle}</div>
+      <div class="share-opts">
+        <button class="share-opt" ${attr('copyRead')}><b>${l.shareRead}</b><span>${l.shareReadSub}</span></button>
+        <button class="share-opt" ${attr('copyMove')}><b>${l.shareMove}</b><span>${l.shareMoveSub}</span></button>
+      </div>
+      <button class="cancel-wide" ${attr('cancelShare')}>${l.cancel}</button>`, 'm370');
+  };
+
+  const importHtml = () => {
+    if (!state.importOpen) return '';
+    const l = L(), info = state.importInfo;
+    return modal(`
+      <div class="modal-title">${l.importTitle}</div>
+      <div class="modal-body">${l.importHelp}</div>
+      <textarea class="text-in imp-text" id="importText" data-i="importText" rows="5" placeholder="${esc(l.importPlaceholder)}">${esc(state.importText)}</textarea>
+      ${navigator.clipboard && navigator.clipboard.readText ? `<button class="btn-line imp-paste" ${attr('pasteImport')}>📋 ${l.importPaste}</button>` : ''}
+      <div class="imp-sum${info && info.bad ? ' bad' : ''}" aria-live="polite">${esc(info ? info.msg : '')}</div>
+      <div class="modal-btns"><button class="btn-line" ${attr('cancelImport')}>${l.cancel}</button><button class="btn-solid imp-go" ${info && info.n ? '' : 'disabled'} ${attr('doImport')}>${l.importGo}</button></div>`, 'm370');
   };
 
   const editHtml = () => {
@@ -1659,7 +1825,8 @@
     </div></div>`;
   };
 
-  const pageBar = (title) => `<div class="bar"><button class="back" ${attr('closePage')}>‹ ${L().back}</button><div class="mid">${title}</div><span style="width:54px"></span></div>`;
+  // right: an optional small button (the import icon on the settings page)
+  const pageBar = (title, right) => `<div class="bar"><button class="back" ${attr('closePage')}>‹ ${L().back}</button><div class="mid">${title}</div>${right || '<span style="width:54px"></span>'}</div>`;
 
   const archiveHtml = () => {
     const l = L();
@@ -1689,7 +1856,7 @@
           <div class="num-ctl"><button aria-label="−${f.step} min" ${attr('numBump', `${key}:${-f.step}`)}>−</button><input type="number" inputmode="numeric" min="${f.min}" max="${f.max}" data-i="num_${key}" id="num_${key}" value="${state[key]}" aria-label="${esc(label)}"><button aria-label="+${f.step} min" ${attr('numBump', `${key}:${f.step}`)}>+</button></div><span>min</span></div>`;
     };
     return `<div class="full graphs"><div class="full-in">
-      ${pageBar(l.settings)}
+      ${pageBar(l.settings, `<button class="bar-icon" aria-label="${esc(l.importBtn)}" title="${esc(l.importBtn)}" ${attr('openImport')}>${ICON.import}</button>`)}
       <div class="panel plain set-card"><div class="set-title">${l.language}</div>${seg([['en', 'English'], ['fr', 'Français']], state.lang, 'setLang')}</div>
       <div class="panel plain set-card"><div class="set-title">${l.volumeUnit}</div>${seg([['ml', 'ml'], ['oz', 'oz']], state.unit, 'setUnit')}</div>
       <div class="panel plain set-card"><div class="set-title">${l.feedDefault}</div>${seg([['bottle', `🍼 ${l.bottle}`], ['breast', `🤱 ${l.breastfeeding}`]], state.feedDefault, 'setFeedDefault')}<div class="set-help">${l.feedDefaultHelp}</div></div>
@@ -1728,8 +1895,8 @@
   let navStack = [];          // levels above the home screen: { view, overlay }
   let navPending = [];        // entries to push once a programmatic "back" has finished
   let navPopping = false;     // a programmatic "back" is under way
-  const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft);
-  const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false });
+  const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen);
+  const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null });
   const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan'].includes(v) || ((v === 'sleep' || v === 'eat') && !!state.timers[v]);
   const sameLevel = (a, b) => a.view === b.view && !!a.overlay === !!b.overlay;
   // the history the current screen needs
@@ -1781,7 +1948,7 @@
       + (v === 'archive' ? archiveHtml() : '')
       + (v === 'settings' ? settingsHtml() : '')
       + (v === 'plan' ? planHtml() : '')
-      + switchHtml() + sideHtml() + poopHtml() + obsHtml() + deleteHtml() + editHtml() + mismatchHtml()
+      + switchHtml() + sideHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + deleteHtml() + editHtml() + mismatchHtml()
       + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : '');
     window.scrollTo(0, winY);
     [...root.querySelectorAll('.full, .modal, .sheet')].forEach((el, i) => { if (scrolls[i]) el.scrollTop = scrolls[i]; });
