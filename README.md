@@ -4,7 +4,7 @@ Application de suivi de bébé : **dodo, repas, cacas, remarques**, avec chronos
 C'est une appli web installable (PWA) en HTML / CSS / JavaScript pur, sans serveur : **toutes les données restent sur le téléphone**.
 
 > Ce fichier est tenu à jour à chaque modification de l'appli (voir « Journal des modifications » en bas).
-> Version actuelle du cache de l'appli : `little-tracker-v19` (fichier `sw.js`).
+> Version actuelle du cache de l'appli : `little-tracker-v23` (fichier `sw.js`).
 
 ---
 
@@ -59,14 +59,20 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 
 ### Dodo
 - Chrono avec : temps mesuré, heure de début, « dodo commencé depuis », réglage du timer et de l'heure de départ (boutons −5 −1 +1 +5 min), pause / reprise.
-- **Type de sommeil** en grille 2 × 2 : 🛏️ Couché, 🤗 Portage, 🤱 Au sein, 🚼 Poussette (modifiable après coup).
+- **Type de sommeil** en grille de 2 colonnes : 🛏️ Couché, 🤗 Portage, 🤱 Au sein, 🚼 Poussette, 🤲 Bras (modifiable après coup).
 - **Compte à rebours** optionnel avant le lancement du chrono (§ 4).
+- **Style des boutons de la page du chrono dodo** (le même que la page Transfert) : fond très sombre, seuls le contour et le texte sont de couleur nette.
+  - En violet : Lancer / Arrêter, Lancer maintenant, les panneaux de réglage et leurs boutons −5 −1 +1 +5.
+  - En gris : Pause, Compte à rebours, Annuler, Transfert.
+  - Le type de sommeil choisi a un contour violet épais et un fond un peu moins sombre ; les autres ont un contour fin gris.
+  - « ‹ Menu » et « Abandonner » restent de simples liens texte. La carte Dodo de l'accueil n'est pas concernée.
+- **Transfert** optionnel (réglage « Transfert Dodo ») : suivi des tentatives pour passer bébé des bras au berceau (§ 4).
 
 ### Repas
 - Chrono avec les mêmes réglages que le dodo.
 - **Biberon** : volume saisi à la main ou par boutons (en-cas 20 / 40 / 60 / 80 ml, biberons 100 à 200 ml, ajustements −10 −5 +5 +10). En onces : 0,5 à 2 oz et 3 à 8 oz, ajustements de 0,5 et 1 oz.
 - **Allaitement** : choix du sein (gauche / droit) et volume bu saisi à la main (boutons −20 / +20 ml, ou ±0,5 oz). Le volume est facultatif.
-- **Diversification** (3e mode, sans chrono) : une ligne par aliment (deux par défaut, bouton « + Ajouter un aliment »), avec une quantité libre facultative, une liste de propositions sous le champ et les 3 derniers repas proposés en tête. Bouton **Valider le repas**.
+- **Diversification** (3e mode, sans chrono) : une ligne par aliment (deux par défaut, bouton « + Ajouter un aliment »), avec une quantité libre facultative, une liste de propositions sous le champ et les 3 derniers repas proposés en tête. Bouton **Valider le repas** placé juste sous « Noter une remarque », et non en bas de l'écran, pour que le clavier du téléphone ne le cache pas.
 - Accès rapide « Noter une remarque » sans quitter le chrono.
 - Panneaux rétractables (un seul ouvert à la fois) : Timer, Heure de départ, Volume.
 
@@ -98,8 +104,33 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - **Reprendre** : une entrée terminée depuis **moins de 20 minutes** peut être reprise (le chrono repart avec son temps).
 - **Préremplissage du type de sommeil** : de **19h30 à 6h00**, un nouveau dodo démarre sur « Couché » (modifiable).
 - **Écran allumé** : l'écran ne se met pas en veille pendant un chrono (dodo ou repas) ni pendant un compte à rebours, tant que l'appli est au premier plan.
-- **Atténuation (« écran de veille »)** : après **20 s** sans toucher, pendant un chrono repas, tout s'assombrit sauf le temps qui s'écoule (la luminosité réelle du téléphone ne peut pas être changée par une page web). Pendant le compte à rebours du dodo, l'atténuation arrive après **8 s**. Un toucher rétablit tout.
+- **Atténuation (« écran de veille »)** : après **10 s** sans toucher, pendant un chrono repas, pendant le compte à rebours du dodo et sur la page Transfert, tout s'assombrit sauf le temps qui s'écoule (la luminosité réelle du téléphone ne peut pas être changée par une page web). Un toucher rétablit tout.
 - **Panneaux** : le panneau Volume (repas) et le panneau Type (dodo) restent ouverts et verrouillés avant le lancement.
+
+### Transfert Dodo (réglage, désactivé par défaut)
+- Sur le chrono dodo, un bouton **« Transfert »**, visible avant comme pendant le dodo. Pendant un dodo, il enregistre d'abord le dodo en cours (copié comme d'habitude), puis ouvre la page Transfert. Avant, ou pendant le compte à rebours, il ouvre directement la page (le compte à rebours est abandonné).
+- **Page Transfert** :
+  - un chrono jaune au centre, lancé à l'ouverture : d'abord « Dans les bras », puis « Dans le berceau » ;
+  - l'heure de début du chrono en dessous ;
+  - le compteur **« Tentative de transfert # »** : il commence à 1, se corrige avec −1 / +1 et ne descend pas sous 1.
+- **« Transfert vers son berceau »** : le chrono bras s'arrête et le chrono berceau démarre. Quatre boutons apparaissent :
+  - **Réussi** : la tentative est enregistrée (durée berceau 0), puis le chrono dodo normal s'ouvre, lancé en **Couché** depuis l'heure où bébé a été posé.
+  - **Pleurs niveau 1 / niveau 2** (un bouton coupé en deux) : note le pleur et son heure, sans changer d'écran (message de confirmation). On peut en noter plusieurs.
+  - **Tentative suivante** : la tentative est enregistrée comme **ratée**, un nouveau chrono bras repart de zéro et le compteur passe à +1.
+  - **Raté** : la tentative est enregistrée comme ratée, puis retour à l'accueil.
+- Dans la phase « bras », sous « Transfert vers son berceau », un bouton gris **Annuler** abandonne la tentative en cours sans rien enregistrer, termine le transfert et revient à l'accueil. Les tentatives précédentes, déjà enregistrées, restent.
+- Quitter la page (« ‹ Menu » ou précédent) ne l'arrête pas : la carte Dodo de l'accueil affiche « Transfert en cours · tentative N » avec le temps, et un appui ramène à la page.
+- **Données** : chaque tentative est un **dodo de type 🤲 Bras** qui couvre le temps bras + berceau, avec :
+  - l'heure de début ;
+  - le numéro de tentative ;
+  - les durées bras et berceau ;
+  - les pleurs (`1HHMM` / `2HHMM`) ;
+  - le résultat.
+
+  Texte copié : `Transfert · 14 déc. · 21:05 · tentative 2 · bras 12min · berceau 3min · pleurs 12107, 22109 · raté`. Sur l'accueil et dans les Archives, le dodo porte l'étiquette « Transfert #2 · raté ».
+- Une tentative compte comme un dodo partout : barre « moment idéal » (« Bébé dort » pendant le transfert), frise, statistiques. Conséquence : une tentative ratée de 35 min ou moins déclenche la **règle de la sieste courte** (jalons −15 min).
+- Le transfert est inclus dans « Copier les données » et dans le transfert entre téléphones. Une tentative ne peut pas être « reprise ». Si on la modifie, le formulaire est celui d'un dodo : les durées bras / berceau enregistrées ne suivent pas.
+- Écran gardé allumé et atténuation après 10 s sans toucher sur la page Transfert.
 
 ### Compte à rebours avant le dodo
 - Bouton « ⏳ Compte à rebours · N min » à côté de « Lancer le chrono » (réglable dans les paramètres, 15 min par défaut, de 1 à 180).
@@ -197,6 +228,7 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 | Temps optimal avant le repas | Activé : 120 / 180 / 210 min | mêmes champs |
 | Routine du soir et dodo de nuit | 18h00 / 19h00 / 17h00 | début de la routine / dodo de nuit / dernier repas hors routine |
 | RGO (reflux) | Désactivé | jalon à 50 min sur la barre des repas |
+| Transfert Dodo | Désactivé | bouton « Transfert » sur le chrono dodo |
 
 Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routine sont **arbitraires** : à régler selon l'âge et le rythme de bébé.
 
@@ -232,7 +264,7 @@ Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routin
 | `manifest.webmanifest` | nom, icônes, couleurs de l'appli |
 | `icons/` | `icon-180.png`, `icon-192.png`, `icon-512.png` |
 
-Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
+Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` (un sous-dossier par version, par exemple `v19 - 2026-12-14`) : ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
 
 ### Principes du code
 - Rendu par `innerHTML`, actions par attributs `data-a` / `data-v`, champs par `data-i`.
@@ -251,6 +283,10 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
 
+- **2026-12-14** — Page du chrono dodo : tous les boutons prennent le style de la page Transfert (fond très sombre, contour et texte nets ; principal en violet, secondaires en gris).
+- **2026-12-14** — Diversification : le bouton **Valider le repas** passe sous « Noter une remarque », car le clavier le cachait.
+- **2026-12-14** — Transfert Dodo : bouton **Annuler** dans la phase « bras » (la tentative en cours n'est pas enregistrée).
+- **2026-12-14** — Réglage **Transfert Dodo** : bouton « Transfert » sur le chrono dodo, page de suivi des tentatives (bras → berceau, pleurs niveau 1 / 2, réussi / tentative suivante / raté), nouveau type de sommeil **Bras**. Atténuation après **10 s** partout (repas, compte à rebours, transfert). Copie de la v19 dans « Versions précédentes ».
 - **2026-12-11** — Le transfert entre téléphones ne contient plus que les entrées **non archivées** (accueil), pour un import plus simple. L'ajout des archives, fait un peu plus tôt le même jour, est retiré.
 - **2026-12-11** — Le transfert entre téléphones inclut aussi les **archives** ; l'import se fait par une petite **icône en haut de la page Paramètres** (au lieu d'une carte).
 - **2026-12-11** — **Transfert entre téléphones** : « Copier les données » propose « Les lire » ou « Un autre téléphone » (code compressé) ; nouvelle fenêtre **Paramètres › Importer des données** avec résumé avant import, sans doublons.

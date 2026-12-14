@@ -3,7 +3,7 @@
 
   // ---------- constants ----------
   // state keys saved to localStorage (prefixed "ict_")
-  const KEYS = ['logs', 'archive', 'timers', 'view', 'unit', 'lang', 'durLink', 'useCons', 'useCountdown', 'cdMinutes', 'feedDefault', 'useNap', 'napMin', 'napMax', 'napLimit', 'useFeedBar', 'feedMin', 'feedMax', 'feedLimit', 'routineAt', 'nightAt', 'feedCutoff', 'useRgo'];
+  const KEYS = ['logs', 'archive', 'timers', 'view', 'unit', 'lang', 'durLink', 'useCons', 'useCountdown', 'cdMinutes', 'feedDefault', 'useNap', 'napMin', 'napMax', 'napLimit', 'useFeedBar', 'feedMin', 'feedMax', 'feedLimit', 'routineAt', 'nightAt', 'feedCutoff', 'useRgo', 'useXfer', 'xfer'];
   const THEME = {
     sleep: { c: '#8b93ff', ink: '#16122a', tx: '#aab1ff', shadow: '#4f55b8', dim: 'rgba(139,147,255,.4)', emoji: '🌙' },
     eat: { c: '#ffb14e', ink: '#2e1c08', tx: '#ffc06a', shadow: '#b87a2b', dim: 'rgba(255,177,78,.42)', emoji: '🍼' },
@@ -15,7 +15,8 @@
     { key: 'couche', emoji: '🛏️', fr: 'Couché', en: 'In bed' },
     { key: 'portage', emoji: '🤗', fr: 'Portage', en: 'Carried' },
     { key: 'sein', emoji: '🤱', fr: 'Au sein', en: 'At the breast' },
-    { key: 'poussette', emoji: '🚼', fr: 'Poussette', en: 'Stroller' }
+    { key: 'poussette', emoji: '🚼', fr: 'Poussette', en: 'Stroller' },
+    { key: 'bras', emoji: '🤲', fr: 'Bras', en: 'In arms' }          // also the type of the "Sleep transfer" attempts
   ];
   const OBS_KINDS = [
     { key: 'spitup', emoji: '💧', fr: 'Régurgitation', en: 'Spit-up' },
@@ -180,6 +181,14 @@
       consTitle: 'Consistance des cacas',
       consHelp: 'Activé : choisir Liquide, Purée ou Solide en plus de la taille. Désactivé : seule la taille est demandée (les consistances déjà saisies sont conservées).',
       cdTitle: 'Compte à rebours avant le dodo',
+      xferSetTitle: 'Transfert Dodo',
+      xferSetHelp: 'Activé : un bouton « Transfert » sur le chrono dodo ouvre une page pour suivre les tentatives de transfert de bébé des bras vers son berceau. Désactivé : le bouton disparaît.',
+      xferBtn: 'Transfert', xferPage: 'Transfert', xferArms: 'Dans les bras', xferCrib: 'Dans le berceau',
+      xferAttempt: 'Tentative de transfert #', xferToCrib: 'Transfert vers son berceau',
+      xferOk: 'Réussi', xferNext: 'Tentative suivante', xferFail: 'Raté', xferCryBtn: (n) => `Pleurs niveau ${n}`,
+      xferCried: (n, t) => `Pleurs niveau ${n} notés à ${t}`, xferSaved: (n) => `Tentative #${n} enregistrée`,
+      xferRunning: (n) => `🤲 Transfert en cours · tentative ${n}`,
+      wXfer: 'Transfert', wAttempt: 'tentative', wArms: 'bras', wCrib: 'berceau', wCries: 'pleurs', resOk: 'réussi', resFail: 'raté',
       cdHelp: 'Activé : un bouton « Compte à rebours » permet de lancer le chrono dodo après le délai choisi. Désactivé : le bouton disparaît.',
       cdLength: 'Durée du décompte', minutes: 'Minutes',
       switchTitle: (ct) => `Un chrono ${ct} est déjà en cours`,
@@ -284,6 +293,14 @@
       consTitle: 'Poop consistency',
       consHelp: 'On: pick Liquid, Mushy or Solid along with the size. Off: only the size is asked (consistencies already logged are kept).',
       cdTitle: 'Sleep countdown',
+      xferSetTitle: 'Sleep transfer',
+      xferSetHelp: 'On: a “Transfer” button on the sleep timer opens a page to follow the attempts to move baby from your arms to the crib. Off: the button is hidden.',
+      xferBtn: 'Transfer', xferPage: 'Transfer', xferArms: 'In arms', xferCrib: 'In the crib',
+      xferAttempt: 'Transfer attempt #', xferToCrib: 'Transfer to the crib',
+      xferOk: 'Success', xferNext: 'Next attempt', xferFail: 'Failed', xferCryBtn: (n) => `Crying level ${n}`,
+      xferCried: (n, t) => `Crying level ${n} noted at ${t}`, xferSaved: (n) => `Attempt #${n} saved`,
+      xferRunning: (n) => `🤲 Transfer in progress · attempt ${n}`,
+      wXfer: 'Transfer', wAttempt: 'attempt', wArms: 'arms', wCrib: 'crib', wCries: 'crying', resOk: 'success', resFail: 'failed',
       cdHelp: 'On: a “Countdown” button starts the sleep timer after the chosen delay. Off: the button is hidden.',
       cdLength: 'Countdown length', minutes: 'Minutes',
       switchTitle: (ct) => `A ${ct} timer is already running`,
@@ -345,6 +362,9 @@
     napMax: loadJson('napMax', NUM_FIELDS.napMax.def),
     napLimit: loadJson('napLimit', NUM_FIELDS.napLimit.def),
     useRgo: loadJson('useRgo', false),            // reflux (RGO) milestone on the feed bar, off by default
+    useXfer: loadJson('useXfer', false),          // "Sleep transfer" button on the sleep timer, off by default
+    // transfer in progress: attempt number, phase 'arms' / 'crib', start of the attempt, time baby was laid down, crying
+    xfer: loadJson('xfer', null),
     useFeedBar: loadJson('useFeedBar', true),     // "best time for a feed" bar on the home screen
     feedMin: loadJson('feedMin', NUM_FIELDS.feedMin.def),
     feedMax: loadJson('feedMax', NUM_FIELDS.feedMax.def),
@@ -371,9 +391,14 @@
       if (t && t.trueStartedAt) { t.startedAt = t.trueStartedAt; delete t.trueStartedAt; }
     });
     if ((state.view === 'sleep' || state.view === 'eat') && !state.timers[state.view]) state.view = 'home';
-    if (!['home', 'sleep', 'eat', 'graphs', 'archive', 'settings', 'plan'].includes(state.view)) state.view = 'home';
+    const x = state.xfer;
+    if (x && !(typeof x === 'object' && Number.isFinite(x.start) && Number.isInteger(x.n) && (x.phase === 'arms' || (x.phase === 'crib' && Number.isFinite(x.cribAt))))) state.xfer = null;
+    if (state.xfer && !Array.isArray(state.xfer.cries)) state.xfer.cries = [];
+    if (state.view === 'xfer' && !state.xfer) state.view = 'home';
+    if (!['home', 'sleep', 'eat', 'graphs', 'archive', 'settings', 'plan', 'xfer'].includes(state.view)) state.view = 'home';
     ['durLink', 'useCons', 'useCountdown', 'useNap', 'useFeedBar'].forEach(k => { if (typeof state[k] !== 'boolean') state[k] = true; });
     if (typeof state.useRgo !== 'boolean') state.useRgo = false;
+    if (typeof state.useXfer !== 'boolean') state.useXfer = false;
     if (!['bottle', 'breast'].includes(state.feedDefault)) state.feedDefault = 'bottle';
     Object.entries(TIME_FIELDS).forEach(([k, f]) => { if (!Number.isInteger(state[k]) || state[k] < 0 || state[k] > 1439) state[k] = f.def; });
     Object.entries(NUM_FIELDS).forEach(([k, f]) => { if (!(state[k] >= f.min && state[k] <= f.max)) state[k] = f.def; });
@@ -441,6 +466,9 @@
   const poopDesc = (e) => [e.size ? (L()[e.size] || e.size) : '', consLabel(e.consistency)].filter(Boolean).join(' · ');
   const entryEnd = (e) => e.endTimestamp || (e.timestamp + (e.duration || 0) * 1000);
 
+  // a crying noted during a transfer: level then time, e.g. 12107 = level 1 at 21:07
+  const cryCode = (c) => { const d = new Date(c.t); return `${c.l}${pad(d.getHours())}${pad(d.getMinutes())}`; };
+  const xferTag = (e) => `${L().wXfer} #${e.xfer.n} · ${e.xfer.result === 'ok' ? L().resOk : L().resFail}`;
   const lineFor = (e) => {
     const l = L();
     const date = dateOf(e.timestamp), time = timeOf(e.timestamp);
@@ -452,6 +480,11 @@
       return `${l.wPoop} · ${date} · ${time}${size}${anom}`;
     }
     if (e.type === 'obs') return `${l.wObs} · ${date} · ${time} · ${obsLabel(e.obs)}`;
+    if (e.type === 'sleep' && e.xfer) {
+      const x = e.xfer, min = (sec) => `${Math.round((sec || 0) / 60)}min`;
+      const cries = (x.cries || []).length ? ` · ${l.wCries} ${x.cries.map(cryCode).join(', ')}` : '';
+      return `${l.wXfer} · ${date} · ${time} · ${l.wAttempt} ${x.n} · ${l.wArms} ${min(x.arms)} · ${l.wCrib} ${min(x.crib)}${cries} · ${x.result === 'ok' ? l.resOk : l.resFail}`;
+    }
     if (e.type === 'sleep') return `${l.wSleep} · ${date} · ${time} · ${end} · ${durMin}min${e.mode ? ` · ${sleepModeLabel(e.mode)}` : ''}`;
     if (e.solid) return `${l.solid} · ${date} · ${time} · ${solidNames(e)}`;
     if (e.breast) {
@@ -626,7 +659,8 @@
   };
 
   const canResume = (e) => {
-    if (e.type === 'poop' || e.type === 'obs' || e.solid) return false;
+    if (e.type === 'poop' || e.type === 'obs' || e.solid || e.xfer) return false;
+    if (e.type === 'sleep' && state.xfer) return false;
     if (isStarted(e.type)) return false;
     return Date.now() - (e.timestamp + (e.duration || 0) * 1000) < RESUME_WINDOW_MS;
   };
@@ -705,6 +739,13 @@
     ENTRY_NUM.forEach(k => { if (Number.isFinite(x[k])) e[k] = x[k]; });
     if (x.breast === true) e.breast = true;
     if (x.solid === true) e.solid = true;
+    if (x.xfer && typeof x.xfer === 'object') {
+      const f = x.xfer, num = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
+      // same field order as xferEntry, so an unchanged attempt is recognised as already here
+      e.xfer = { n: Math.max(1, Math.round(+f.n) || 1), arms: num(f.arms), crib: num(f.crib),
+        cries: (Array.isArray(f.cries) ? f.cries : []).filter(c => c && (c.l === 1 || c.l === 2) && Number.isFinite(c.t)).slice(0, 100).map(c => ({ l: c.l, t: c.t })),
+        result: f.result === 'ok' ? 'ok' : 'fail' };
+    }
     if (Array.isArray(x.items)) e.items = cleanItems(x.items.filter(it => it && typeof it === 'object').map(it => ({ name: String(it.name || '').slice(0, 100), qty: String(it.qty || '').slice(0, 50) })));
     return e;
   };
@@ -823,6 +864,50 @@
     showToast(t === 'all' ? L().allDeleted : L().cleared);
   };
 
+  // ---------- sleep transfer (from the arms to the crib) ----------
+  // The page runs one chrono: in the arms, then, once baby is laid down, in the crib. Each attempt is saved as a
+  // sleep entry of type "Bras" covering the arms + crib time, with the details in e.xfer.
+  const newAttempt = (n, at) => ({ n, phase: 'arms', start: at, cribAt: null, cries: [] });
+  const xferEntry = (x, result, end) => {
+    const cribAt = x.cribAt || end, arms = Math.max(0, Math.round((cribAt - x.start) / 1000)), crib = Math.max(0, Math.round((end - cribAt) / 1000));
+    return { id: 'x' + x.start, type: 'sleep', mode: 'bras', timestamp: x.start, trueStartedAt: x.start, duration: arms + crib, endTimestamp: end,
+      xfer: { n: x.n, arms, crib, cries: x.cries || [], result } };
+  };
+  const xferPhaseStart = (x = state.xfer) => (x.phase === 'crib' ? x.cribAt : x.start);
+  const openXfer = () => {
+    const t = state.timers.sleep, extra = { timers: { ...state.timers, sleep: null }, xfer: newAttempt(1, Date.now()), view: 'xfer' };
+    state.panel = null;
+    if (t && t.startedAt) {                                // a sleep in progress is saved first
+      const entry = buildEntryFromTimer(t);
+      commitEntry(entry, extra);
+      copy(lineFor(entry), savedMsg('sleep'));
+    } else set(extra);
+  };
+  const xferEnd = (result, end, patch) => {
+    const x = state.xfer, entry = xferEntry(x, result, end);
+    commitEntry(entry, patch);
+    showToast(L().xferSaved(x.n));
+  };
+  const XFER = {
+    showXfer: () => set({ view: 'xfer' }),
+    xferN: (v) => { const x = state.xfer; set({ xfer: { ...x, n: Math.max(1, x.n + (+v)) } }); },
+    xferToCrib: () => set({ xfer: { ...state.xfer, phase: 'crib', cribAt: Date.now() } }),
+    xferCry: (v) => {
+      const now = Date.now(), lvl = +v;
+      set({ xfer: { ...state.xfer, cries: [...state.xfer.cries, { l: lvl, t: now }] } });
+      showToast(L().xferCried(lvl, clockTime(now)));
+    },
+    // success: the attempt ends when baby was laid down; the normal sleep timer goes on from then, "In bed"
+    xferOk: () => {
+      const at = state.xfer.cribAt;
+      xferEnd('ok', at, { xfer: null, view: 'sleep', timers: { ...state.timers, sleep: { ...startedTimer(freshTimer('sleep'), at), mode: 'couche' } } });
+    },
+    xferNext: () => { const now = Date.now(); xferEnd('fail', now, { xfer: newAttempt(state.xfer.n + 1, now) }); },
+    xferFail: () => xferEnd('fail', Date.now(), { xfer: null, view: 'home' }),
+    // arms phase only: the current attempt is dropped (nothing saved) and the transfer ends; earlier attempts stay
+    xferCancel: () => set({ xfer: null, view: 'home' })
+  };
+
   let planScroll = false;   // set when the plan opens: scroll it so "now" is visible
   const A = {
     setLang: (v) => set({ lang: v }),
@@ -854,6 +939,8 @@
       });
     },
     openSleep: () => openTimer('sleep'),
+    openXfer, ...XFER,
+    toggleXfer: () => set({ useXfer: !state.useXfer }),
     openEat: () => openTimer('eat'),
     logPoop: () => upd({ poopPicker: true, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '' }),
     logObs: () => upd({ obsPicker: true }),
@@ -1106,7 +1193,7 @@
   const gaugeStatus = (kind) => {
     const g = GAUGES[kind], last = lastEntry(g.type);
     const c = gaugeCfg(kind, last ? last.duration || 0 : null);
-    if (isStarted(g.type)) return { c, busy: true };
+    if (isStarted(g.type) || (g.type === 'sleep' && state.xfer)) return { c, busy: true };
     if (!last) return { c, none: true };
     const mins = Math.max(0, (Date.now() - entryEnd(last)) / 60000);
     return { c, shortened: c.shortened, mins, pct: Math.min(100, (mins / c.total) * 100), zone: mins < c.min ? 'early' : mins < c.max ? 'ideal' : mins < c.limit ? 'late' : 'over' };
@@ -1182,7 +1269,9 @@
     const day0 = t0.getTime(), at = (m) => day0 + m * 60000;
     const routineTs = at(state.routineAt), nightTs = Math.max(at(state.nightAt), routineTs + 15 * 60000), cutTs = at(state.feedCutoff);
     // actual entries (a resumed entry is replaced by its running timer)
-    const running = ['sleep', 'eat'].map(type => state.timers[type]).filter(t => t && t.startedAt);
+    // a transfer in progress counts as a running sleep
+    const timerOf = (type) => (type === 'sleep' && state.xfer ? { type: 'sleep', startedAt: state.xfer.start, mode: 'bras' } : state.timers[type]);
+    const running = ['sleep', 'eat'].map(timerOf).filter(t => t && t.startedAt);
     const items = state.archive
       .filter(e => (e.type === 'sleep' || e.type === 'eat') && !e.solid && entryEnd(e) > day0 && e.timestamp < day0 + DAY && !running.some(t => t.resumedId === e.id))
       .map(e => ({ type: e.type, start: e.timestamp, end: entryEnd(e), pred: false, e }));
@@ -1194,7 +1283,7 @@
     const hour = 3600000, axisStart = Math.floor(origin / hour) * hour, axisEnd = Math.ceil((nightTs + hour) / hour) * hour;
     // ---- planned sleeps (only if the sleep bar is on)
     const planned = [];
-    const lastOf = (type) => { const t = state.timers[type]; return t && t.startedAt ? { end: Math.max(now, t.startedAt + avgDuration(type, t.startedAt)), dur: null, from: t.startedAt } : (() => { const l = lastEntry(type); return l ? { end: entryEnd(l), dur: l.duration || 0 } : null; })(); };
+    const lastOf = (type) => { const t = timerOf(type); return t && t.startedAt ? { end: Math.max(now, t.startedAt + avgDuration(type, t.startedAt)), dur: null, from: t.startedAt } : (() => { const l = lastEntry(type); return l ? { end: entryEnd(l), dur: l.duration || 0 } : null; })(); };
     const mid = (c) => ((c.min + c.max) / 2) * 60000;
     const naps = [];
     if (state.useNap) {
@@ -1279,7 +1368,8 @@
     let main, line = '', big = false, anom = '';
     if (type === 'sleep') {
       main = durLabel(e.duration); line = `${timeOf(e.timestamp)} → ${end}`; big = true;
-      if (e.mode) anom = `<span class="pill-mode">${sleepModeOf(e.mode).emoji} ${esc(sleepModeLabel(e.mode))}</span>`;
+      if (e.xfer) anom = `<span class="pill-mode">🤲 ${esc(xferTag(e))}</span>`;
+      else if (e.mode && sleepModeOf(e.mode)) anom = `<span class="pill-mode">${sleepModeOf(e.mode).emoji} ${esc(sleepModeLabel(e.mode))}</span>`;
     }
     else if (type === 'eat' && e.solid) { main = `🥄 ${l.solid}`; line = `${timeOf(e.timestamp)} · ${solidNames(e)}`; big = true; }
     else if (type === 'eat') {
@@ -1302,6 +1392,7 @@
       </div></div>`;
   };
 
+  const xferSub = () => `${L().xferRunning(state.xfer.n)} · ${clockLabel(Date.now() - xferPhaseStart())}`;
   const cdSub = (a) => `⏳ ${L().cdSub} ${clockLabel(countdownLeft(a) || 0)}`;
   const cardHtml = (type) => {
     const l = L(), th = THEME[type], rows = rowsFor(type), open = !!state.expanded[type] && rows.length > 0;
@@ -1314,7 +1405,9 @@
       obs: { title: l.obs, empty: l.noObs, copy: l.copyObs, act: 'logObs', arrow: '+', sub: l.obsSub }
     }[type];
     const cd = type === 'sleep' ? countdownLeft(a) : null;
-    const sub = cfg.sub || (started ? runningSub(a) : cd != null ? cdSub(a) : l.tapStart);
+    const xf = type === 'sleep' && state.xfer;
+    if (xf) cfg.act = 'showXfer';
+    const sub = cfg.sub || (xf ? xferSub() : started ? runningSub(a) : cd != null ? cdSub(a) : l.tapStart);
     const more = rows.length - 1;
     const foot = open ? l.less : more > 0 ? l.more(more) : l.actions;
     const footAria = open ? l.less : (more === 0 ? l.showActions : l.showMore(more));
@@ -1518,6 +1611,38 @@
     return `<div class="recent${anyIng(items) && !state.solidRecentOpen ? ' min' : ''}"><button type="button" class="recent-head" ${attr('toggleRecent')}><span>🕘 ${L().recentMeals}</span><i>▾</i></button>
       <div class="recent-list">${meals.map((m, i) => `<button type="button" ${attr('useRecent', i)}>${esc(m.label)}</button>`).join('')}</div></div>`;
   };
+  // big buttons: dark fill tinted with the button colour, coloured outline and text
+  const xferHtml = () => {
+    const x = state.xfer;
+    if (!x) return '';
+    const l = L(), crib = x.phase === 'crib', from = xferPhaseStart(x);
+    const acts = crib
+      ? `<button class="xbtn x-green" ${attr('xferOk')}>✓ ${l.xferOk}</button>
+        <div class="x-cry"><button class="xbtn x-yellow" ${attr('xferCry', 1)}>${l.xferCryBtn(1)}</button><button class="xbtn x-orange" ${attr('xferCry', 2)}>${l.xferCryBtn(2)}</button></div>
+        <button class="xbtn x-violet" ${attr('xferNext')}>↻ ${l.xferNext}</button>
+        <button class="xbtn x-red" ${attr('xferFail')}>✕ ${l.xferFail}</button>`
+      : `<button class="xbtn x-violet x-tall" ${attr('xferToCrib')}>🛏️ ${l.xferToCrib}</button>
+        <button class="xbtn x-grey" ${attr('xferCancel')}>${l.cancel}</button>`;
+    return `<div class="full"><div class="full-in xfer" style="${themeVars(THEME.sleep)}">
+      <div class="bar dimmable">
+        <button class="back" ${attr('goHome')}>‹ ${l.menu}</button>
+        <div class="mid"><span class="em">🤲</span>${l.xferPage}</div>
+        <span style="width:54px"></span>
+      </div>
+      <div class="x-top">
+        <div class="status x-status dimmable">${crib ? l.xferCrib : l.xferArms}</div>
+        <div class="clock x-clock" data-live="xclock">${clockLabel(Date.now() - from)}</div>
+        <div class="from-time x-from dimmable">${l.startedAt} ${esc(clockTime(from))}</div>
+      </div>
+      <div class="x-count dimmable">
+        <button class="xbtn x-violet" aria-label="−1" ${attr('xferN', -1)}>−1</button>
+        <div class="x-num"><span>${l.xferAttempt}</span><b>${x.n}</b></div>
+        <button class="xbtn x-violet" aria-label="+1" ${attr('xferN', 1)}>+1</button>
+      </div>
+      <div class="x-acts dimmable">${acts}</div>
+    </div></div>`;
+  };
+
   const timerHtml = () => {
     const a = curT();
     if (!a) return '';
@@ -1574,15 +1699,18 @@
         <div class="mbumps">${bumps('bumpMilk', oz ? [-1, -0.5, 0.5, 1] : [-10, -5, 5, 10])}</div>`;
       mid += panel('volume', 'volume', volumeTitle(a), body);
       mid += `<button class="obs-quick dimmable" ${attr('logObs')}>📝 ${l.obsQuick}</button>`;
+      // solid food: the save button sits right under the note button, so the phone keyboard does not hide it
+      if (solidMode) mid += `<button class="cta solid-save" ${attr('saveSolid')}>${l.solidSave}</button>`;
     }
     let ctas;
     if (cdLeft != null) ctas = `<button class="cta" ${attr('startTimer')}>${l.startNow}</button><button class="cta-ghost" ${attr('cancelCountdown')}>${l.cancel}</button>`;
-    else if (solidMode) ctas = `<button class="cta" ${attr('saveSolid')}>${l.solidSave}</button>`;
+    else if (solidMode) ctas = '';
     else if (!started) {
       ctas = `<button class="cta" ${attr('startTimer')}>${l.start}</button>`;
       if (isSleep && state.useCountdown) ctas += `<button class="cta-ghost" aria-label="${esc(l.cdAria(state.cdMinutes))}" ${attr('startCountdown')}>⏳ ${l.countdown} · ${state.cdMinutes} min</button>`;
     } else ctas = `<button class="cta" ${attr('stopTimer')}>${l.stop}</button><button class="cta-ghost" ${attr('togglePause')}>${running ? l.pause : l.resume}</button>`;
-    return `<div class="full"><div class="full-in" style="${themeVars(th)}">
+    if (isSleep && state.useXfer) ctas += `<button class="cta-ghost" ${attr('openXfer')}>🤲 ${l.xferBtn}</button>`;
+    return `<div class="full"><div class="full-in${isSleep ? ' sleepc' : ''}" style="${themeVars(th)}">
       <div class="bar dimmable">
         <button class="back" ${attr('goHome')}>‹ ${l.menu}</button>
         <div class="mid"><span class="em">${th.emoji}</span>${isEat ? l.feeding : l.sleepingNow}</div>
@@ -1598,7 +1726,7 @@
         </div>
         <div class="t-mid">${mid}</div>
       </div>
-      <div class="ctas dimmable${isSleep ? ' stack' : started ? ' row eatc' : ''}" style="--shadow:${th.shadow}">${ctas}</div>
+      ${ctas ? `<div class="ctas dimmable${isSleep ? ' stack' : started ? ' row eatc' : ''}" style="--shadow:${th.shadow}">${ctas}</div>` : ''}
     </div></div>`;
   };
 
@@ -1785,7 +1913,7 @@
     const rows = list.map(e => {
       const icon = e.type === 'sleep' ? '🌙' : e.type === 'eat' ? (e.breast ? '🤱' : e.solid ? '🥄' : '🍼') : e.type === 'obs' ? obsEmoji(e.obs) : '💩';
       let detail;
-      if (e.type === 'sleep') detail = durLabel(e.duration) + (e.mode ? ` · ${sleepModeLabel(e.mode)}` : '');
+      if (e.type === 'sleep') detail = durLabel(e.duration) + (e.mode ? ` · ${sleepModeLabel(e.mode)}` : '') + (e.xfer ? ` · ${xferTag(e)}` : '');
       else if (e.type === 'eat' && e.solid) detail = solidNames(e);
       else if (e.type === 'eat') detail = e.breast ? [sideLabel(e.side), e.milk ? `${e.milk}${e.unit || 'ml'}` : ''].filter(Boolean).join(' · ') : (e.milk ? `${e.milk}${e.unit || 'ml'}` : durLabel(e.duration));
       else if (e.type === 'obs') detail = obsLabel(e.obs);
@@ -1857,6 +1985,7 @@
       ${toggleCard(l.durLink, 'durLink', 'toggleDurLink', l.durLinkHelp)}
       ${toggleCard(l.consTitle, 'useCons', 'toggleCons', l.consHelp)}
       ${toggleCard(l.cdTitle, 'useCountdown', 'toggleCountdown', l.cdHelp, state.useCountdown ? numRow('cdMinutes', l.cdLength) : '')}
+      ${toggleCard(l.xferSetTitle, 'useXfer', 'toggleXfer', l.xferSetHelp)}
       ${toggleCard(l.napSetTitle, 'useNap', 'toggleNap', l.napHelp, state.useNap ? numRow('napMin', l.napMin) + numRow('napMax', l.napMax) + numRow('napLimit', l.napLimit) : '')}
       ${toggleCard(l.feedSetTitle, 'useFeedBar', 'toggleFeedBar', l.feedHelp, state.useFeedBar ? numRow('feedMin', l.napMin) + numRow('feedMax', l.napMax) + numRow('feedLimit', l.napLimit) : '')}
       ${toggleCard(l.rgoTitle, 'useRgo', 'toggleRgo', l.rgoHelp)}
@@ -1891,7 +2020,7 @@
   let navPopping = false;     // a programmatic "back" is under way
   const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen);
   const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null });
-  const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan'].includes(v) || ((v === 'sleep' || v === 'eat') && !!state.timers[v]);
+  const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan'].includes(v) || (v === 'xfer' && !!state.xfer) || ((v === 'sleep' || v === 'eat') && !!state.timers[v]);
   const sameLevel = (a, b) => a.view === b.view && !!a.overlay === !!b.overlay;
   // the history the current screen needs
   const navWanted = () => {
@@ -1938,6 +2067,7 @@
     const v = state.view;
     root.innerHTML = homeHtml()
       + (v === 'sleep' || v === 'eat' ? timerHtml() : '')
+      + (v === 'xfer' ? xferHtml() : '')
       + (v === 'graphs' ? graphsHtml() : '')
       + (v === 'archive' ? archiveHtml() : '')
       + (v === 'settings' ? settingsHtml() : '')
@@ -1960,13 +2090,13 @@
     syncHistory();
   }
 
-  // Dim everything except the running clock after 20 s without touch while a feed timer runs.
+  // Dim everything except the running clock after 10 s without touch while a feed timer runs,
+  // during the sleep countdown and on the sleep transfer page.
   // (A web page cannot lower the phone's real brightness, so the elements are darkened instead.)
-  // Also dims during the sleep countdown, sooner (8 s) since nothing needs to be touched.
-  const IDLE_MS = 20000, IDLE_CD_MS = 8000;
+  const IDLE_MS = 10000, IDLE_CD_MS = 10000;
   let idleTimer = null;
   const inCountdown = () => state.view === 'sleep' && countdownLeft() != null;
-  const dimWanted = () => (state.view === 'eat' && !!(state.timers.eat && state.timers.eat.running)) || inCountdown();
+  const dimWanted = () => (state.view === 'eat' && !!(state.timers.eat && state.timers.eat.running)) || inCountdown() || (state.view === 'xfer' && !!state.xfer);
   function wakeUi() {
     document.body.classList.remove('dimmed');
     clearTimeout(idleTimer);
@@ -1985,7 +2115,7 @@
   async function syncWakeLock() {
     if (!('wakeLock' in navigator) || wakeBusy) return;
     const running = (t) => !!(t && t.running);
-    const want = (running(state.timers.eat) || running(state.timers.sleep) || countdownLeft() != null) && document.visibilityState === 'visible';
+    const want = (running(state.timers.eat) || running(state.timers.sleep) || countdownLeft() != null || (state.view === 'xfer' && !!state.xfer)) && document.visibilityState === 'visible';
     wakeBusy = true;
     try {
       if (want && !wakeLock) {
@@ -2011,6 +2141,10 @@
     if (cdl != null) {
       live('sleep', cdSub(state.timers.sleep));
       if (state.view === 'sleep') live('clock', clockLabel(cdl));
+    }
+    if (state.xfer) {
+      live('sleep', xferSub());
+      if (state.view === 'xfer') live('xclock', clockLabel(Date.now() - xferPhaseStart()));
     }
     ['sleep', 'eat'].forEach(type => {
       const a = state.timers[type];
