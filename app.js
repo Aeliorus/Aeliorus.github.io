@@ -131,6 +131,7 @@
       mismatchBody: (exp, rec) => `Début + durée donnent une fin à ${exp}, mais l’heure de fin enregistrée est ${rec}.`,
       mismatchContinue: 'Continuer la modification', mismatchSave: 'Enregistrer tel quel',
       snack: 'En-cas', fullBottle: 'Biberon',
+      inBedFor: 'Couché depuis', sleepTotal: 'Dodo cumulés depuis',
       startedSince: { sleep: 'Dodo commencé depuis', bottle: 'Biberon commencé depuis', breast: 'Allaitement commencé depuis' }, ago: '',
       trends: 'Tendances', back: 'Retour', mSleep: 'Dodo', mEat: 'Repas', mPoop: 'Cacas',
       no7: 'Aucune donnée sur les 7 derniers jours.', tapDay: 'Appuyez sur un jour pour voir le détail sur 24 h',
@@ -196,6 +197,7 @@
       switchStop: (ct, nt) => `Arrêter le ${ct} et lancer le ${nt}`, keepBoth: 'Garder les deux en même temps',
       copiedN: (n) => `${n} entrée${n > 1 ? 's' : ''} copiée${n > 1 ? 's' : ''}`, copiedAll: (n) => `Les ${n} entrées ont été copiées`,
       shareTitle: 'Copier les données pour…', shareRead: '👀 Les lire', shareReadSub: 'Texte lisible, à envoyer ou à garder (comme avant)',
+      shareSheet: '📊 Pour un tableur (Excel)', shareSheetSub: 'Une ligne par entrée, valeurs sans unités séparées par des « ; », à coller dans Excel',
       shareMove: '📲 Un autre téléphone', shareMoveSub: 'Texte codé avec les entrées de l’accueil, à coller dans Little Tracker sur l’autre téléphone (Paramètres › icône d’import en haut)',
       moveHead: (n) => `Little Tracker · transfert de ${n} entrée${n > 1 ? 's' : ''}\nÀ coller dans Little Tracker : Paramètres › icône d’import en haut`,
       movedAll: (n) => `Code de transfert copié (${n} entrée${n > 1 ? 's' : ''})`,
@@ -243,6 +245,7 @@
       mismatchBody: (exp, rec) => `Start + duration gives an end at ${exp}, but the saved end time is ${rec}.`,
       mismatchContinue: 'Keep editing', mismatchSave: 'Save as is',
       snack: 'Snack', fullBottle: 'Bottle',
+      inBedFor: 'In bed for', sleepTotal: 'Total sleep',
       startedSince: { sleep: 'Sleep started', bottle: 'Bottle started', breast: 'Breastfeed started' }, ago: ' ago',
       trends: 'Trends', back: 'Back', mSleep: 'Sleep', mEat: 'Feeds', mPoop: 'Poops',
       no7: 'No data in the last 7 days yet.', tapDay: 'Tap a day to see its 24-hour view',
@@ -308,6 +311,7 @@
       switchStop: (ct, nt) => `Stop ${ct} and start ${nt}`, keepBoth: 'Keep both running',
       copiedN: (n) => `Copied ${n} entr${n > 1 ? 'ies' : 'y'}`, copiedAll: (n) => `Copied all ${n} entries`,
       shareTitle: 'Copy the data to…', shareRead: '👀 Read it', shareReadSub: 'Readable text, to send or keep (as before)',
+      shareSheet: '📊 For a spreadsheet (Excel)', shareSheetSub: 'One line per entry, values without units separated by “;”, to paste into Excel',
       shareMove: '📲 Another phone', shareMoveSub: 'Coded text with the home screen entries, to paste into Little Tracker on the other phone (Settings › import icon at the top)',
       moveHead: (n) => `Little Tracker · transfer of ${n} entr${n > 1 ? 'ies' : 'y'}\nPaste into Little Tracker: Settings › import icon at the top`,
       movedAll: (n) => `Transfer code copied (${n} entr${n > 1 ? 'ies' : 'y'})`,
@@ -469,6 +473,25 @@
   // a crying noted during a transfer: level then time, e.g. 12107 = level 1 at 21:07
   const cryCode = (c) => { const d = new Date(c.t); return `${c.l}${pad(d.getHours())}${pad(d.getMinutes())}`; };
   const xferTag = (e) => `${L().wXfer} #${e.xfer.n} · ${e.xfer.result === 'ok' ? L().resOk : L().resFail}`;
+  // Spreadsheet line: fields separated by ";" and no units; an empty field keeps the columns in place.
+  // Date day/month, hours H:MM (24 h), durations in whole minutes, decimal comma in French.
+  const sheetLine = (e) => {
+    const l = L(), d = new Date(e.timestamp);
+    const day = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`, hm = (ts) => { const x = new Date(ts); return `${x.getHours()}:${pad(x.getMinutes())}`; };
+    const mins = (sec) => String(Math.round((sec || 0) / 60)), txt = (v) => String(v == null ? '' : v).replace(/;/g, ',').replace(/[\r\n]+/g, ' ');
+    const num = (v) => { const t = String(v == null ? '' : v).trim(); return fr() ? t.replace('.', ',') : t; };
+    let f;
+    if (e.type === 'sleep' && e.xfer) {
+      const x = e.xfer;
+      f = [l.wXfer, day, hm(e.timestamp), x.n, mins(x.arms), mins(x.crib), (x.cries || []).map(cryCode).join(','), x.result === 'ok' ? l.resOk : l.resFail];
+    } else if (e.type === 'sleep') f = [l.wSleep, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), sleepModeLabel(e.mode)];
+    else if (e.type === 'eat' && e.solid) f = [l.solid, day, hm(e.timestamp), (e.items || []).map(ingText).join(' + ')];
+    else if (e.type === 'eat' && e.breast) f = [l.breastfeeding, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), num(e.milk), e.side ? sideLabel(e.side).toLowerCase() : ''];
+    else if (e.type === 'eat') f = [l.bottle, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), num(e.milk)];
+    else if (e.type === 'poop') f = [l.wPoop, day, hm(e.timestamp), e.size ? (l[e.size] || e.size) : '', consLabel(e.consistency), ...(e.anomaly ? [anomalyLabelFor(e).replace(/^./, c => c.toUpperCase())] : [])];
+    else f = [l.wObs, day, hm(e.timestamp), obsLabel(e.obs)];
+    return f.map(txt).join(';');
+  };
   const lineFor = (e) => {
     const l = L();
     const date = dateOf(e.timestamp), time = timeOf(e.timestamp);
@@ -508,11 +531,30 @@
     return a.accMs + (a.running ? Date.now() - a.lastStart : 0);
   };
   // minutes since the meal/sleep started, from the start time (not from the main timer)
+  const minTxt = (ms) => { const min = Math.floor(Math.max(0, ms) / 60000); return min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${pad(min % 60)}`; };
   const sinceStartLabel = (a) => {
-    const min = Math.floor(Math.max(0, Date.now() - a.startedAt) / 60000);
-    const txt = min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${pad(min % 60)}`;
+    const txt = minTxt(Date.now() - a.startedAt);
+    if (a.type === 'sleep') return `${L().inBedFor} ${txt}`;     // sleep: time in bed since the timer started
     const key = a.type === 'sleep' ? 'sleep' : (a.breast ? 'breast' : 'bottle');
     return fr() ? `${L().startedSince[key]} ${txt}` : `${L().startedSince[key]} ${txt}${L().ago}`;
+  };
+  // Sleep timer started by a successful transfer: total sleep of the series. The series starts at the first
+  // transfer attempt, or earlier if sleeps end right where the next one starts (1 min apart at most).
+  const seriesStart = (from) => {
+    const sleeps = state.archive.filter(e => e.type === 'sleep');
+    let cur = from;
+    for (let k = 0; k < 100; k++) {
+      const prev = sleeps.find(e => e.timestamp < cur && Math.abs(entryEnd(e) - cur) <= 60000);
+      if (!prev) break;
+      cur = prev.timestamp;
+    }
+    return cur;
+  };
+  const sleepTotalLabel = (a) => {
+    if (!a || a.type !== 'sleep' || !a.xferFrom || !a.startedAt) return '';
+    const from = seriesStart(a.xferFrom);
+    const done = state.archive.filter(e => e.type === 'sleep' && e.timestamp >= from && e.timestamp < a.startedAt).reduce((t, e) => t + (e.duration || 0) * 1000, 0);
+    return `${L().sleepTotal} ${minTxt(done + elapsedMs(a))}`;
   };
   const clockTime = (ts) => timeOf(ts, { hour: '2-digit', minute: '2-digit' });
   // "● Recording · 05:12 · from 11:32 PM" for the home cards
@@ -688,11 +730,17 @@
     encodeEntries(logs).then(c => { if (state.shareChoice && state.logs === logs) moveCode = c; }).catch(() => {});
     upd({ shareChoice: true });
   };
+  // same order for every copy of all data: sleeps, feeds, poops, notes, each oldest first
+  const copyOrder = () => { const order = { sleep: 0, eat: 1, poop: 2, obs: 3 }; return [...state.logs].sort((a, b) => order[a.type] - order[b.type] || a.timestamp - b.timestamp); };
   const copyRead = () => {
     state.shareChoice = false;
-    const order = { sleep: 0, eat: 1, poop: 2, obs: 3 };
-    const g = [...state.logs].sort((a, b) => order[a.type] - order[b.type] || a.timestamp - b.timestamp);
+    const g = copyOrder();
     copy(g.map(lineFor).join('\n\n'), L().copiedAll(g.length));
+  };
+  const copySheet = () => {
+    state.shareChoice = false;
+    const g = copyOrder();
+    copy(g.map(sheetLine).join('\n'), L().copiedAll(g.length));
   };
   const copyMove = async () => {
     const n = state.logs.length;
@@ -867,7 +915,8 @@
   // ---------- sleep transfer (from the arms to the crib) ----------
   // The page runs one chrono: in the arms, then, once baby is laid down, in the crib. Each attempt is saved as a
   // sleep entry of type "Bras" covering the arms + crib time, with the details in e.xfer.
-  const newAttempt = (n, at) => ({ n, phase: 'arms', start: at, cribAt: null, cries: [] });
+  // first = start of the first attempt of the series
+  const newAttempt = (n, at, first = at) => ({ n, phase: 'arms', start: at, cribAt: null, cries: [], first });
   const xferEntry = (x, result, end) => {
     const cribAt = x.cribAt || end, arms = Math.max(0, Math.round((cribAt - x.start) / 1000)), crib = Math.max(0, Math.round((end - cribAt) / 1000));
     return { id: 'x' + x.start, type: 'sleep', mode: 'bras', timestamp: x.start, trueStartedAt: x.start, duration: arms + crib, endTimestamp: end,
@@ -899,10 +948,10 @@
     },
     // success: the attempt ends when baby was laid down; the normal sleep timer goes on from then, "In bed"
     xferOk: () => {
-      const at = state.xfer.cribAt;
-      xferEnd('ok', at, { xfer: null, view: 'sleep', timers: { ...state.timers, sleep: { ...startedTimer(freshTimer('sleep'), at), mode: 'couche' } } });
+      const x = state.xfer, at = x.cribAt;
+      xferEnd('ok', at, { xfer: null, view: 'sleep', timers: { ...state.timers, sleep: { ...startedTimer(freshTimer('sleep'), at), mode: 'couche', xferFrom: x.first || x.start } } });
     },
-    xferNext: () => { const now = Date.now(); xferEnd('fail', now, { xfer: newAttempt(state.xfer.n + 1, now) }); },
+    xferNext: () => { const now = Date.now(), x = state.xfer; xferEnd('fail', now, { xfer: newAttempt(x.n + 1, now, x.first || x.start) }); },
     xferFail: () => xferEnd('fail', Date.now(), { xfer: null, view: 'home' }),
     // arms phase only: the current attempt is dropped (nothing saved) and the transfer ends; earlier attempts stay
     xferCancel: () => set({ xfer: null, view: 'home' })
@@ -954,7 +1003,7 @@
     toggleAnomaly: () => upd({ anomalyOn: !state.anomalyOn, anomalyKind: null, anomalyNote: '' }),
     anomalyKind: (v) => upd({ anomalyKind: v }),
     toggleExpand: (t) => upd({ expanded: { ...state.expanded, [t]: !state.expanded[t] } }),
-    copyType, copyAll, copyRead, copyMove,
+    copyType, copyAll, copyRead, copyMove, copySheet,
     cancelShare: () => upd({ shareChoice: false }),
     openImport: () => upd({ importOpen: true, importText: '', importInfo: null }),
     cancelImport: () => { importSeq++; upd({ importOpen: false, importText: '', importInfo: null }); },
@@ -1548,6 +1597,7 @@
       <div class="share-opts">
         <button class="share-opt" ${attr('copyRead')}><b>${l.shareRead}</b><span>${l.shareReadSub}</span></button>
         <button class="share-opt" ${attr('copyMove')}><b>${l.shareMove}</b><span>${l.shareMoveSub}</span></button>
+        <button class="share-opt" ${attr('copySheet')}><b>${l.shareSheet}</b><span>${l.shareSheetSub}</span></button>
       </div>
       <button class="cancel-wide" ${attr('cancelShare')}>${l.cancel}</button>`, 'm370');
   };
@@ -1672,6 +1722,7 @@
     let mid = '', sinceHtml = '';
     if (started) {
       sinceHtml = `<div class="since dimmable" data-live="since">${esc(sinceStartLabel(a))}</div>`;
+      if (sleepTotalLabel(a)) sinceHtml += `<div class="since dimmable" data-live="total">${esc(sleepTotalLabel(a))}</div>`;
       mid += panel('timer', 'timer', `⏱ ${l.chronoAdjust}`, `<div class="tg-btns">${bumps('bumpTimer', [-5, -1, 1, 5])}</div><div class="tg-unit">min</div>`);
       mid += panel('start', 'start', `🕐 ${l.startAdjust}`, `<div class="tg-btns">${bumps('bumpStart', [-5, -1, 1, 5])}</div><div class="tg-unit">min</div>`);
     }
@@ -2154,6 +2205,7 @@
         const el = elapsedMs(a);
         live('clock', clockLabel(el));
         live('since', sinceStartLabel(a));
+        live('total', sleepTotalLabel(a));
       } else if (state.view === otherType(type)) {
         live('chip', clockLabel(elapsedMs(a)));
       }

@@ -4,7 +4,7 @@ Application de suivi de bébé : **dodo, repas, cacas, remarques**, avec chronos
 C'est une appli web installable (PWA) en HTML / CSS / JavaScript pur, sans serveur : **toutes les données restent sur le téléphone**.
 
 > Ce fichier est tenu à jour à chaque modification de l'appli (voir « Journal des modifications » en bas).
-> Version actuelle du cache de l'appli : `little-tracker-v25` (fichier `sw.js`).
+> Version actuelle du cache de l'appli : `little-tracker-v26` (fichier `sw.js`).
 
 ---
 
@@ -53,12 +53,12 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - **Cadre « moment idéal »** : deux barres (dodo, repas) dans un seul cadre cliquable ; un toucher ouvre le scénario de la journée (§ 5).
 - **Quatre cartes** : Dodo, Repas, Caca, Remarques. Chaque carte montre la dernière entrée ; « +N entrées » déplie la liste de la carte (les autres cartes gardent leur taille).
 - **Compteurs du jour** en haut, boutons Statistiques, Archives (disquette) et Paramètres (engrenage).
-- **Copier les données** : demande d'abord à quoi sert la copie : **« Les lire »** (texte lisible, comme avant) ou **« Un autre téléphone »** (texte codé avec les entrées de l'accueil, à coller dans Little Tracker sur l'autre téléphone, voir « Transfert entre téléphones »). **Tout archiver** : retire toutes les entrées de l'accueil (elles restent dans les Archives).
+- **Copier les données** : demande d'abord à quoi sert la copie : **« Les lire »** (texte lisible, comme avant) **« Un autre téléphone »** (texte codé avec les entrées de l'accueil, à coller dans Little Tracker sur l'autre téléphone, voir « Transfert entre téléphones ») ou **« Pour un tableur (Excel) »** (voir « Export pour tableur »). **Tout archiver** : retire toutes les entrées de l'accueil (elles restent dans les Archives).
 - Sur chaque entrée : ✎ pour modifier, **glisser vers la droite** pour la retirer de l'accueil, **Reprendre** pour relancer un chrono (voir règles).
 - L'écran est conçu pour tenir sans défiler sur un téléphone d'environ 800 px de haut.
 
 ### Dodo
-- Chrono avec : temps mesuré, heure de début, « dodo commencé depuis », réglage du timer et de l'heure de départ (boutons −5 −1 +1 +5 min), pause / reprise.
+- Chrono avec : temps mesuré, heure de début, **« Couché depuis XX min »** (temps depuis le début du chrono, quel que soit le type de sommeil), **« Dodo cumulés depuis XX »** (seulement après un transfert réussi, voir § 4), réglage du timer et de l'heure de départ (boutons −5 −1 +1 +5 min), pause / reprise.
 - **Type de sommeil** en grille de 2 colonnes : 🛏️ Couché, 🤗 Portage, 🤱 Au sein, 🚼 Poussette, 🤲 Bras (modifiable après coup).
 - **Compte à rebours** optionnel avant le lancement du chrono (§ 4).
 - **Style des boutons de la page du chrono dodo** (le même que la page Transfert) : fond très sombre, seuls le contour et le texte sont en couleur. Les couleurs sont **adoucies** comme sur la page Transfert : boutons, temps, statut et heure de début ; le compte à rebours reste rouge mais adouci.
@@ -130,6 +130,10 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
   Texte copié : `Transfert · 14 déc. · 21:05 · tentative 2 · bras 12min · berceau 3min · pleurs 12107, 22109 · raté`. Sur l'accueil et dans les Archives, le dodo porte l'étiquette « Transfert #2 · raté ».
 - Une tentative compte comme un dodo partout : barre « moment idéal » (« Bébé dort » pendant le transfert), frise, statistiques. Conséquence : une tentative ratée de 35 min ou moins déclenche la **règle de la sieste courte** (jalons −15 min).
 - Le transfert est inclus dans « Copier les données » et dans le transfert entre téléphones. Une tentative ne peut pas être « reprise ». Si on la modifie, le formulaire est celui d'un dodo : les durées bras / berceau enregistrées ne suivent pas.
+- **« Dodo cumulés depuis XX »** sur le chrono dodo, seulement s'il a été lancé par un **Réussi**. C'est la somme des durées de tous les dodos de la série, plus le temps du dodo en cours.
+  - La série commence à la première tentative de transfert.
+  - Elle remonte aussi aux dodos précédents s'ils sont « collés » : un dodo qui se termine à moins d'1 min du début du suivant, de proche en proche. C'est le cas du dodo enregistré en appuyant sur « Transfert ».
+  - La phrase disparaît si ce dodo est arrêté puis « repris ».
 - Sur la page Transfert, l'écran reste allumé et **ne s'assombrit pas**. Les couleurs des boutons et du chrono sont volontairement adoucies : moins vives que dans le reste de l'appli.
 
 ### Compte à rebours avant le dodo
@@ -198,6 +202,22 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 - **Aucun repas prévu à partir de « Dernier repas hors routine »** (17h00 par défaut) car le repas fait partie de la routine.
 - **Dodo ou repas en cours** : affiché en réel jusqu'à maintenant, puis sa fin estimée (durée moyenne) en grisé ; les prévisions suivantes partent de cette fin estimée.
 - Les prévisions n'existent que si la barre correspondante est activée dans les réglages.
+
+### Export pour tableur (Excel)
+- Troisième choix de « Copier les données ». Il copie les mêmes entrées (celles de l'accueil), dans le même ordre que « Les lire » : dodos, repas, cacas, remarques, chacun du plus ancien au plus récent. Pas de ligne d'en-tête.
+- Une ligne par entrée, champs séparés par « ; », **sans unités** : date jour/mois, heures H:MM sur 24 h, durées en minutes entières.
+- Un champ vide est gardé pour que les colonnes restent alignées.
+- Les décimales prennent une virgule en français (`3,5`). Le volume est copié sans son unité : ml ou oz selon la saisie.
+- Les mots suivent la langue de l'appli.
+- Un « ; » tapé dans un texte libre est remplacé par une virgule.
+- Formats :
+  - `Dodo;15/12;1:20;1:28;8;Au sein` (début ; fin ; durée ; type)
+  - `Transfert;15/12;1:28;1;7;0;10129,20132;réussi` (début ; tentative ; min bras ; min berceau ; pleurs séparés par « , » dans une seule case ; résultat). Sans pleurs : `…;7;0;;réussi`.
+  - `Allaitement;15/12;21:58;22:11;9;120;droit` (début ; fin ; durée ; volume ; sein)
+  - `Biberon;15/12;21:58;22:11;9;120`
+  - `Diversification;15/12;13:15;Œuf + riz + patate douce (30 g)` (aliments reliés par « + », quantité entre parenthèses)
+  - `Caca;15/12;12:25;Très gros;Liquide;Sang` (taille ; consistance ; anomalie si elle existe)
+  - `Remarque;15/12;1:20;Toux`
 
 ### Transfert entre téléphones
 - Téléphone A : « Copier les données » › « Un autre téléphone », puis envoyer le message (SMS, WhatsApp…). Téléphone B : **Paramètres**, petite **icône d'import** (plateau avec une flèche) en haut à droite, coller **tout** le message (bouton « Coller » ou appui long), puis « Importer ».
@@ -283,6 +303,7 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
 
+- **2026-12-15** — Chrono dodo : « Dodo commencé depuis » devient **« Couché depuis »**, plus **« Dodo cumulés depuis »** après un transfert réussi. Nouveau format de copie **« Pour un tableur (Excel) »** (valeurs séparées par « ; », sans unités).
 - **2026-12-15** — Page du chrono dodo : couleurs adoucies comme sur la page Transfert (boutons, temps, statut, heure de début, compte à rebours).
 - **2026-12-15** — Page Transfert : couleurs adoucies (boutons, chrono, numéro de tentative) et plus d'assombrissement au bout de 10 s.
 - **2026-12-14** — Page du chrono dodo : tous les boutons prennent le style de la page Transfert (fond très sombre, contour et texte nets ; principal en violet, secondaires en gris).
