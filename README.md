@@ -4,7 +4,7 @@ Application de suivi de bébé : **dodo, repas, cacas, remarques**, avec chronos
 C'est une appli web installable (PWA) en HTML / CSS / JavaScript pur, sans serveur : **toutes les données restent sur le téléphone**.
 
 > Ce fichier est tenu à jour à chaque modification de l'appli (voir « Journal des modifications » en bas).
-> Version actuelle du cache de l'appli : `little-tracker-v23` (fichier `sw.js`).
+> Version actuelle du cache de l'appli : `little-tracker-v25` (fichier `sw.js`).
 
 ---
 
@@ -61,7 +61,7 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - Chrono avec : temps mesuré, heure de début, « dodo commencé depuis », réglage du timer et de l'heure de départ (boutons −5 −1 +1 +5 min), pause / reprise.
 - **Type de sommeil** en grille de 2 colonnes : 🛏️ Couché, 🤗 Portage, 🤱 Au sein, 🚼 Poussette, 🤲 Bras (modifiable après coup).
 - **Compte à rebours** optionnel avant le lancement du chrono (§ 4).
-- **Style des boutons de la page du chrono dodo** (le même que la page Transfert) : fond très sombre, seuls le contour et le texte sont de couleur nette.
+- **Style des boutons de la page du chrono dodo** (le même que la page Transfert) : fond très sombre, seuls le contour et le texte sont en couleur. Les couleurs sont **adoucies** comme sur la page Transfert : boutons, temps, statut et heure de début ; le compte à rebours reste rouge mais adouci.
   - En violet : Lancer / Arrêter, Lancer maintenant, les panneaux de réglage et leurs boutons −5 −1 +1 +5.
   - En gris : Pause, Compte à rebours, Annuler, Transfert.
   - Le type de sommeil choisi a un contour violet épais et un fond un peu moins sombre ; les autres ont un contour fin gris.
@@ -104,13 +104,13 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - **Reprendre** : une entrée terminée depuis **moins de 20 minutes** peut être reprise (le chrono repart avec son temps).
 - **Préremplissage du type de sommeil** : de **19h30 à 6h00**, un nouveau dodo démarre sur « Couché » (modifiable).
 - **Écran allumé** : l'écran ne se met pas en veille pendant un chrono (dodo ou repas) ni pendant un compte à rebours, tant que l'appli est au premier plan.
-- **Atténuation (« écran de veille »)** : après **10 s** sans toucher, pendant un chrono repas, pendant le compte à rebours du dodo et sur la page Transfert, tout s'assombrit sauf le temps qui s'écoule (la luminosité réelle du téléphone ne peut pas être changée par une page web). Un toucher rétablit tout.
+- **Atténuation (« écran de veille »)** : après **10 s** sans toucher, pendant un chrono repas et pendant le compte à rebours du dodo, tout s'assombrit sauf le temps qui s'écoule (la luminosité réelle du téléphone ne peut pas être changée par une page web). Un toucher rétablit tout. La page Transfert ne s'assombrit pas.
 - **Panneaux** : le panneau Volume (repas) et le panneau Type (dodo) restent ouverts et verrouillés avant le lancement.
 
 ### Transfert Dodo (réglage, désactivé par défaut)
 - Sur le chrono dodo, un bouton **« Transfert »**, visible avant comme pendant le dodo. Pendant un dodo, il enregistre d'abord le dodo en cours (copié comme d'habitude), puis ouvre la page Transfert. Avant, ou pendant le compte à rebours, il ouvre directement la page (le compte à rebours est abandonné).
 - **Page Transfert** :
-  - un chrono jaune au centre, lancé à l'ouverture : d'abord « Dans les bras », puis « Dans le berceau » ;
+  - un chrono jaune (adouci) au centre, lancé à l'ouverture : d'abord « Dans les bras », puis « Dans le berceau » ;
   - l'heure de début du chrono en dessous ;
   - le compteur **« Tentative de transfert # »** : il commence à 1, se corrige avec −1 / +1 et ne descend pas sous 1.
 - **« Transfert vers son berceau »** : le chrono bras s'arrête et le chrono berceau démarre. Quatre boutons apparaissent :
@@ -130,7 +130,7 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
   Texte copié : `Transfert · 14 déc. · 21:05 · tentative 2 · bras 12min · berceau 3min · pleurs 12107, 22109 · raté`. Sur l'accueil et dans les Archives, le dodo porte l'étiquette « Transfert #2 · raté ».
 - Une tentative compte comme un dodo partout : barre « moment idéal » (« Bébé dort » pendant le transfert), frise, statistiques. Conséquence : une tentative ratée de 35 min ou moins déclenche la **règle de la sieste courte** (jalons −15 min).
 - Le transfert est inclus dans « Copier les données » et dans le transfert entre téléphones. Une tentative ne peut pas être « reprise ». Si on la modifie, le formulaire est celui d'un dodo : les durées bras / berceau enregistrées ne suivent pas.
-- Écran gardé allumé et atténuation après 10 s sans toucher sur la page Transfert.
+- Sur la page Transfert, l'écran reste allumé et **ne s'assombrit pas**. Les couleurs des boutons et du chrono sont volontairement adoucies : moins vives que dans le reste de l'appli.
 
 ### Compte à rebours avant le dodo
 - Bouton « ⏳ Compte à rebours · N min » à côté de « Lancer le chrono » (réglable dans les paramètres, 15 min par défaut, de 1 à 180).
@@ -283,6 +283,8 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
 
+- **2026-12-15** — Page du chrono dodo : couleurs adoucies comme sur la page Transfert (boutons, temps, statut, heure de début, compte à rebours).
+- **2026-12-15** — Page Transfert : couleurs adoucies (boutons, chrono, numéro de tentative) et plus d'assombrissement au bout de 10 s.
 - **2026-12-14** — Page du chrono dodo : tous les boutons prennent le style de la page Transfert (fond très sombre, contour et texte nets ; principal en violet, secondaires en gris).
 - **2026-12-14** — Diversification : le bouton **Valider le repas** passe sous « Noter une remarque », car le clavier le cachait.
 - **2026-12-14** — Transfert Dodo : bouton **Annuler** dans la phase « bras » (la tentative en cours n'est pas enregistrée).

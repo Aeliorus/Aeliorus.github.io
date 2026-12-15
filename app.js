@@ -2090,13 +2090,13 @@
     syncHistory();
   }
 
-  // Dim everything except the running clock after 10 s without touch while a feed timer runs,
-  // during the sleep countdown and on the sleep transfer page.
+  // Dim everything except the running clock after 10 s without touch while a feed timer runs
+  // and during the sleep countdown (not on the sleep transfer page: the screen just stays on there).
   // (A web page cannot lower the phone's real brightness, so the elements are darkened instead.)
   const IDLE_MS = 10000, IDLE_CD_MS = 10000;
   let idleTimer = null;
   const inCountdown = () => state.view === 'sleep' && countdownLeft() != null;
-  const dimWanted = () => (state.view === 'eat' && !!(state.timers.eat && state.timers.eat.running)) || inCountdown() || (state.view === 'xfer' && !!state.xfer);
+  const dimWanted = () => (state.view === 'eat' && !!(state.timers.eat && state.timers.eat.running)) || inCountdown();
   function wakeUi() {
     document.body.classList.remove('dimmed');
     clearTimeout(idleTimer);

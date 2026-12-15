@@ -480,37 +480,41 @@ body.dimmed .dimmable { opacity: .12; }
 /* sleep transfer page: big buttons with a very dark fill of their own colour, bright outline and text */
 .xfer { gap: 14px; }
 .x-top { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 8px; }
-.x-status { font-size: 14px; color: #ffd54a; }
-.x-clock { font-size: 76px; color: #ffd54a; }
-.x-from { color: #ffd54a; }
-.xbtn { --xc: #8b93ff; --xbg: #15162a; border: 2px solid var(--xc); background: var(--xbg); color: var(--xc); border-radius: 18px; padding: 18px 10px; font-size: 18px; font-weight: 700; font-family: var(--display); min-height: 64px; width: 100%; }
+.x-status { font-size: 14px; color: #d6b445; }
+.x-clock { font-size: 76px; color: #d6b445; }
+.x-from { color: #d6b445; }
+.xbtn { --xc: #7a80d6; --xbg: #15162a; border: 2px solid var(--xc); background: var(--xbg); color: var(--xc); border-radius: 18px; padding: 18px 10px; font-size: 18px; font-weight: 700; font-family: var(--display); min-height: 64px; width: 100%; }
 .xbtn:active { filter: brightness(1.4); }
-.x-violet { --xc: #8b93ff; --xbg: #15162a; }
-.x-green { --xc: #5fd38d; --xbg: #0d1f15; }
-.x-yellow { --xc: #ffd54a; --xbg: #221d09; }
-.x-orange { --xc: #ff9a3c; --xbg: #24160a; }
-.x-red { --xc: #ff6b6b; --xbg: #260f10; }
-.x-grey { --xc: #b9b4c7; --xbg: #18171d; }
+.x-violet { --xc: #7a80d6; --xbg: #15162a; }   /* transfer colours: a little softer than the app's bright ones */
+.x-green { --xc: #52b07a; --xbg: #0d1f15; }
+.x-yellow { --xc: #d6b445; --xbg: #221d09; }
+.x-orange { --xc: #d68540; --xbg: #24160a; }
+.x-red { --xc: #d46262; --xbg: #260f10; }
+.x-grey { --xc: #9c98a8; --xbg: #18171d; }
 .x-tall { min-height: 96px; font-size: 20px; }
 .x-count { display: flex; align-items: center; gap: 12px; }
 .x-count .xbtn { width: 84px; flex-shrink: 0; font-size: 20px; }
 .x-num { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
 .x-num span { font-size: 13px; font-weight: 700; color: var(--mute); text-transform: uppercase; letter-spacing: 1px; }
-.x-num b { font-family: var(--display); font-size: 40px; color: var(--ink); line-height: 1; }
+.x-num b { font-family: var(--display); font-size: 40px; color: #d8d4e2; line-height: 1; }
 .x-acts { display: flex; flex-direction: column; gap: 12px; margin-top: auto; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
 .x-cry { display: flex; }   /* one "Crying" button cut in two halves */
 .x-cry .xbtn:first-child { border-radius: 18px 0 0 18px; border-right-width: 1px; }
 .x-cry .xbtn:last-child { border-radius: 0 18px 18px 0; border-left-width: 1px; }
 
-/* sleep timer page: same style as the transfer buttons (very dark fill, bright outline and text).
-   Main button and adjustments in the sleep violet, secondary buttons in grey. */
-.sleepc .cta { background: #15162a; border: 2px solid #8b93ff; color: #8b93ff; box-shadow: none; }
+/* sleep timer page: same style as the transfer buttons (very dark fill, outline and text in colour), with the
+   same softened colours as the transfer page. Main button and adjustments in violet, secondary buttons in grey. */
+.sleepc .status, .sleepc .from-time { color: #7a80d6; }   /* the inline --c of the page would win over a class */
+.sleepc .clock { color: #d8d4e2; }
+.sleepc .clock.cd { color: #d46a6a; }
+.sleepc .since { color: #8f8b9c; }
+.sleepc .cta { background: #15162a; border: 2px solid #7a80d6; color: #7a80d6; box-shadow: none; }
 .sleepc .cta:active { transform: none; box-shadow: none; filter: brightness(1.4); }
-.sleepc .cta-ghost { background: #18171d; border: 2px solid #b9b4c7; color: #b9b4c7; }
+.sleepc .cta-ghost { background: #18171d; border: 2px solid #9c98a8; color: #9c98a8; }
 .sleepc .cta-ghost:active { background: #18171d; filter: brightness(1.4); }
-.sleepc .tpanel, .sleepc .tpanel.timer, .sleepc .tpanel.start, .sleepc .tpanel.volume { background: #15162a; border: 2px solid #8b93ff; }
-.sleepc .tpanel .tp-head { color: #8b93ff; }
-.sleepc .tpanel .tg-btns button, .sleepc .tpanel.timer .tg-btns button, .sleepc .tpanel.start .tg-btns button { background: #15162a; border: 1.5px solid #8b93ff; color: #8b93ff; }
+.sleepc .tpanel, .sleepc .tpanel.timer, .sleepc .tpanel.start, .sleepc .tpanel.volume { background: #15162a; border: 2px solid #7a80d6; }
+.sleepc .tpanel .tp-head { color: #7a80d6; }
+.sleepc .tpanel .tg-btns button, .sleepc .tpanel.timer .tg-btns button, .sleepc .tpanel.start .tg-btns button { background: #15162a; border: 1.5px solid #7a80d6; color: #7a80d6; }
 .sleepc .tpanel .tg-btns button:active { background: #15162a; filter: brightness(1.4); }
-.sleepc .mode-opts button { background: #18171d; border: 1.5px solid #6f6a7d; color: #b9b4c7; }
-.sleepc .mode-opts button.on { background: #262a55; border: 3px solid #8b93ff; color: #8b93ff; }
+.sleepc .mode-opts button { background: #18171d; border: 1.5px solid #5e5a6b; color: #9c98a8; }
+.sleepc .mode-opts button.on { background: #22264a; border: 3px solid #7a80d6; color: #7a80d6; }
