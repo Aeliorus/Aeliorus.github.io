@@ -501,7 +501,6 @@ body.dimmed .dimmable { opacity: .12; }
 .seq-row.cur { color: #7a80d6; background: #1b1d36; }
 .row-seq { display: block; font-size: 12px; font-weight: 600; color: var(--mute); line-height: 1.35; margin-top: 2px; }
 .pill-mode.fall { color: #b9b5c4; }
-.bar-pad { min-width: 60px; }
 .plan-blk.fall { background: #6b6878; color: #f4f1f8; }
 /* positions in the edit window */
 .seq-edit { display: flex; flex-direction: column; gap: 6px; }

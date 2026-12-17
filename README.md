@@ -4,7 +4,7 @@ Application de suivi de bébé : **dodo, repas, cacas, remarques**, avec chronos
 C'est une appli web installable (PWA) en HTML / CSS / JavaScript pur, sans serveur : **toutes les données restent sur le téléphone**.
 
 > Ce fichier est tenu à jour à chaque modification de l'appli (voir « Journal des modifications » en bas).
-> Version actuelle du cache de l'appli : `little-tracker-v29` (fichier `sw.js`).
+> Version actuelle du cache de l'appli : `little-tracker-v30` (fichier `sw.js`).
 
 ---
 
@@ -63,6 +63,7 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
   - Avant le lancement : grille de 2 colonnes.
   - Pendant le dodo : les 5 positions sur une seule ligne compacte. En dessous, la **séquence des positions** avec l'heure de début et la durée de chacune ; la liste défile et montre les 3 dernières, la position en cours est surlignée et avance en direct. Règles au § 4 « Positions pendant le dodo ».
 - **Réveil** (à la place de Pause) : enregistre le dodo et ouvre la page **Endormissement** (§ 4).
+- **😪 Endormissement** (avant le lancement, entre « Lancer le chrono » et « Compte à rebours ») : lance un chrono d'endormissement sans dodo, sur la position choisie (obligatoire). Le chrono dodo ouvert mais pas lancé est fermé.
 - **Style de la page du chrono dodo** : fond très sombre ; seuls le contour et le texte sont en couleur, des couleurs adoucies.
   - En violet : Lancer / Arrêter, Lancer maintenant, les panneaux de réglage et leurs boutons −5 −1 +1 +5.
   - En gris : Réveil, Compte à rebours, Annuler, Réveil définitif.
@@ -129,6 +130,8 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
   - deux gros boutons, **🌙 Se rendort** et **☀️ Réveil définitif**.
 - **Se rendort** : l'endormissement est enregistré (du réveil jusqu'à maintenant) et un nouveau chrono dodo démarre aussitôt, sur la **dernière position du dodo précédent**.
 - **Réveil définitif** : l'endormissement est abandonné, rien n'est enregistré, retour à l'accueil.
+- **Abandonner** (lien en haut à droite, comme sur les autres chronos) : même effet que « Réveil définitif ».
+- **Lancé sans dodo** (bouton 😪 Endormissement du chrono dodo) : mêmes règles ; « Se rendort » lance alors un dodo sur la position choisie au départ.
 - En quittant la page (« ‹ Menu » ou précédent), le chrono continue ; la carte Dodo affiche « 😪 Endormissement en cours · 05:12 » et un appui ramène à la page.
 - **Ce n'est pas du dodo** : pour la barre « moment idéal », bébé est éveillé depuis la fin du dernier dodo. Les endormissements ne comptent ni dans les statistiques de dodo, ni dans la règle de la sieste courte, ni dans les prévisions. Ils apparaissent **en gris** dans la colonne Dodo de la frise.
 - Ils sont rangés avec les dodos : carte Dodo de l'accueil (étiquette « 😪 Endormissement »), filtre Dodo des Archives, « Copier les dodos », « Effacer » de la carte Dodo, transfert entre téléphones.
@@ -227,7 +230,10 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 - Les autres copies (une carte) restent en texte lisible seulement.
 
 ### Bouton « précédent » d'Android
-- Chaque page (statistiques, archives, réglages, frise, chrono) et chaque fenêtre (caca, remarque, modification, confirmations) ajoute une étape à l'historique : **précédent** ferme d'abord la fenêtre ouverte, puis revient à la page d'avant ; il ne quitte l'appli que depuis l'accueil. Les boutons « ‹ Menu » / « Retour » de l'appli ne laissent pas d'étapes en trop.
+- Chaque page (statistiques, archives, réglages, frise, chrono, endormissement) et chaque fenêtre (caca, remarque, modification, copie, import, confirmations, alertes) ajoute une étape à l'historique : **précédent** ferme d'abord la fenêtre ouverte, puis revient à la page d'avant ; il ne quitte l'appli que depuis l'accueil. Les boutons « ‹ Menu » / « Retour » de l'appli ne laissent pas d'étapes en trop.
+- **Vue d'un jour** (Tendances) : précédent revient aux 7 jours, puis à l'accueil.
+- **Alerte d'écart** ouverte depuis la fenêtre de modification : précédent ferme seulement l'alerte et revient à la modification en cours.
+- Après « Réveil », « Se rendort » ou « 😪 Endormissement », le chrono d'avant n'existe plus : précédent revient à l'accueil.
 - Après un rechargement automatique de l'appli (mise à jour), un appui supplémentaire peut être nécessaire avant de quitter.
 
 ---
@@ -302,6 +308,7 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
 
+- **2026-12-17** — Bouton **😪 Endormissement** sur le chrono dodo (endormissement sans dodo) ; lien **Abandonner** sur la page Endormissement. Bouton précédent d'Android vérifié partout ; corrigé pour la vue d'un jour des Tendances (revient aux 7 jours) et pour l'alerte d'écart (revient à la modification).
 - **2026-12-17** — Correction des positions ramenée de 30 s à **10 s** ; bouton **↩ Annuler le dernier changement**, visible jusqu'au changement suivant.
 - **2026-12-17** — **Positions pendant le dodo** : choix du type obligatoire, séquence des positions avec leurs durées (correction rapide, liste des 3 dernières), modifiable dans la fenêtre de modification, exportée (`Au sein (7 mins), Bras (4 mins), …`). **Pause → Réveil** : enregistre le dodo et ouvre la page **Endormissement** (positions, « Se rendort » relance un dodo, « Réveil définitif » abandonne). Nouvel **ordre des copies** (dodos, endormissements, repas, diversifications, cacas, remarques). **Plus de copie automatique** à l'enregistrement d'une entrée. Version v27 gardée dans « Versions précédentes ».
 - **2026-12-17** — **Retrait du Transfert Dodo** (réglage, page Transfert, « Couché depuis » / « Dodo cumulés »). Retour à la v19, en gardant :

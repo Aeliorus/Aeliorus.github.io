@@ -1033,6 +1033,15 @@
       showToast(savedMsg('sleep'));
     },
     openFall: () => { state.panel = null; set({ view: 'fall' }); },
+    // falling-asleep timer started from the sleep page, without a sleep (on the chosen position)
+    startFall: () => {
+      const t = curT();
+      if (!t || t.type !== 'sleep' || t.startedAt) return;
+      if (!t.mode) return showToast(L().needMode);
+      const fall = startedTimer({ type: 'fall', mode: t.mode, prevMode: t.mode }, Date.now());
+      state.panel = null;
+      set({ timers: { ...state.timers, sleep: null, fall }, view: 'fall' });
+    },
     // "Fell back asleep": the falling asleep is saved and a new sleep starts now, on the last position of the previous sleep
     fallBack: () => {
       const f = state.timers.fall;
@@ -1696,7 +1705,7 @@
       <div class="bar">
         <button class="back" ${attr('goHome')}>‹ ${l.menu}</button>
         <div class="mid"><span class="em">😪</span>${l.fallTitle}</div>
-        <span class="bar-pad"></span>
+        <button class="discard" ${attr('wakeFinal')}>${l.discard}</button>
       </div>
       <div class="timer-body roomy">
         <div class="t-top">
@@ -1774,6 +1783,7 @@
     else if (solidMode) ctas = '';
     else if (!started) {
       ctas = `<button class="cta" ${attr('startTimer')}>${l.start}</button>`;
+      if (isSleep) ctas += `<button class="cta-ghost" ${attr('startFall')}>😪 ${l.fallTitle}</button>`;
       if (isSleep && state.useCountdown) ctas += `<button class="cta-ghost" aria-label="${esc(l.cdAria(state.cdMinutes))}" ${attr('startCountdown')}>⏳ ${l.countdown} · ${state.cdMinutes} min</button>`;
     } else if (isSleep) ctas = `<button class="cta" ${attr('stopTimer')}>${l.stop}</button><button class="cta-ghost" ${attr('wake')}>☀️ ${l.wake}</button>`;
     else ctas = `<button class="cta" ${attr('stopTimer')}>${l.stop}</button><button class="cta-ghost" ${attr('togglePause')}>${running ? l.pause : l.resume}</button>`;
@@ -2088,12 +2098,16 @@
   const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen);
   const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null });
   const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan'].includes(v) || ((v === 'sleep' || v === 'eat' || v === 'fall') && !!state.timers[v]);
-  const sameLevel = (a, b) => a.view === b.view && !!a.overlay === !!b.overlay;
-  // the history the current screen needs
+  const sameLevel = (a, b) => a.view === b.view && !!a.overlay === !!b.overlay && !!a.day === !!b.day && !!a.sub === !!b.sub;
+  // the history the current screen needs: pages, then the one-day view of the trends, then a popup,
+  // then the warning opened from the edit window (back closes only the warning)
   const navWanted = () => {
-    const v = state.view, base = navStack.filter(l => !l.overlay);
-    const pages = v === 'home' ? [] : base.length && base[base.length - 1].view === v ? base : [...base, { view: v }];
-    return overlayOpen() ? [...pages, { view: v, overlay: true }] : pages;
+    const v = state.view, base = navStack.filter(l => !l.overlay && !l.day);
+    let pages = v === 'home' ? [] : base.length && base[base.length - 1].view === v ? base : [...base, { view: v }];
+    if (v === 'graphs' && state.selectedDay != null) pages = [...pages, { view: v, day: true }];
+    if (overlayOpen()) pages = [...pages, { view: v, overlay: true }];
+    if (state.mismatchPrompt && state.editDraft) pages = [...pages, { view: v, overlay: true, sub: true }];
+    return pages;
   };
   const pushLevels = (levels) => levels.forEach(l => { navStack.push(l); try { history.pushState({ depth: navStack.length }, ''); } catch (e) {} });
   function syncHistory() {
@@ -2114,10 +2128,12 @@
     }
     // the phone's back button: go up one level
     const n = ev.state && typeof ev.state.depth === 'number' ? ev.state.depth : 0;
-    const wasOverlay = navStack.length > 0 && !!navStack[navStack.length - 1].overlay;
+    const prevTop = navStack[navStack.length - 1];
     navStack = navStack.slice(0, Math.min(n, navStack.length));
     const top = navStack[navStack.length - 1];
-    if (wasOverlay && !(top && top.overlay)) closeOverlays();
+    if (prevTop && prevTop.overlay && !(top && top.overlay)) closeOverlays();
+    else if (prevTop && prevTop.sub && !(top && top.sub)) state.mismatchPrompt = false;   // back to the edit window
+    if (state.selectedDay != null && !navStack.some(l => l.day)) state.selectedDay = null;   // back to the 7 days
     const view = top ? top.view : 'home';
     if (view !== state.view) state.panel = null;
     state.view = viewAvailable(view) ? view : 'home';
