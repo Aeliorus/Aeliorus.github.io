@@ -4,7 +4,7 @@ Application de suivi de bébé : **dodo, repas, cacas, remarques**, avec chronos
 C'est une appli web installable (PWA) en HTML / CSS / JavaScript pur, sans serveur : **toutes les données restent sur le téléphone**.
 
 > Ce fichier est tenu à jour à chaque modification de l'appli (voir « Journal des modifications » en bas).
-> Version actuelle du cache de l'appli : `little-tracker-v26` (fichier `sw.js`).
+> Version actuelle du cache de l'appli : `little-tracker-v29` (fichier `sw.js`).
 
 ---
 
@@ -58,15 +58,18 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - L'écran est conçu pour tenir sans défiler sur un téléphone d'environ 800 px de haut.
 
 ### Dodo
-- Chrono avec : temps mesuré, heure de début, **« Couché depuis XX min »** (temps depuis le début du chrono, quel que soit le type de sommeil), **« Dodo cumulés depuis XX »** (seulement après un transfert réussi, voir § 4), réglage du timer et de l'heure de départ (boutons −5 −1 +1 +5 min), pause / reprise.
-- **Type de sommeil** en grille de 2 colonnes : 🛏️ Couché, 🤗 Portage, 🤱 Au sein, 🚼 Poussette, 🤲 Bras (modifiable après coup).
-- **Compte à rebours** optionnel avant le lancement du chrono (§ 4).
-- **Style des boutons de la page du chrono dodo** (le même que la page Transfert) : fond très sombre, seuls le contour et le texte sont en couleur. Les couleurs sont **adoucies** comme sur la page Transfert : boutons, temps, statut et heure de début ; le compte à rebours reste rouge mais adouci.
+- Chrono avec : temps mesuré, heure de début, « dodo commencé depuis », réglage du timer et de l'heure de départ (boutons −5 −1 +1 +5 min).
+- **Type de sommeil (position)** : 🛏️ Couché, 🤗 Portage, 🤱 Au sein, 🚼 Poussette, 🤲 Bras. **Obligatoire** : sans type choisi, « Lancer le chrono » et « Compte à rebours » affichent « Choisissez d'abord un type de dodo ».
+  - Avant le lancement : grille de 2 colonnes.
+  - Pendant le dodo : les 5 positions sur une seule ligne compacte. En dessous, la **séquence des positions** avec l'heure de début et la durée de chacune ; la liste défile et montre les 3 dernières, la position en cours est surlignée et avance en direct. Règles au § 4 « Positions pendant le dodo ».
+- **Réveil** (à la place de Pause) : enregistre le dodo et ouvre la page **Endormissement** (§ 4).
+- **Style de la page du chrono dodo** : fond très sombre ; seuls le contour et le texte sont en couleur, des couleurs adoucies.
   - En violet : Lancer / Arrêter, Lancer maintenant, les panneaux de réglage et leurs boutons −5 −1 +1 +5.
-  - En gris : Pause, Compte à rebours, Annuler, Transfert.
+  - En gris : Réveil, Compte à rebours, Annuler, Réveil définitif.
   - Le type de sommeil choisi a un contour violet épais et un fond un peu moins sombre ; les autres ont un contour fin gris.
-  - « ‹ Menu » et « Abandonner » restent de simples liens texte. La carte Dodo de l'accueil n'est pas concernée.
-- **Transfert** optionnel (réglage « Transfert Dodo ») : suivi des tentatives pour passer bébé des bras au berceau (§ 4).
+  - Le temps, le statut, l'heure de début et le compte à rebours (rouge) sont adoucis.
+  - « ‹ Menu » et « Abandonner » restent de simples liens texte.
+- **Compte à rebours** optionnel avant le lancement du chrono (§ 4).
 
 ### Repas
 - Chrono avec les mêmes réglages que le dodo.
@@ -101,40 +104,34 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - **Dodo et repas sont indépendants** et peuvent tourner en même temps. Lancer l'un pendant que l'autre tourne ouvre une alerte : *arrêter l'autre et lancer celui-ci* / *garder les deux* / *annuler*.
 - **Heure de départ (+ / −)** : reculer l'heure de départ (−) **allonge** le temps mesuré de la même durée ; l'avancer (+) le **raccourcit**. L'heure de départ ne peut pas dépasser « maintenant » et le temps ne peut pas devenir négatif.
 - **Timer (+ / −)** : change seulement le temps affiché, l'heure de départ ne bouge pas.
-- **Reprendre** : une entrée terminée depuis **moins de 20 minutes** peut être reprise (le chrono repart avec son temps).
+- **Reprendre** : une entrée terminée depuis **moins de 20 minutes** peut être reprise (le chrono repart avec son temps). Un dodo repris continue sa séquence de positions là où elle s'était arrêtée. Un endormissement ne se reprend pas.
+- **Plus de copie automatique** : arrêter un chrono, enregistrer un caca, une diversification ou une remarque n'écrit plus rien dans le presse-papiers ; le message affiché dit seulement « … enregistré ✓ ».
 - **Préremplissage du type de sommeil** : de **19h30 à 6h00**, un nouveau dodo démarre sur « Couché » (modifiable).
-- **Écran allumé** : l'écran ne se met pas en veille pendant un chrono (dodo ou repas) ni pendant un compte à rebours, tant que l'appli est au premier plan.
-- **Atténuation (« écran de veille »)** : après **10 s** sans toucher, pendant un chrono repas et pendant le compte à rebours du dodo, tout s'assombrit sauf le temps qui s'écoule (la luminosité réelle du téléphone ne peut pas être changée par une page web). Un toucher rétablit tout. La page Transfert ne s'assombrit pas.
-- **Panneaux** : le panneau Volume (repas) et le panneau Type (dodo) restent ouverts et verrouillés avant le lancement.
+- **Écran allumé** : l'écran ne se met pas en veille pendant un chrono (dodo, endormissement ou repas) ni pendant un compte à rebours, tant que l'appli est au premier plan.
+- **Atténuation (« écran de veille »)** : après **10 s** sans toucher, pendant un chrono repas et pendant le compte à rebours du dodo, tout s'assombrit sauf le temps qui s'écoule (la luminosité réelle du téléphone ne peut pas être changée par une page web). Un toucher rétablit tout.
+- **Panneaux** : le panneau Volume (repas) et le panneau Type (dodo) restent ouverts et verrouillés avant le lancement. Pendant un dodo, le panneau Type est ouvert par défaut (il se replie comme les autres).
 
-### Transfert Dodo (réglage, désactivé par défaut)
-- Sur le chrono dodo, un bouton **« Transfert »**, visible avant comme pendant le dodo. Pendant un dodo, il enregistre d'abord le dodo en cours (copié comme d'habitude), puis ouvre la page Transfert. Avant, ou pendant le compte à rebours, il ouvre directement la page (le compte à rebours est abandonné).
-- **Page Transfert** :
-  - un chrono jaune (adouci) au centre, lancé à l'ouverture : d'abord « Dans les bras », puis « Dans le berceau » ;
-  - l'heure de début du chrono en dessous ;
-  - le compteur **« Tentative de transfert # »** : il commence à 1, se corrige avec −1 / +1 et ne descend pas sous 1.
-- **« Transfert vers son berceau »** : le chrono bras s'arrête et le chrono berceau démarre. Quatre boutons apparaissent :
-  - **Réussi** : la tentative est enregistrée (durée berceau 0), puis le chrono dodo normal s'ouvre, lancé en **Couché** depuis l'heure où bébé a été posé.
-  - **Pleurs niveau 1 / niveau 2** (un bouton coupé en deux) : note le pleur et son heure, sans changer d'écran (message de confirmation). On peut en noter plusieurs.
-  - **Tentative suivante** : la tentative est enregistrée comme **ratée**, un nouveau chrono bras repart de zéro et le compteur passe à +1.
-  - **Raté** : la tentative est enregistrée comme ratée, puis retour à l'accueil.
-- Dans la phase « bras », sous « Transfert vers son berceau », un bouton gris **Annuler** abandonne la tentative en cours sans rien enregistrer, termine le transfert et revient à l'accueil. Les tentatives précédentes, déjà enregistrées, restent.
-- Quitter la page (« ‹ Menu » ou précédent) ne l'arrête pas : la carte Dodo de l'accueil affiche « Transfert en cours · tentative N » avec le temps, et un appui ramène à la page.
-- **Données** : chaque tentative est un **dodo de type 🤲 Bras** qui couvre le temps bras + berceau, avec :
-  - l'heure de début ;
-  - le numéro de tentative ;
-  - les durées bras et berceau ;
-  - les pleurs (`1HHMM` / `2HHMM`) ;
-  - le résultat.
+### Positions pendant le dodo
+- La position choisie avant le lancement est la première de la séquence. Pendant le chrono, toucher une autre position la note dans la séquence à l'heure du toucher. Toucher la position en cours ne fait rien.
+- **Correction (10 s)** : une position touchée moins de 10 secondes après le lancement ou après le changement précédent **remplace** ce changement au lieu d'en ajouter un. Si elle revient à la position d'avant, les deux se rejoignent.
+- **Bouton ↩ « Annuler le dernier changement »** : petit bouton au bout de la ligne de la position en cours. Il apparaît après un changement de position et reste visible jusqu'au changement suivant (sans limite de temps). Un appui retire le dernier changement : la position d'avant revient et continue jusqu'à maintenant. Le bouton disparaît alors jusqu'au prochain changement (on n'annule qu'un changement à la fois). Il n'apparaît pas sur un dodo repris.
+- **Le total tombe juste** : la somme des positions est toujours égale à la durée du dodo. Corriger l'heure de départ (−5 / +5) change la **première** position ; corriger le timer change la **position en cours** (le timer ne descend pas sous les positions terminées).
+- Les minutes de chaque position sont arrondies de façon à ce que leur somme soit égale à la durée arrondie ; une position peut donc valoir **0 min**.
+- **Enregistrement** : un dodo garde le détail des positions s'il en a au moins 2 ; son type (étiquette, frise) est la **dernière** position.
+- **Affichage** : sur l'accueil et dans les Archives, l'étiquette montre la dernière position et la séquence s'affiche dessous (`🤱 7 min › 🤲 4 min › 🛏️ 132 min`).
+- **Modifier** : pour un dodo à plusieurs positions, la fenêtre de modification montre une ligne par position (type et minutes, modifiables). La durée totale est recalculée, et l'heure de fin suit si le réglage « La durée modifie l'heure de fin » est actif.
 
-  Texte copié : `Transfert · 14 déc. · 21:05 · tentative 2 · bras 12min · berceau 3min · pleurs 12107, 22109 · raté`. Sur l'accueil et dans les Archives, le dodo porte l'étiquette « Transfert #2 · raté ».
-- Une tentative compte comme un dodo partout : barre « moment idéal » (« Bébé dort » pendant le transfert), frise, statistiques. Conséquence : une tentative ratée de 35 min ou moins déclenche la **règle de la sieste courte** (jalons −15 min).
-- Le transfert est inclus dans « Copier les données » et dans le transfert entre téléphones. Une tentative ne peut pas être « reprise ». Si on la modifie, le formulaire est celui d'un dodo : les durées bras / berceau enregistrées ne suivent pas.
-- **« Dodo cumulés depuis XX »** sur le chrono dodo, seulement s'il a été lancé par un **Réussi**. C'est la somme des durées de tous les dodos de la série, plus le temps du dodo en cours.
-  - La série commence à la première tentative de transfert.
-  - Elle remonte aussi aux dodos précédents s'ils sont « collés » : un dodo qui se termine à moins d'1 min du début du suivant, de proche en proche. C'est le cas du dodo enregistré en appuyant sur « Transfert ».
-  - La phrase disparaît si ce dodo est arrêté puis « repris ».
-- Sur la page Transfert, l'écran reste allumé et **ne s'assombrit pas**. Les couleurs des boutons et du chrono sont volontairement adoucies : moins vives que dans le reste de l'appli.
+### Réveil et endormissement
+- **Réveil** (chrono dodo seulement ; le repas garde sa Pause) : le dodo est arrêté et enregistré, puis la page **😪 Endormissement** s'ouvre et son chrono démarre aussitôt.
+- La page, dans le même style sombre, contient :
+  - le chrono et l'heure de début ;
+  - les positions, avec les mêmes règles que pendant le dodo : séquence, correction 10 s, bouton ↩. La première position est la dernière du dodo ;
+  - deux gros boutons, **🌙 Se rendort** et **☀️ Réveil définitif**.
+- **Se rendort** : l'endormissement est enregistré (du réveil jusqu'à maintenant) et un nouveau chrono dodo démarre aussitôt, sur la **dernière position du dodo précédent**.
+- **Réveil définitif** : l'endormissement est abandonné, rien n'est enregistré, retour à l'accueil.
+- En quittant la page (« ‹ Menu » ou précédent), le chrono continue ; la carte Dodo affiche « 😪 Endormissement en cours · 05:12 » et un appui ramène à la page.
+- **Ce n'est pas du dodo** : pour la barre « moment idéal », bébé est éveillé depuis la fin du dernier dodo. Les endormissements ne comptent ni dans les statistiques de dodo, ni dans la règle de la sieste courte, ni dans les prévisions. Ils apparaissent **en gris** dans la colonne Dodo de la frise.
+- Ils sont rangés avec les dodos : carte Dodo de l'accueil (étiquette « 😪 Endormissement »), filtre Dodo des Archives, « Copier les dodos », « Effacer » de la carte Dodo, transfert entre téléphones.
 
 ### Compte à rebours avant le dodo
 - Bouton « ⏳ Compte à rebours · N min » à côté de « Lancer le chrono » (réglable dans les paramètres, 15 min par défaut, de 1 à 180).
@@ -169,7 +166,7 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - Durée en heures / minutes / secondes avec boutons ±1 et ±5 min.
 - Dans les paramètres, un nombre tapé hors des limites (par exemple 999 min) est ignoré ; en quittant le champ, il reprend la dernière valeur valide.
 - Réglage **« La durée modifie l'heure de fin »** (actif par défaut). S'il est désactivé, seule la durée change ; si début + durée ne correspondent plus à l'heure de fin, une fenêtre propose *Continuer la modification* ou *Enregistrer tel quel*.
-- Le type de sommeil, la taille, la consistance, le sein, le volume, l'unité et le type de remarque se modifient aussi.
+- Le type de sommeil, la taille, la consistance, le sein, le volume, l'unité et le type de remarque se modifient aussi. Pour un dodo (ou un endormissement) à plusieurs positions, voir « Positions pendant le dodo ».
 
 ### Supprimer, archiver
 - **« Tout archiver »** et **« Effacer »** (par carte) retirent les entrées **de l'accueil seulement** : elles restent dans les **Archives**, qui alimentent aussi les statistiques et la frise.
@@ -204,15 +201,16 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 - Les prévisions n'existent que si la barre correspondante est activée dans les réglages.
 
 ### Export pour tableur (Excel)
-- Troisième choix de « Copier les données ». Il copie les mêmes entrées (celles de l'accueil), dans le même ordre que « Les lire » : dodos, repas, cacas, remarques, chacun du plus ancien au plus récent. Pas de ligne d'en-tête.
+- Troisième choix de « Copier les données ». Il copie les mêmes entrées (celles de l'accueil), dans le même ordre que « Les lire ». Pas de ligne d'en-tête.
+- **Ordre de toutes les copies** (« Les lire », Excel) : dodos, endormissements, repas (biberons et allaitements mélangés), diversifications, cacas, remarques ; chaque groupe du plus ancien au plus récent. « Copier les dodos » donne les dodos puis les endormissements ; « Copier les repas » les repas puis les diversifications.
 - Une ligne par entrée, champs séparés par « ; », **sans unités** : date jour/mois, heures H:MM sur 24 h, durées en minutes entières.
 - Un champ vide est gardé pour que les colonnes restent alignées.
 - Les décimales prennent une virgule en français (`3,5`). Le volume est copié sans son unité : ml ou oz selon la saisie.
 - Les mots suivent la langue de l'appli.
 - Un « ; » tapé dans un texte libre est remplacé par une virgule.
 - Formats :
-  - `Dodo;15/12;1:20;1:28;8;Au sein` (début ; fin ; durée ; type)
-  - `Transfert;15/12;1:28;1;7;0;10129,20132;réussi` (début ; tentative ; min bras ; min berceau ; pleurs séparés par « , » dans une seule case ; résultat). Sans pleurs : `…;7;0;;réussi`.
+  - `Dodo;15/12;1:20;3:47;147;Au sein (7 mins), Bras (4 mins), Couché (132 mins), Bras (4 mins)` (début ; fin ; durée ; positions avec leurs minutes, séparées par « , » dans une seule case ; « min » sans s pour 0 ou 1). Un dodo à une seule position : `…;8;Au sein (8 mins)`.
+  - `Endormissement;15/12;3:47;3:55;8;Bras (5 mins), Couché (3 mins)` (même format que le dodo)
   - `Allaitement;15/12;21:58;22:11;9;120;droit` (début ; fin ; durée ; volume ; sein)
   - `Biberon;15/12;21:58;22:11;9;120`
   - `Diversification;15/12;13:15;Œuf + riz + patate douce (30 g)` (aliments reliés par « + », quantité entre parenthèses)
@@ -226,7 +224,7 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 - Chaque entrée garde son identifiant : réimporter le même message n'ajoute rien, et une entrée modifiée sur l'autre téléphone **remplace** l'ancienne (c'est la version importée qui gagne).
 - Une entrée importée va toujours dans les **Archives**. Elle est mise à jour sur l'accueil si elle y est déjà, et ajoutée à l'accueil si elle est nouvelle sur ce téléphone. Une entrée que vous aviez archivée ici est mise à jour dans les Archives mais ne revient pas sur l'accueil.
 - Les suppressions ne sont pas transmises. Seuls les champs connus d'une entrée sont repris (le reste est ignoré).
-- Les autres copies (une entrée, une carte) restent en texte lisible seulement.
+- Les autres copies (une carte) restent en texte lisible seulement.
 
 ### Bouton « précédent » d'Android
 - Chaque page (statistiques, archives, réglages, frise, chrono) et chaque fenêtre (caca, remarque, modification, confirmations) ajoute une étape à l'historique : **précédent** ferme d'abord la fenêtre ouverte, puis revient à la page d'avant ; il ne quitte l'appli que depuis l'accueil. Les boutons « ‹ Menu » / « Retour » de l'appli ne laissent pas d'étapes en trop.
@@ -248,7 +246,6 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 | Temps optimal avant le repas | Activé : 120 / 180 / 210 min | mêmes champs |
 | Routine du soir et dodo de nuit | 18h00 / 19h00 / 17h00 | début de la routine / dodo de nuit / dernier repas hors routine |
 | RGO (reflux) | Désactivé | jalon à 50 min sur la barre des repas |
-| Transfert Dodo | Désactivé | bouton « Transfert » sur le chrono dodo |
 
 Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routine sont **arbitraires** : à régler selon l'âge et le rythme de bébé.
 
@@ -269,6 +266,8 @@ Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routin
 - La liste d'aliments proposés existe en français et en anglais ; elle n'est pas modifiable depuis l'appli (les aliments saisis librement sont toutefois repris dans les propositions suivantes).
 - Le réglage « type de repas par défaut » ne propose pas la diversification.
 - Le mode hors connexion ne peut pas être testé dans le navigateur intégré de développement ; il fonctionne sur le téléphone.
+- Un dodo lancé en pause avec une ancienne version reste en pause (il n'y a plus de bouton Reprendre sur le chrono dodo) ; « Arrêter » ou « Réveil » l'enregistrent normalement.
+- Dans la fenêtre de modification, on ne peut ni ajouter ni retirer une position, seulement changer son type et ses minutes.
 
 ---
 
@@ -284,7 +283,7 @@ Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routin
 | `manifest.webmanifest` | nom, icônes, couleurs de l'appli |
 | `icons/` | `icon-180.png`, `icon-192.png`, `icon-512.png` |
 
-Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` (un sous-dossier par version, par exemple `v19 - 2026-12-14`) : ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
+Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) et `v27 - 2026-12-17` (avant les positions et l'endormissement). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
 
 ### Principes du code
 - Rendu par `innerHTML`, actions par attributs `data-a` / `data-v`, champs par `data-i`.
@@ -303,13 +302,17 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
 
-- **2026-12-15** — Chrono dodo : « Dodo commencé depuis » devient **« Couché depuis »**, plus **« Dodo cumulés depuis »** après un transfert réussi. Nouveau format de copie **« Pour un tableur (Excel) »** (valeurs séparées par « ; », sans unités).
-- **2026-12-15** — Page du chrono dodo : couleurs adoucies comme sur la page Transfert (boutons, temps, statut, heure de début, compte à rebours).
-- **2026-12-15** — Page Transfert : couleurs adoucies (boutons, chrono, numéro de tentative) et plus d'assombrissement au bout de 10 s.
-- **2026-12-14** — Page du chrono dodo : tous les boutons prennent le style de la page Transfert (fond très sombre, contour et texte nets ; principal en violet, secondaires en gris).
-- **2026-12-14** — Diversification : le bouton **Valider le repas** passe sous « Noter une remarque », car le clavier le cachait.
-- **2026-12-14** — Transfert Dodo : bouton **Annuler** dans la phase « bras » (la tentative en cours n'est pas enregistrée).
-- **2026-12-14** — Réglage **Transfert Dodo** : bouton « Transfert » sur le chrono dodo, page de suivi des tentatives (bras → berceau, pleurs niveau 1 / 2, réussi / tentative suivante / raté), nouveau type de sommeil **Bras**. Atténuation après **10 s** partout (repas, compte à rebours, transfert). Copie de la v19 dans « Versions précédentes ».
+- **2026-12-17** — Correction des positions ramenée de 30 s à **10 s** ; bouton **↩ Annuler le dernier changement**, visible jusqu'au changement suivant.
+- **2026-12-17** — **Positions pendant le dodo** : choix du type obligatoire, séquence des positions avec leurs durées (correction rapide, liste des 3 dernières), modifiable dans la fenêtre de modification, exportée (`Au sein (7 mins), Bras (4 mins), …`). **Pause → Réveil** : enregistre le dodo et ouvre la page **Endormissement** (positions, « Se rendort » relance un dodo, « Réveil définitif » abandonne). Nouvel **ordre des copies** (dodos, endormissements, repas, diversifications, cacas, remarques). **Plus de copie automatique** à l'enregistrement d'une entrée. Version v27 gardée dans « Versions précédentes ».
+- **2026-12-17** — **Retrait du Transfert Dodo** (réglage, page Transfert, « Couché depuis » / « Dodo cumulés »). Retour à la v19, en gardant :
+  - le type de sommeil **Bras** ; les tentatives déjà enregistrées restent des dodos « Bras » normaux ;
+  - le **style des boutons** du chrono dodo (fond sombre, contour et texte adoucis) ;
+  - le bouton **Valider le repas** sous « Noter une remarque » en diversification ;
+  - l'**atténuation après 10 s** (repas et compte à rebours) ;
+  - l'**export pour tableur (Excel)**.
+
+  La version avec transfert est gardée dans « Versions précédentes » (v26).
+- 2026-12-14 → 2026-12-15 — *(versions v20 à v26, retirées)* : Transfert Dodo, puis ajustements.
 - **2026-12-11** — Le transfert entre téléphones ne contient plus que les entrées **non archivées** (accueil), pour un import plus simple. L'ajout des archives, fait un peu plus tôt le même jour, est retiré.
 - **2026-12-11** — Le transfert entre téléphones inclut aussi les **archives** ; l'import se fait par une petite **icône en haut de la page Paramètres** (au lieu d'une carte).
 - **2026-12-11** — **Transfert entre téléphones** : « Copier les données » propose « Les lire » ou « Un autre téléphone » (code compressé) ; nouvelle fenêtre **Paramètres › Importer des données** avec résumé avant import, sans doublons.

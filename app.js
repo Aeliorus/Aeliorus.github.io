@@ -3,20 +3,23 @@
 
   // ---------- constants ----------
   // state keys saved to localStorage (prefixed "ict_")
-  const KEYS = ['logs', 'archive', 'timers', 'view', 'unit', 'lang', 'durLink', 'useCons', 'useCountdown', 'cdMinutes', 'feedDefault', 'useNap', 'napMin', 'napMax', 'napLimit', 'useFeedBar', 'feedMin', 'feedMax', 'feedLimit', 'routineAt', 'nightAt', 'feedCutoff', 'useRgo', 'useXfer', 'xfer'];
+  const KEYS = ['logs', 'archive', 'timers', 'view', 'unit', 'lang', 'durLink', 'useCons', 'useCountdown', 'cdMinutes', 'feedDefault', 'useNap', 'napMin', 'napMax', 'napLimit', 'useFeedBar', 'feedMin', 'feedMax', 'feedLimit', 'routineAt', 'nightAt', 'feedCutoff', 'useRgo'];
   const THEME = {
     sleep: { c: '#8b93ff', ink: '#16122a', tx: '#aab1ff', shadow: '#4f55b8', dim: 'rgba(139,147,255,.4)', emoji: '🌙' },
     eat: { c: '#ffb14e', ink: '#2e1c08', tx: '#ffc06a', shadow: '#b87a2b', dim: 'rgba(255,177,78,.42)', emoji: '🍼' },
     poop: { c: '#e7895c', ink: '#2e1408', tx: '#f0a07a', shadow: '#a85c38', dim: 'rgba(231,137,92,.44)', emoji: '💩' },
-    obs: { c: '#c792ea', ink: '#2a1236', tx: '#d9b3f2', shadow: '#8a5aa8', emoji: '📝' }
+    obs: { c: '#c792ea', ink: '#2a1236', tx: '#d9b3f2', shadow: '#8a5aa8', emoji: '📝' },
+    fall: { c: '#9c98a8', ink: '#16141c', tx: '#b9b5c4', shadow: '#5e5a6b', emoji: '😪' }   // falling asleep again after a wake-up
   };
-  const TYPES = ['sleep', 'eat', 'poop', 'obs'];
+  const TYPES = ['sleep', 'eat', 'poop', 'obs'];          // the home cards
+  const ENTRY_TYPES = [...TYPES, 'fall'];                  // falling-asleep entries are shown in the sleep card
+  const SWITCH_FIX_MS = 10000;                             // a position changed within 10 s replaces the previous change
   const SLEEP_MODES = [
     { key: 'couche', emoji: '🛏️', fr: 'Couché', en: 'In bed' },
     { key: 'portage', emoji: '🤗', fr: 'Portage', en: 'Carried' },
     { key: 'sein', emoji: '🤱', fr: 'Au sein', en: 'At the breast' },
     { key: 'poussette', emoji: '🚼', fr: 'Poussette', en: 'Stroller' },
-    { key: 'bras', emoji: '🤲', fr: 'Bras', en: 'In arms' }          // also the type of the "Sleep transfer" attempts
+    { key: 'bras', emoji: '🤲', fr: 'Bras', en: 'In arms' }
   ];
   const OBS_KINDS = [
     { key: 'spitup', emoji: '💧', fr: 'Régurgitation', en: 'Spit-up' },
@@ -131,7 +134,6 @@
       mismatchBody: (exp, rec) => `Début + durée donnent une fin à ${exp}, mais l’heure de fin enregistrée est ${rec}.`,
       mismatchContinue: 'Continuer la modification', mismatchSave: 'Enregistrer tel quel',
       snack: 'En-cas', fullBottle: 'Biberon',
-      inBedFor: 'Couché depuis', sleepTotal: 'Dodo cumulés depuis',
       startedSince: { sleep: 'Dodo commencé depuis', bottle: 'Biberon commencé depuis', breast: 'Allaitement commencé depuis' }, ago: '',
       trends: 'Tendances', back: 'Retour', mSleep: 'Dodo', mEat: 'Repas', mPoop: 'Cacas',
       no7: 'Aucune donnée sur les 7 derniers jours.', tapDay: 'Appuyez sur un jour pour voir le détail sur 24 h',
@@ -144,14 +146,14 @@
       clearTitle: { sleep: 'Effacer les dodos ?', eat: 'Effacer les repas ?', poop: 'Effacer les cacas ?', obs: 'Effacer les remarques ?' },
       clearBody: 'Ces entrées seront définitivement supprimées. Action irréversible.',
       delAllCta: 'Tout archiver', clearCta: 'Effacer',
-      kind: { sleep: 'dodo', eat: 'repas', poop: 'caca', obs: 'remarque' },
+      kind: { sleep: 'dodo', eat: 'repas', poop: 'caca', obs: 'remarque', fall: 'endormissement' },
       copied: 'Copié dans le presse-papiers', copyFail: 'Accès au presse-papiers impossible',
       nothingCopy: 'Rien à copier', entryUpdated: 'Entrée mise à jour', badDate: 'Entrez une date et heure valides',
       allDeleted: 'Toutes les données archivées', cleared: 'Effacé',
       obs: 'Remarques', obsSub: 'Noter une remarque',
       obsWhat: 'Que se passe-t-il ?', obsHint: 'Un appui enregistre à l’heure actuelle', obsKind: 'Remarque',
-      obsLogged: 'Remarque notée · copiée ✓',
-      poopLogged: 'Caca enregistré · copié 💩',
+      obsLogged: 'Remarque notée ✓',
+      poopLogged: 'Caca enregistré 💩',
       allEntries: 'Toutes les entrées', actions: 'Actions', less: 'Réduire', showActions: 'Afficher les actions',
       feedDefault: 'Type de repas par défaut', feedDefaultHelp: 'Choix présélectionné à l’ouverture d’un nouveau repas ; modifiable à tout moment dans le chrono.',
       breastVolume: 'Volume bu au sein', sideRequired: 'Indiquez le sein pour enregistrer l’allaitement.',
@@ -174,22 +176,16 @@
       solid: 'Diversification', solidTitle: 'Repas de diversification', solidSave: 'Valider le repas',
       solidTimeHint: 'Heure = validation (modifiable ensuite)', ingredients: 'Aliments · quantité facultative',
       ingPh: (n) => `Aliment ${n}`, qtyPh: 'Quantité', addIng: '+ Ajouter un aliment', recentMeals: 'Derniers repas',
-      solidSaved: 'Repas enregistré · copié ✓', solidEmpty: 'Ajoutez au moins un aliment', ingCount: (n) => `${n} aliment${n > 1 ? 's' : ''}`,
-      confirm: 'Valider', consistency: 'Consistance', typeName: { sleep: 'Dodo', eat: 'Repas' },
+      solidSaved: 'Repas enregistré ✓', solidEmpty: 'Ajoutez au moins un aliment', ingCount: (n) => `${n} aliment${n > 1 ? 's' : ''}`,
+      confirm: 'Valider', consistency: 'Consistance', typeName: { sleep: 'Dodo', eat: 'Repas', fall: 'Endormissement' },
       startNow: 'Lancer maintenant', countdown: 'Compte à rebours', cdStatus: '⏳ Le dodo démarre dans', cdSub: 'Départ dans',
       cdAria: (n) => `Compte à rebours de ${n} minutes`,
-      startedAt: 'Début', fromTime: 'dès', savedSuffix: ' enregistré · copié ✓',
+      startedAt: 'Début', fromTime: 'dès', savedSuffix: ' enregistré ✓',
+      wake: 'Réveil', fallTitle: 'Endormissement', fallBack: 'Se rendort', wakeFinal: 'Réveil définitif', fallRunning: 'Endormissement en cours',
+      needMode: 'Choisissez d’abord un type de dodo', seqTotal: 'Durée totale', undoChange: 'Annuler le dernier changement',
       consTitle: 'Consistance des cacas',
       consHelp: 'Activé : choisir Liquide, Purée ou Solide en plus de la taille. Désactivé : seule la taille est demandée (les consistances déjà saisies sont conservées).',
       cdTitle: 'Compte à rebours avant le dodo',
-      xferSetTitle: 'Transfert Dodo',
-      xferSetHelp: 'Activé : un bouton « Transfert » sur le chrono dodo ouvre une page pour suivre les tentatives de transfert de bébé des bras vers son berceau. Désactivé : le bouton disparaît.',
-      xferBtn: 'Transfert', xferPage: 'Transfert', xferArms: 'Dans les bras', xferCrib: 'Dans le berceau',
-      xferAttempt: 'Tentative de transfert #', xferToCrib: 'Transfert vers son berceau',
-      xferOk: 'Réussi', xferNext: 'Tentative suivante', xferFail: 'Raté', xferCryBtn: (n) => `Pleurs niveau ${n}`,
-      xferCried: (n, t) => `Pleurs niveau ${n} notés à ${t}`, xferSaved: (n) => `Tentative #${n} enregistrée`,
-      xferRunning: (n) => `🤲 Transfert en cours · tentative ${n}`,
-      wXfer: 'Transfert', wAttempt: 'tentative', wArms: 'bras', wCrib: 'berceau', wCries: 'pleurs', resOk: 'réussi', resFail: 'raté',
       cdHelp: 'Activé : un bouton « Compte à rebours » permet de lancer le chrono dodo après le délai choisi. Désactivé : le bouton disparaît.',
       cdLength: 'Durée du décompte', minutes: 'Minutes',
       switchTitle: (ct) => `Un chrono ${ct} est déjà en cours`,
@@ -245,7 +241,6 @@
       mismatchBody: (exp, rec) => `Start + duration gives an end at ${exp}, but the saved end time is ${rec}.`,
       mismatchContinue: 'Keep editing', mismatchSave: 'Save as is',
       snack: 'Snack', fullBottle: 'Bottle',
-      inBedFor: 'In bed for', sleepTotal: 'Total sleep',
       startedSince: { sleep: 'Sleep started', bottle: 'Bottle started', breast: 'Breastfeed started' }, ago: ' ago',
       trends: 'Trends', back: 'Back', mSleep: 'Sleep', mEat: 'Feeds', mPoop: 'Poops',
       no7: 'No data in the last 7 days yet.', tapDay: 'Tap a day to see its 24-hour view',
@@ -258,14 +253,14 @@
       clearTitle: { sleep: 'Clear sleep data?', eat: 'Clear feed data?', poop: 'Clear poop data?', obs: 'Clear notes?' },
       clearBody: 'This permanently removes these entries. This can’t be undone.',
       delAllCta: 'Archive all', clearCta: 'Clear',
-      kind: { sleep: 'sleep', eat: 'feed', poop: 'poop', obs: 'note' },
+      kind: { sleep: 'sleep', eat: 'feed', poop: 'poop', obs: 'note', fall: 'falling asleep' },
       copied: 'Copied to clipboard', copyFail: 'Couldn’t access clipboard',
       nothingCopy: 'Nothing to copy', entryUpdated: 'Entry updated', badDate: 'Enter a valid date & time',
       allDeleted: 'All data archived', cleared: 'Cleared',
       obs: 'Notes', obsSub: 'Log a remark',
       obsWhat: 'What’s happening?', obsHint: 'One tap logs it at the current time', obsKind: 'Remark',
-      obsLogged: 'Note logged · copied ✓',
-      poopLogged: 'Poop logged · copied 💩',
+      obsLogged: 'Note logged ✓',
+      poopLogged: 'Poop logged 💩',
       allEntries: 'All entries', actions: 'Actions', less: 'Show less', showActions: 'Show actions',
       feedDefault: 'Default feed type', feedDefaultHelp: 'Preselected when a new feed is opened; can still be changed at any time in the timer.',
       breastVolume: 'Volume drunk at the breast', sideRequired: 'Pick the side to save the breastfeed.',
@@ -288,22 +283,16 @@
       solid: 'Solids', solidTitle: 'Solid food meal', solidSave: 'Save the meal',
       solidTimeHint: 'Time = when you save (editable later)', ingredients: 'Foods · amount optional',
       ingPh: (n) => `Food ${n}`, qtyPh: 'Amount', addIng: '+ Add a food', recentMeals: 'Recent meals',
-      solidSaved: 'Meal saved · copied ✓', solidEmpty: 'Add at least one food', ingCount: (n) => `${n} food${n > 1 ? 's' : ''}`,
-      confirm: 'Confirm', consistency: 'Consistency', typeName: { sleep: 'Sleep', eat: 'Feed' },
+      solidSaved: 'Meal saved ✓', solidEmpty: 'Add at least one food', ingCount: (n) => `${n} food${n > 1 ? 's' : ''}`,
+      confirm: 'Confirm', consistency: 'Consistency', typeName: { sleep: 'Sleep', eat: 'Feed', fall: 'Falling asleep' },
       startNow: 'Start now', countdown: 'Countdown', cdStatus: '⏳ Sleep starts in', cdSub: 'Starts in',
       cdAria: (n) => `${n} minute countdown`,
-      startedAt: 'Started', fromTime: 'from', savedSuffix: ' saved · copied ✓',
+      startedAt: 'Started', fromTime: 'from', savedSuffix: ' saved ✓',
+      wake: 'Woke up', fallTitle: 'Falling asleep', fallBack: 'Fell back asleep', wakeFinal: 'Awake for good', fallRunning: 'Falling asleep',
+      needMode: 'Choose a sleep type first', seqTotal: 'Total time', undoChange: 'Undo the last change',
       consTitle: 'Poop consistency',
       consHelp: 'On: pick Liquid, Mushy or Solid along with the size. Off: only the size is asked (consistencies already logged are kept).',
       cdTitle: 'Sleep countdown',
-      xferSetTitle: 'Sleep transfer',
-      xferSetHelp: 'On: a “Transfer” button on the sleep timer opens a page to follow the attempts to move baby from your arms to the crib. Off: the button is hidden.',
-      xferBtn: 'Transfer', xferPage: 'Transfer', xferArms: 'In arms', xferCrib: 'In the crib',
-      xferAttempt: 'Transfer attempt #', xferToCrib: 'Transfer to the crib',
-      xferOk: 'Success', xferNext: 'Next attempt', xferFail: 'Failed', xferCryBtn: (n) => `Crying level ${n}`,
-      xferCried: (n, t) => `Crying level ${n} noted at ${t}`, xferSaved: (n) => `Attempt #${n} saved`,
-      xferRunning: (n) => `🤲 Transfer in progress · attempt ${n}`,
-      wXfer: 'Transfer', wAttempt: 'attempt', wArms: 'arms', wCrib: 'crib', wCries: 'crying', resOk: 'success', resFail: 'failed',
       cdHelp: 'On: a “Countdown” button starts the sleep timer after the chosen delay. Off: the button is hidden.',
       cdLength: 'Countdown length', minutes: 'Minutes',
       switchTitle: (ct) => `A ${ct} timer is already running`,
@@ -366,9 +355,6 @@
     napMax: loadJson('napMax', NUM_FIELDS.napMax.def),
     napLimit: loadJson('napLimit', NUM_FIELDS.napLimit.def),
     useRgo: loadJson('useRgo', false),            // reflux (RGO) milestone on the feed bar, off by default
-    useXfer: loadJson('useXfer', false),          // "Sleep transfer" button on the sleep timer, off by default
-    // transfer in progress: attempt number, phase 'arms' / 'crib', start of the attempt, time baby was laid down, crying
-    xfer: loadJson('xfer', null),
     useFeedBar: loadJson('useFeedBar', true),     // "best time for a feed" bar on the home screen
     feedMin: loadJson('feedMin', NUM_FIELDS.feedMin.def),
     feedMax: loadJson('feedMax', NUM_FIELDS.feedMax.def),
@@ -394,15 +380,10 @@
     Object.values(state.timers).forEach(t => {
       if (t && t.trueStartedAt) { t.startedAt = t.trueStartedAt; delete t.trueStartedAt; }
     });
-    if ((state.view === 'sleep' || state.view === 'eat') && !state.timers[state.view]) state.view = 'home';
-    const x = state.xfer;
-    if (x && !(typeof x === 'object' && Number.isFinite(x.start) && Number.isInteger(x.n) && (x.phase === 'arms' || (x.phase === 'crib' && Number.isFinite(x.cribAt))))) state.xfer = null;
-    if (state.xfer && !Array.isArray(state.xfer.cries)) state.xfer.cries = [];
-    if (state.view === 'xfer' && !state.xfer) state.view = 'home';
-    if (!['home', 'sleep', 'eat', 'graphs', 'archive', 'settings', 'plan', 'xfer'].includes(state.view)) state.view = 'home';
+    if ((state.view === 'sleep' || state.view === 'eat' || state.view === 'fall') && !state.timers[state.view]) state.view = 'home';
+    if (!['home', 'sleep', 'eat', 'fall', 'graphs', 'archive', 'settings', 'plan'].includes(state.view)) state.view = 'home';
     ['durLink', 'useCons', 'useCountdown', 'useNap', 'useFeedBar'].forEach(k => { if (typeof state[k] !== 'boolean') state[k] = true; });
     if (typeof state.useRgo !== 'boolean') state.useRgo = false;
-    if (typeof state.useXfer !== 'boolean') state.useXfer = false;
     if (!['bottle', 'breast'].includes(state.feedDefault)) state.feedDefault = 'bottle';
     Object.entries(TIME_FIELDS).forEach(([k, f]) => { if (!Number.isInteger(state[k]) || state[k] < 0 || state[k] > 1439) state[k] = f.def; });
     Object.entries(NUM_FIELDS).forEach(([k, f]) => { if (!(state[k] >= f.min && state[k] <= f.max)) state[k] = f.def; });
@@ -457,7 +438,7 @@
     return e.anomaly === 'color' ? L().anomColor : L().anomBlood;
   };
   const typeLabel = (type) => L().typeName[type];
-  const idPrefix = (type) => (type === 'eat' ? 'e' : 's');
+  const idPrefix = (type) => (type === 'eat' ? 'e' : type === 'fall' ? 'f' : 's');
   const upsertArchive = (entry) => sortDesc([entry, ...state.archive.filter(l => l.id !== entry.id)]);
   const sideLabel = (side) => (side === 'left' ? L().left : side === 'right' ? L().right : '');
   // ----- solid food (diversification) -----
@@ -469,10 +450,23 @@
   // "Gros · Purée" for the size and consistency of a poop entry
   const poopDesc = (e) => [e.size ? (L()[e.size] || e.size) : '', consLabel(e.consistency)].filter(Boolean).join(' · ');
   const entryEnd = (e) => e.endTimestamp || (e.timestamp + (e.duration || 0) * 1000);
+  // the home card (and archive filter) an entry belongs to: falling-asleep entries go with the sleeps
+  const inGroup = (e, type) => e.type === type || (type === 'sleep' && e.type === 'fall');
+  // order of every copy of the data: sleeps, falling asleep, feeds, solid food, poops, notes, each oldest first
+  const groupRank = (e) => (e.type === 'sleep' ? 0 : e.type === 'fall' ? 1 : e.type === 'eat' ? (e.solid ? 3 : 2) : e.type === 'poop' ? 4 : 5);
+  const copyOrdered = (list) => [...list].sort((a, b) => groupRank(a) - groupRank(b) || a.timestamp - b.timestamp);
+  // ----- positions during a sleep (or while falling asleep) -----
+  // An entry keeps its positions in seq: [{ m: mode key, s: seconds }], only when there are 2 or more;
+  // with a single position it only has mode. mode is always the last position.
+  const seqOf = (e) => (Array.isArray(e.seq) && e.seq.length ? e.seq : e.mode ? [{ m: e.mode, s: e.duration || 0 }] : []);
+  // whole minutes of each position, rounded on the running total so they add up to the rounded total (0 min is possible)
+  const seqMins = (seq) => { let acc = 0; return seq.map(p => { const a = Math.round(acc / 60); acc += p.s || 0; return { m: p.m, min: Math.round(acc / 60) - a }; }); };
+  // "Au sein (7 mins), Bras (1 min), Couché (132 mins)"
+  const seqText = (e) => seqMins(seqOf(e)).map(p => `${sleepModeLabel(p.m)} (${p.min} ${p.min > 1 ? 'mins' : 'min'})`).join(', ');
+  // "🤱 7 min › 🤲 4 min › 🛏️ 132 min" under a row
+  const seqShort = (e) => seqMins(seqOf(e)).map(p => { const m = sleepModeOf(p.m); return `${m ? m.emoji : ''} ${p.min} min`; }).join(' › ');
+  const hasSeq = (e) => Array.isArray(e.seq) && e.seq.length > 1;
 
-  // a crying noted during a transfer: level then time, e.g. 12107 = level 1 at 21:07
-  const cryCode = (c) => { const d = new Date(c.t); return `${c.l}${pad(d.getHours())}${pad(d.getMinutes())}`; };
-  const xferTag = (e) => `${L().wXfer} #${e.xfer.n} · ${e.xfer.result === 'ok' ? L().resOk : L().resFail}`;
   // Spreadsheet line: fields separated by ";" and no units; an empty field keeps the columns in place.
   // Date day/month, hours H:MM (24 h), durations in whole minutes, decimal comma in French.
   const sheetLine = (e) => {
@@ -481,10 +475,8 @@
     const mins = (sec) => String(Math.round((sec || 0) / 60)), txt = (v) => String(v == null ? '' : v).replace(/;/g, ',').replace(/[\r\n]+/g, ' ');
     const num = (v) => { const t = String(v == null ? '' : v).trim(); return fr() ? t.replace('.', ',') : t; };
     let f;
-    if (e.type === 'sleep' && e.xfer) {
-      const x = e.xfer;
-      f = [l.wXfer, day, hm(e.timestamp), x.n, mins(x.arms), mins(x.crib), (x.cries || []).map(cryCode).join(','), x.result === 'ok' ? l.resOk : l.resFail];
-    } else if (e.type === 'sleep') f = [l.wSleep, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), sleepModeLabel(e.mode)];
+    if (e.type === 'sleep') f = [l.wSleep, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), seqText(e)];
+    else if (e.type === 'fall') f = [l.fallTitle, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), seqText(e)];
     else if (e.type === 'eat' && e.solid) f = [l.solid, day, hm(e.timestamp), (e.items || []).map(ingText).join(' + ')];
     else if (e.type === 'eat' && e.breast) f = [l.breastfeeding, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), num(e.milk), e.side ? sideLabel(e.side).toLowerCase() : ''];
     else if (e.type === 'eat') f = [l.bottle, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), num(e.milk)];
@@ -503,12 +495,8 @@
       return `${l.wPoop} · ${date} · ${time}${size}${anom}`;
     }
     if (e.type === 'obs') return `${l.wObs} · ${date} · ${time} · ${obsLabel(e.obs)}`;
-    if (e.type === 'sleep' && e.xfer) {
-      const x = e.xfer, min = (sec) => `${Math.round((sec || 0) / 60)}min`;
-      const cries = (x.cries || []).length ? ` · ${l.wCries} ${x.cries.map(cryCode).join(', ')}` : '';
-      return `${l.wXfer} · ${date} · ${time} · ${l.wAttempt} ${x.n} · ${l.wArms} ${min(x.arms)} · ${l.wCrib} ${min(x.crib)}${cries} · ${x.result === 'ok' ? l.resOk : l.resFail}`;
-    }
-    if (e.type === 'sleep') return `${l.wSleep} · ${date} · ${time} · ${end} · ${durMin}min${e.mode ? ` · ${sleepModeLabel(e.mode)}` : ''}`;
+    if (e.type === 'sleep') return `${l.wSleep} · ${date} · ${time} · ${end} · ${durMin}min${hasSeq(e) ? ` · ${seqText(e)}` : e.mode ? ` · ${sleepModeLabel(e.mode)}` : ''}`;
+    if (e.type === 'fall') return `${l.fallTitle} · ${date} · ${time} - ${end} · ${durMin}min${seqOf(e).length ? ` · ${seqText(e)}` : ''}`;
     if (e.solid) return `${l.solid} · ${date} · ${time} · ${solidNames(e)}`;
     if (e.breast) {
       const side = e.side ? l.sideWord[e.side === 'left' ? 'left' : 'right'] : '';
@@ -530,31 +518,16 @@
     if (!a || !a.startedAt) return 0;
     return a.accMs + (a.running ? Date.now() - a.lastStart : 0);
   };
+  // positions of a running sleep / falling-asleep timer: the finished ones (a.seq) and the current one (a.mode),
+  // which lasts from the last change to now, so the positions always add up to the measured time
+  const seqUsed = (a) => (a.seq || []).reduce((t, p) => t + (p.s || 0), 0);
+  const timerSeq = (a) => (a.mode ? [...(a.seq || []), { m: a.mode, s: Math.max(0, Math.round(elapsedMs(a) / 1000) - seqUsed(a)) }] : []);
   // minutes since the meal/sleep started, from the start time (not from the main timer)
-  const minTxt = (ms) => { const min = Math.floor(Math.max(0, ms) / 60000); return min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${pad(min % 60)}`; };
   const sinceStartLabel = (a) => {
-    const txt = minTxt(Date.now() - a.startedAt);
-    if (a.type === 'sleep') return `${L().inBedFor} ${txt}`;     // sleep: time in bed since the timer started
+    const min = Math.floor(Math.max(0, Date.now() - a.startedAt) / 60000);
+    const txt = min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${pad(min % 60)}`;
     const key = a.type === 'sleep' ? 'sleep' : (a.breast ? 'breast' : 'bottle');
     return fr() ? `${L().startedSince[key]} ${txt}` : `${L().startedSince[key]} ${txt}${L().ago}`;
-  };
-  // Sleep timer started by a successful transfer: total sleep of the series. The series starts at the first
-  // transfer attempt, or earlier if sleeps end right where the next one starts (1 min apart at most).
-  const seriesStart = (from) => {
-    const sleeps = state.archive.filter(e => e.type === 'sleep');
-    let cur = from;
-    for (let k = 0; k < 100; k++) {
-      const prev = sleeps.find(e => e.timestamp < cur && Math.abs(entryEnd(e) - cur) <= 60000);
-      if (!prev) break;
-      cur = prev.timestamp;
-    }
-    return cur;
-  };
-  const sleepTotalLabel = (a) => {
-    if (!a || a.type !== 'sleep' || !a.xferFrom || !a.startedAt) return '';
-    const from = seriesStart(a.xferFrom);
-    const done = state.archive.filter(e => e.type === 'sleep' && e.timestamp >= from && e.timestamp < a.startedAt).reduce((t, e) => t + (e.duration || 0) * 1000, 0);
-    return `${L().sleepTotal} ${minTxt(done + elapsedMs(a))}`;
   };
   const clockTime = (ts) => timeOf(ts, { hour: '2-digit', minute: '2-digit' });
   // "● Recording · 05:12 · from 11:32 PM" for the home cards
@@ -568,7 +541,7 @@
   const sleepModeLabel = (key) => { const m = sleepModeOf(key); return m ? (fr() ? m.fr : m.en) : ''; };
   const freshTimer = (type) => {
     const breast = type === 'eat' && state.feedDefault === 'breast';
-    return { type, startedAt: null, running: false, accMs: 0, lastStart: 0, milk: '', breast, mode: type === 'sleep' ? defaultSleepMode() : '' };
+    return { type, startedAt: null, running: false, accMs: 0, lastStart: 0, milk: '', breast, mode: type === 'sleep' ? defaultSleepMode() : '', seq: [] };
   };
   const buildEntryFromTimer = (a) => {
     const ms = elapsedMs(a);
@@ -585,7 +558,11 @@
         if (milk) { entry.milk = milk; entry.unit = state.unit; }   // optional for a breastfeed
       } else { entry.milk = milk; entry.unit = state.unit; }
     }
-    if (a.type === 'sleep' && a.mode) entry.mode = a.mode;
+    if ((a.type === 'sleep' || a.type === 'fall') && a.mode) {
+      entry.mode = a.mode;
+      const seq = timerSeq(a);
+      if (seq.length > 1) { seq[seq.length - 1].s = Math.max(0, entry.duration - seqUsed(a)); entry.seq = seq; }
+    }
     return entry;
   };
 
@@ -618,7 +595,8 @@
     set({ timers: { ...state.timers, [type]: state.timers[type] || freshTimer(type) }, view: type });
   };
   // the same timer, started at time `at` (no countdown pending, measured time back to 0)
-  const startedTimer = (t, at) => ({ ...t, countdownEnd: null, startedAt: at, running: true, accMs: 0, lastStart: at, pausedAt: null, milkMemo: null });
+  // (sleep: positions start again from the current one; a change within 30 s of the start replaces it)
+  const startedTimer = (t, at) => ({ ...t, countdownEnd: null, startedAt: at, running: true, accMs: 0, lastStart: at, pausedAt: null, milkMemo: null, ...(t.type !== 'eat' ? { seq: [], swAt: at, canUndo: false } : {}) });
   // feed modes: 'bottle', 'breast', 'solid' (diversification, no timer). Switching mode starts the volume at zero.
   // Before the timer is launched the volume typed in each mode is kept (milkMemo) and comes back when switching
   // back; once launched it is forgotten.
@@ -654,7 +632,7 @@
   const finishTimer = (type) => {
     const entry = buildEntryFromTimer(state.timers[type]);
     commitEntry(entry, { timers: { ...state.timers, [type]: null } });
-    copy(lineFor(entry), savedMsg(type));
+    showToast(savedMsg(type));
   };
   const commitEntry = (entry, extra) => {
     set({ logs: [entry, ...state.logs.filter(l => l.id !== entry.id)], archive: upsertArchive(entry), ...extra });
@@ -671,13 +649,13 @@
     }
     state.poopPicker = false; state.poopSel = emptyPoopSel(); state.anomalyOn = false; state.anomalyKind = null; state.anomalyNote = '';
     set({ logs: [entry, ...state.logs], archive: upsertArchive(entry) });
-    copy(lineFor(entry), L().poopLogged);
+    showToast(L().poopLogged);
   };
   const logObsKind = (key) => {
     const entry = { id: 'o' + Date.now(), type: 'obs', timestamp: Date.now(), obs: key };
     state.obsPicker = false;
     set({ logs: [entry, ...state.logs], archive: upsertArchive(entry) });
-    copy(lineFor(entry), L().obsLogged);
+    showToast(L().obsLogged);
   };
 
   // Start-time buttons: moving the start later (+) shortens the measured time by the same amount,
@@ -686,14 +664,18 @@
     const a = curT();
     if (!a || !a.startedAt) return;
     const el = elapsedMs(a);
-    const shift = d > 0 ? Math.min(d * 60000, el, Math.max(0, Date.now() - a.startedAt)) : d * 60000;
-    patchTimer({ startedAt: a.startedAt + shift, accMs: el - shift, lastStart: Date.now() });
+    let shift = d > 0 ? Math.min(d * 60000, el, Math.max(0, Date.now() - a.startedAt)) : d * 60000;
+    // with several positions, the first one gets shorter / longer (never below 0)
+    const seq = a.seq && a.seq.length ? a.seq.map(p => ({ ...p })) : null;
+    if (seq) { shift = Math.min(shift, seq[0].s * 1000); seq[0].s = Math.round(seq[0].s - shift / 1000); }
+    patchTimer({ startedAt: a.startedAt + shift, accMs: el - shift, lastStart: Date.now(), ...(seq ? { seq } : {}) });
   };
   // Timer buttons: change the time shown on the main timer; the start time is untouched.
   const bumpTimer = (d) => {
     const a = curT();
     if (!a || !a.startedAt) return;
-    patchTimer({ accMs: Math.max(0, elapsedMs(a) + d * 60000), lastStart: Date.now() });
+    // the current position gets shorter / longer: the time cannot go below the finished positions
+    patchTimer({ accMs: Math.max(seqUsed(a) * 1000, elapsedMs(a) + d * 60000), lastStart: Date.now() });
   };
   const bumpMilk = (d) => {
     const have = parseFloat(curT() && curT().milk) || 0;
@@ -701,9 +683,8 @@
   };
 
   const canResume = (e) => {
-    if (e.type === 'poop' || e.type === 'obs' || e.solid || e.xfer) return false;
-    if (e.type === 'sleep' && state.xfer) return false;
-    if (isStarted(e.type)) return false;
+    if (e.type === 'poop' || e.type === 'obs' || e.type === 'fall' || e.solid) return false;
+    if (isStarted(e.type) || (e.type === 'sleep' && state.timers.fall)) return false;
     return Date.now() - (e.timestamp + (e.duration || 0) * 1000) < RESUME_WINDOW_MS;
   };
   const resumeEntry = (id) => {
@@ -711,16 +692,17 @@
     if (!e) return;
     const active = {
       type: e.type, startedAt: e.timestamp, running: true, pausedAt: null,
-      accMs: (e.duration || 0) * 1000, lastStart: Date.now(), milk: e.milk || '', breast: !!e.breast, side: e.side || '', mode: e.mode || '', resumedId: e.id
+      accMs: (e.duration || 0) * 1000, lastStart: Date.now(), milk: e.milk || '', breast: !!e.breast, side: e.side || '', mode: e.mode || '', resumedId: e.id,
+      seq: hasSeq(e) ? e.seq.slice(0, -1).map(p => ({ ...p })) : [], swAt: 0, canUndo: false     // the sequence goes on from its last position
     };
+    if (e.type === 'sleep') state.panel = null;
     set({ logs: state.logs.filter(l => l.id !== id), timers: { ...state.timers, [e.type]: active }, view: e.type, ...(e.type === 'eat' && e.unit ? { unit: e.unit } : {}) });
   };
 
   const copyType = (type) => {
-    const items = sortDesc(state.logs.filter(l => l.type === type));
+    const items = copyOrdered(state.logs.filter(e => inGroup(e, type)));
     if (!items.length) return showToast(L().nothingCopy);
-    const n = items.length;
-    copy(items.reverse().map(lineFor).join('\n\n'), L().copiedN(n));
+    copy(items.map(lineFor).join('\n\n'), L().copiedN(items.length));
   };
   // "Copy all data" first asks what the copy is for: reading (the readable text) or another phone (a code)
   const copyAll = () => {
@@ -730,8 +712,7 @@
     encodeEntries(logs).then(c => { if (state.shareChoice && state.logs === logs) moveCode = c; }).catch(() => {});
     upd({ shareChoice: true });
   };
-  // same order for every copy of all data: sleeps, feeds, poops, notes, each oldest first
-  const copyOrder = () => { const order = { sleep: 0, eat: 1, poop: 2, obs: 3 }; return [...state.logs].sort((a, b) => order[a.type] - order[b.type] || a.timestamp - b.timestamp); };
+  const copyOrder = () => copyOrdered(state.logs);
   const copyRead = () => {
     state.shareChoice = false;
     const g = copyOrder();
@@ -781,19 +762,13 @@
   const ENTRY_STR = ['id', 'type', 'mode', 'unit', 'side', 'size', 'consistency', 'anomaly', 'anomalyNote', 'obs', 'milk'];
   const ENTRY_NUM = ['timestamp', 'trueStartedAt', 'duration', 'endTimestamp'];
   const cleanEntry = (x) => {
-    if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id || x.id.length > 60 || !TYPES.includes(x.type) || !Number.isFinite(x.timestamp)) return null;
+    if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id || x.id.length > 60 || !ENTRY_TYPES.includes(x.type) || !Number.isFinite(x.timestamp)) return null;
     const e = {};
     ENTRY_STR.forEach(k => { if (typeof x[k] === 'string' || (k === 'milk' && typeof x[k] === 'number')) e[k] = String(x[k]).slice(0, 300); });
     ENTRY_NUM.forEach(k => { if (Number.isFinite(x[k])) e[k] = x[k]; });
     if (x.breast === true) e.breast = true;
     if (x.solid === true) e.solid = true;
-    if (x.xfer && typeof x.xfer === 'object') {
-      const f = x.xfer, num = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
-      // same field order as xferEntry, so an unchanged attempt is recognised as already here
-      e.xfer = { n: Math.max(1, Math.round(+f.n) || 1), arms: num(f.arms), crib: num(f.crib),
-        cries: (Array.isArray(f.cries) ? f.cries : []).filter(c => c && (c.l === 1 || c.l === 2) && Number.isFinite(c.t)).slice(0, 100).map(c => ({ l: c.l, t: c.t })),
-        result: f.result === 'ok' ? 'ok' : 'fail' };
-    }
+    if (Array.isArray(x.seq)) { const q = x.seq.filter(p => p && typeof p.m === 'string' && Number.isFinite(p.s) && p.s >= 0).slice(0, 200).map(p => ({ m: p.m.slice(0, 20), s: Math.round(p.s) })); if (q.length > 1) e.seq = q; }
     if (Array.isArray(x.items)) e.items = cleanItems(x.items.filter(it => it && typeof it === 'object').map(it => ({ name: String(it.name || '').slice(0, 100), qty: String(it.qty || '').slice(0, 50) })));
     return e;
   };
@@ -844,6 +819,33 @@
     showToast(L().imported(info.n));
   };
 
+  // A position touched during a sleep (or falling asleep) is added to the sequence at that time.
+  // Touched within 10 s of the start or of the previous change, it replaces it instead
+  // (and merges with the one before when it goes back to it). Before the start it is only the choice.
+  // The last change can be undone (↩ button) until the next one.
+  const pickPosition = (v) => {
+    const a = curT();
+    if (!a || !sleepModeOf(v)) return;
+    if (!a.startedAt) return patchTimer({ mode: v });
+    if (v === a.mode) return;
+    const now = Date.now(), done = (a.seq || []).map(p => ({ ...p }));
+    if (now - (a.swAt || 0) < SWITCH_FIX_MS) {
+      if (done.length && done[done.length - 1].m === v) { done.pop(); return patchTimer({ mode: v, seq: done, swAt: 0, canUndo: false }); }
+      return patchTimer({ mode: v });
+    }
+    done.push({ m: a.mode, s: Math.max(0, Math.round(elapsedMs(a) / 1000) - seqUsed(a)) });
+    patchTimer({ mode: v, seq: done, swAt: now, canUndo: true });
+  };
+  // ↩ undo the last change: the previous position comes back and goes on until now
+  const undoPosition = () => {
+    const a = curT();
+    if (!a || !a.canUndo || !(a.seq && a.seq.length)) return;
+    const done = a.seq.map(p => ({ ...p })), prev = done.pop();
+    patchTimer({ mode: prev.m, seq: done, swAt: 0, canUndo: false });
+  };
+  // panel open on a timer page: the sleep type panel is open unless another one was picked ('' = all closed)
+  const openPanel = () => (state.panel == null && state.view === 'sleep' && isStarted('sleep') ? 'mode' : state.panel);
+
   // edit draft
   const openEdit = (id) => {
     const e = state.logs.find(l => l.id === id);
@@ -852,12 +854,14 @@
     upd({ editDraft: {
       id, type: e.type, dt: toLocalInput(e.timestamp), endDt: toLocalInput(entryEnd(e)), milk: e.milk || '', unit: e.unit || 'ml',
       origMis: entryEnd(e) - (e.timestamp + dur * 1000), mode: e.mode || '',
+      seq: hasSeq(e) ? e.seq.map(p => ({ m: p.m, s: p.s })) : null,
       size: e.size || '', consistency: e.consistency || '', obs: e.obs || '', breast: !!e.breast, side: e.side || '',
       solid: !!e.solid, items: e.solid ? [...(e.items || []).map(it => ({ name: it.name, qty: it.qty || '' })), ...emptyItems()].slice(0, Math.max(2, (e.items || []).length)) : null,
       ...durParts(dur)
     } });
   };
-  const draftSecs = (d) => (parseFloat(d.durH) || 0) * 3600 + (parseFloat(d.durM) || 0) * 60 + (parseFloat(d.durS) || 0);
+  // with several positions the duration is their sum
+  const draftSecs = (d) => (d.seq ? d.seq.reduce((t, p) => t + (p.s || 0), 0) : (parseFloat(d.durH) || 0) * 3600 + (parseFloat(d.durM) || 0) * 60 + (parseFloat(d.durS) || 0));
   // gap between the saved end time and start + duration (ms); null when it does not apply
   const draftMismatch = (d) => {
     if (!hasDuration(d.type) || d.solid) return null;
@@ -887,7 +891,10 @@
       }
       if (l.type === 'poop') { next.size = d.size || ''; if (d.consistency) next.consistency = d.consistency; else delete next.consistency; }
       if (l.type === 'obs') next.obs = d.obs || l.obs;
-      if (l.type === 'sleep') { if (d.mode) next.mode = d.mode; else delete next.mode; }
+      if (l.type === 'sleep' || l.type === 'fall') {
+        if (d.seq) { next.seq = d.seq.map(p => ({ m: p.m, s: p.s })); next.mode = d.seq[d.seq.length - 1].m; }
+        else if (d.mode) next.mode = d.mode; else delete next.mode;
+      }
       if (l.type === 'eat' && l.solid) { next.items = cleanItems(d.items); next.endTimestamp = ts; next.trueStartedAt = ts; }
       else if (l.type === 'eat') {
         const milk = (d.milk || '').toString().trim();
@@ -908,53 +915,8 @@
   const confirmDelete = () => {
     const t = state.deleteTarget;
     state.deleteTarget = null;
-    set({ logs: t === 'all' ? [] : state.logs.filter(l => l.type !== t) });
+    set({ logs: t === 'all' ? [] : state.logs.filter(l => !inGroup(l, t)) });
     showToast(t === 'all' ? L().allDeleted : L().cleared);
-  };
-
-  // ---------- sleep transfer (from the arms to the crib) ----------
-  // The page runs one chrono: in the arms, then, once baby is laid down, in the crib. Each attempt is saved as a
-  // sleep entry of type "Bras" covering the arms + crib time, with the details in e.xfer.
-  // first = start of the first attempt of the series
-  const newAttempt = (n, at, first = at) => ({ n, phase: 'arms', start: at, cribAt: null, cries: [], first });
-  const xferEntry = (x, result, end) => {
-    const cribAt = x.cribAt || end, arms = Math.max(0, Math.round((cribAt - x.start) / 1000)), crib = Math.max(0, Math.round((end - cribAt) / 1000));
-    return { id: 'x' + x.start, type: 'sleep', mode: 'bras', timestamp: x.start, trueStartedAt: x.start, duration: arms + crib, endTimestamp: end,
-      xfer: { n: x.n, arms, crib, cries: x.cries || [], result } };
-  };
-  const xferPhaseStart = (x = state.xfer) => (x.phase === 'crib' ? x.cribAt : x.start);
-  const openXfer = () => {
-    const t = state.timers.sleep, extra = { timers: { ...state.timers, sleep: null }, xfer: newAttempt(1, Date.now()), view: 'xfer' };
-    state.panel = null;
-    if (t && t.startedAt) {                                // a sleep in progress is saved first
-      const entry = buildEntryFromTimer(t);
-      commitEntry(entry, extra);
-      copy(lineFor(entry), savedMsg('sleep'));
-    } else set(extra);
-  };
-  const xferEnd = (result, end, patch) => {
-    const x = state.xfer, entry = xferEntry(x, result, end);
-    commitEntry(entry, patch);
-    showToast(L().xferSaved(x.n));
-  };
-  const XFER = {
-    showXfer: () => set({ view: 'xfer' }),
-    xferN: (v) => { const x = state.xfer; set({ xfer: { ...x, n: Math.max(1, x.n + (+v)) } }); },
-    xferToCrib: () => set({ xfer: { ...state.xfer, phase: 'crib', cribAt: Date.now() } }),
-    xferCry: (v) => {
-      const now = Date.now(), lvl = +v;
-      set({ xfer: { ...state.xfer, cries: [...state.xfer.cries, { l: lvl, t: now }] } });
-      showToast(L().xferCried(lvl, clockTime(now)));
-    },
-    // success: the attempt ends when baby was laid down; the normal sleep timer goes on from then, "In bed"
-    xferOk: () => {
-      const x = state.xfer, at = x.cribAt;
-      xferEnd('ok', at, { xfer: null, view: 'sleep', timers: { ...state.timers, sleep: { ...startedTimer(freshTimer('sleep'), at), mode: 'couche', xferFrom: x.first || x.start } } });
-    },
-    xferNext: () => { const now = Date.now(), x = state.xfer; xferEnd('fail', now, { xfer: newAttempt(x.n + 1, now, x.first || x.start) }); },
-    xferFail: () => xferEnd('fail', Date.now(), { xfer: null, view: 'home' }),
-    // arms phase only: the current attempt is dropped (nothing saved) and the transfer ends; earlier attempts stay
-    xferCancel: () => set({ xfer: null, view: 'home' })
   };
 
   let planScroll = false;   // set when the plan opens: scroll it so "now" is visible
@@ -980,16 +942,14 @@
     toggleCountdown: () => set({ useCountdown: !state.useCountdown }),
     // collapsible timer panels: toggled in place (no re-render) so the CSS transition can animate
     panel: (v) => {
-      state.panel = state.panel === v ? null : v;
+      state.panel = openPanel() === v ? '' : v;
       root.querySelectorAll('.tpanel').forEach(p => {
-        const open = p.classList.contains('locked') || p.dataset.panel === state.panel;
+        const open = p.classList.contains('locked') || p.dataset.panel === openPanel();
         p.classList.toggle('open', open);
         const h = p.querySelector('.tp-head'); if (h) h.setAttribute('aria-expanded', open);
       });
     },
     openSleep: () => openTimer('sleep'),
-    openXfer, ...XFER,
-    toggleXfer: () => set({ useXfer: !state.useXfer }),
     openEat: () => openTimer('eat'),
     logPoop: () => upd({ poopPicker: true, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '' }),
     logObs: () => upd({ obsPicker: true }),
@@ -1033,7 +993,8 @@
     editUnit: (v) => { patchDraft({ unit: v }); render(); },
     editObs: (v) => { patchDraft({ obs: v }); render(); },
     editMode: (v) => { patchDraft({ mode: v }); render(); },
-    sleepMode: (v) => patchTimer({ mode: v }),
+    sleepMode: (v) => pickPosition(v),
+    undoPosition: () => undoPosition(),
     // alert shown when a timer is started while the other kind is still running
     cancelSwitch: () => upd({ switchPrompt: null }),
     keepBoth: () => {
@@ -1046,19 +1007,44 @@
       if (needsSide(other)) return upd({ sidePrompt: 'switch' });
       state.switchPrompt = null;
       const entry = buildEntryFromTimer(state.timers[other]);
+      if (type === 'sleep') state.panel = null;
       commitEntry(entry, { timers: { ...state.timers, [other]: null, [type]: startedTimer(state.timers[type], Date.now()) } });
-      copy(lineFor(entry), savedMsg(other));
+      showToast(savedMsg(other));
     },
     goHome: () => set({ view: 'home' }),
     switchView: (v) => { state.panel = null; set({ view: v }); },
     cancelTimer: () => { const t = curT(); set({ timers: { ...state.timers, [t.type]: null }, view: 'home', solidRecentOpen: false }); },
     startTimer: () => {
       const t = curT();
+      if (t.type === 'sleep' && !t.mode) return showToast(L().needMode);   // the sleep type is required
       if (isStarted(otherType(t.type))) return upd({ switchPrompt: t.type });
       state.panel = null;
       beginTimer(t.type);
     },
-    startCountdown: () => patchTimer({ countdownEnd: Date.now() + state.cdMinutes * 60000 }),
+    startCountdown: () => { if (!curT().mode) return showToast(L().needMode); patchTimer({ countdownEnd: Date.now() + state.cdMinutes * 60000 }); },
+    // "Woke up": the sleep is saved and the falling-asleep timer starts on its own page
+    wake: () => {
+      const a = state.timers.sleep;
+      if (!a || !a.startedAt) return;
+      const entry = buildEntryFromTimer(a), now = Date.now();
+      const fall = startedTimer({ type: 'fall', mode: a.mode || '', prevMode: a.mode || '' }, now);
+      state.panel = null;
+      commitEntry(entry, { timers: { ...state.timers, sleep: null, fall }, view: 'fall' });
+      showToast(savedMsg('sleep'));
+    },
+    openFall: () => { state.panel = null; set({ view: 'fall' }); },
+    // "Fell back asleep": the falling asleep is saved and a new sleep starts now, on the last position of the previous sleep
+    fallBack: () => {
+      const f = state.timers.fall;
+      if (!f) return;
+      const entry = buildEntryFromTimer(f), now = Date.now();
+      const sleep = { ...startedTimer(freshTimer('sleep'), now), mode: f.prevMode || f.mode || defaultSleepMode() };
+      state.panel = null;
+      commitEntry(entry, { timers: { ...state.timers, fall: null, sleep }, view: 'sleep' });
+      showToast(savedMsg('fall'));
+    },
+    // "Awake for good": the falling asleep is dropped, nothing is saved
+    wakeFinal: () => set({ timers: { ...state.timers, fall: null }, view: 'home' }),
     cancelCountdown: () => patchTimer({ countdownEnd: null }),
     togglePause: () => {
       const a = { ...curT() };
@@ -1111,7 +1097,7 @@
       const entry = { id: 'e' + n, type: 'eat', solid: true, timestamp: n, trueStartedAt: n, duration: 0, endTimestamp: n, items };
       state.solidRecentOpen = false; state.view = 'home';
       commitEntry(entry, { timers: { ...state.timers, eat: null } });
-      copy(lineFor(entry), L().solidSaved);
+      showToast(L().solidSaved);
     },
     breastSide: (v) => patchTimer({ side: v }),
     // the unit is a global setting: convert the volume typed in a running feed timer
@@ -1208,7 +1194,15 @@
       Object.assign(d, durParts(dur));
       ['durH', 'durM', 'durS'].forEach(k => { const el = root.querySelector(`[data-i="edit_${k}"]`); if (el) el.value = d[k]; });
     },
-    editMilk: (v) => patchDraft({ milk: v })
+    editMilk: (v) => patchDraft({ milk: v }),
+    // positions of an entry in the edit window: the total follows, without redrawing (keeps the keyboard open)
+    seqM: (v, root, el) => { const d = state.editDraft; d.seq = d.seq.map((p, i) => (i === +el.dataset.idx ? { ...p, m: v } : p)); },
+    seqMin: (v, root, el) => {
+      const d = state.editDraft, n = parseFloat(String(v).replace(',', '.'));
+      d.seq = d.seq.map((p, i) => (i === +el.dataset.idx ? { ...p, s: Math.max(0, Math.round((isNaN(n) ? 0 : n) * 60)) } : p));
+      const t = root.querySelector('[data-seqtotal]'); if (t) t.textContent = `${L().seqTotal} : ${durLabel(draftSecs(d))}`;
+      followEnd(root);
+    }
   };
   // numbers typed in Settings: saved without re-rendering so the keyboard stays open
   Object.keys(NUM_FIELDS).forEach(k => {
@@ -1242,7 +1236,7 @@
   const gaugeStatus = (kind) => {
     const g = GAUGES[kind], last = lastEntry(g.type);
     const c = gaugeCfg(kind, last ? last.duration || 0 : null);
-    if (isStarted(g.type) || (g.type === 'sleep' && state.xfer)) return { c, busy: true };
+    if (isStarted(g.type)) return { c, busy: true };
     if (!last) return { c, none: true };
     const mins = Math.max(0, (Date.now() - entryEnd(last)) / 60000);
     return { c, shortened: c.shortened, mins, pct: Math.min(100, (mins / c.total) * 100), zone: mins < c.min ? 'early' : mins < c.max ? 'ideal' : mins < c.limit ? 'late' : 'over' };
@@ -1318,13 +1312,14 @@
     const day0 = t0.getTime(), at = (m) => day0 + m * 60000;
     const routineTs = at(state.routineAt), nightTs = Math.max(at(state.nightAt), routineTs + 15 * 60000), cutTs = at(state.feedCutoff);
     // actual entries (a resumed entry is replaced by its running timer)
-    // a transfer in progress counts as a running sleep
-    const timerOf = (type) => (type === 'sleep' && state.xfer ? { type: 'sleep', startedAt: state.xfer.start, mode: 'bras' } : state.timers[type]);
-    const running = ['sleep', 'eat'].map(timerOf).filter(t => t && t.startedAt);
+    const running = ['sleep', 'eat'].map(type => state.timers[type]).filter(t => t && t.startedAt);
     const items = state.archive
       .filter(e => (e.type === 'sleep' || e.type === 'eat') && !e.solid && entryEnd(e) > day0 && e.timestamp < day0 + DAY && !running.some(t => t.resumedId === e.id))
       .map(e => ({ type: e.type, start: e.timestamp, end: entryEnd(e), pred: false, e }));
     running.forEach(t => items.push({ type: t.type, start: t.startedAt, end: now, pred: false, e: { breast: t.breast, side: t.side, milk: t.milk, unit: state.unit, mode: t.mode } }));
+    // falling asleep: shown in grey in the sleep column, but baby is awake (it is not a sleep)
+    state.archive.filter(e => e.type === 'fall' && entryEnd(e) > day0 && e.timestamp < day0 + DAY).forEach(e => items.push({ type: 'sleep', fall: true, start: e.timestamp, end: entryEnd(e), pred: false, e }));
+    if (state.timers.fall && state.timers.fall.startedAt) items.push({ type: 'sleep', fall: true, start: state.timers.fall.startedAt, end: now, pred: false, e: {} });
     // the frise starts when the night sleep ended (else at the first entry of the day, else now)
     const night = state.archive.filter(e => e.type === 'sleep' && e.timestamp < day0 + 6 * 3600000 && entryEnd(e) > day0).sort((a, b) => entryEnd(b) - entryEnd(a))[0];
     let origin = night ? entryEnd(night) : Math.min(now, ...items.filter(i => i.start >= day0).map(i => i.start));
@@ -1332,7 +1327,7 @@
     const hour = 3600000, axisStart = Math.floor(origin / hour) * hour, axisEnd = Math.ceil((nightTs + hour) / hour) * hour;
     // ---- planned sleeps (only if the sleep bar is on)
     const planned = [];
-    const lastOf = (type) => { const t = timerOf(type); return t && t.startedAt ? { end: Math.max(now, t.startedAt + avgDuration(type, t.startedAt)), dur: null, from: t.startedAt } : (() => { const l = lastEntry(type); return l ? { end: entryEnd(l), dur: l.duration || 0 } : null; })(); };
+    const lastOf = (type) => { const t = state.timers[type]; return t && t.startedAt ? { end: Math.max(now, t.startedAt + avgDuration(type, t.startedAt)), dur: null, from: t.startedAt } : (() => { const l = lastEntry(type); return l ? { end: entryEnd(l), dur: l.duration || 0 } : null; })(); };
     const mid = (c) => ((c.min + c.max) / 2) * 60000;
     const naps = [];
     if (state.useNap) {
@@ -1354,7 +1349,7 @@
       let b = lastOf('eat');
       if (b) {
         if (b.from != null && b.end > now) planned.push({ type: 'eat', start: now, end: b.end, pred: true, rest: true });
-        const sleeps = [...items.filter(i => i.type === 'sleep' && i.end > now), ...naps].map(i => ({ start: i.start, end: Math.max(i.end, now) }));
+        const sleeps = [...items.filter(i => i.type === 'sleep' && !i.fall && i.end > now), ...naps].map(i => ({ start: i.start, end: Math.max(i.end, now) }));
         for (let i = 0; i < 10; i++) {
           let start = Math.max(b.end + mid(gaugeCfg('feed', null)), now), end;
           for (let k = 0; k < 10; k++) {                    // a feed planned during a sleep moves to just after it
@@ -1384,6 +1379,7 @@
     const spans = span('routine', m.routineTs, m.nightTs, `🛁 ${l.planRoutine} · ${range(m.routineTs, m.nightTs)}`) + span('night', m.nightTs, m.axisEnd, `🌙 ${l.planNight} · ${l.planFrom(clockTime(m.nightTs))}`);
     const label = (i) => {
       const e = i.e, th = i.type === 'sleep' ? '🌙' : '🍼';
+      if (i.fall) return `😪 ${l.fallTitle}`;
       if (i.type === 'sleep') return `${th} ${e && e.mode ? sleepModeLabel(e.mode) : l.planSleep}`;
       if (e && e.breast) return `🤱 ${sideLabel(e.side) || l.breastfeeding}${e.milk ? ` · ${e.milk} ${e.unit || 'ml'}` : ''}`;
       return `${th} ${e && e.milk ? `${e.milk} ${e.unit || 'ml'}` : l.planEat}`;
@@ -1391,7 +1387,7 @@
     const block = (i) => {
       const start = Math.max(i.start, m.axisStart), top = y(start), h = Math.max(26, y(Math.min(i.end, m.axisEnd)) - top);
       const r = range(i.start, i.end), tall = h >= 42;
-      return `<div class="plan-blk ${i.type}${i.pred ? ' pred' : ''}" style="top:${top}px;height:${h}px" title="${esc(label(i) + ' · ' + r)}">${tall ? `<b>${esc(label(i))}</b><span>${r}${i.pred ? ' · ' + l.planPred : ''}</span>` : `<span>${label(i).split(' ')[0]} ${r}${i.pred ? ' · ' + l.planPred : ''}</span>`}</div>`;
+      return `<div class="plan-blk ${i.type}${i.fall ? ' fall' : ''}${i.pred ? ' pred' : ''}" style="top:${top}px;height:${h}px" title="${esc(label(i) + ' · ' + r)}">${tall ? `<b>${esc(label(i))}</b><span>${r}${i.pred ? ' · ' + l.planPred : ''}</span>` : `<span>${label(i).split(' ')[0]} ${r}${i.pred ? ' · ' + l.planPred : ''}</span>`}</div>`;
     };
     const col = (type) => m.items.filter(i => i.type === type).map(block).join('');
     const nowLine = m.now >= m.axisStart && m.now <= m.axisEnd ? `<div class="plan-now" style="top:${y(m.now)}px"><span>${clockTime(m.now)}</span></div>` : '';
@@ -1410,15 +1406,20 @@
   const attr = (a, v) => `data-a="${a}"${v !== undefined ? ` data-v="${esc(v)}"` : ''}`;
   const themeVars = (t) => `--c:${t.c};--ink-on:${t.ink};--tx:${t.tx || t.c};--shadow:${t.shadow || t.c}`;
 
-  const rowsFor = (type) => sortDesc(state.logs.filter(l => l.type === type));
+  const rowsFor = (type) => sortDesc(state.logs.filter(l => inGroup(l, type)));
 
   const rowHtml = (type, e) => {
     const l = L(), th = THEME[type], end = timeOf(entryEnd(e));
     let main, line = '', big = false, anom = '';
-    if (type === 'sleep') {
+    let seqLine = '';
+    if (e.type === 'fall') {
       main = durLabel(e.duration); line = `${timeOf(e.timestamp)} → ${end}`; big = true;
-      if (e.xfer) anom = `<span class="pill-mode">🤲 ${esc(xferTag(e))}</span>`;
-      else if (e.mode && sleepModeOf(e.mode)) anom = `<span class="pill-mode">${sleepModeOf(e.mode).emoji} ${esc(sleepModeLabel(e.mode))}</span>`;
+      anom = `<span class="pill-mode fall">😪 ${esc(l.fallTitle)}</span>`;
+      if (seqOf(e).length) seqLine = seqShort(e);
+    } else if (type === 'sleep') {
+      main = durLabel(e.duration); line = `${timeOf(e.timestamp)} → ${end}`; big = true;
+      if (e.mode && sleepModeOf(e.mode)) anom = `<span class="pill-mode">${sleepModeOf(e.mode).emoji} ${esc(sleepModeLabel(e.mode))}</span>`;
+      if (hasSeq(e)) seqLine = seqShort(e);
     }
     else if (type === 'eat' && e.solid) { main = `🥄 ${l.solid}`; line = `${timeOf(e.timestamp)} · ${solidNames(e)}`; big = true; }
     else if (type === 'eat') {
@@ -1436,27 +1437,26 @@
           <span class="row-main${big ? ' big' : ''}">${esc(main)}</span>
           <span class="row-line">${esc(line)}</span>
           <span class="row-meta"><span class="row-date">${esc(dateOf(e.timestamp))}</span>${anom}</span>
+          ${seqLine ? `<span class="row-seq">${esc(seqLine)}</span>` : ''}
         </div>
         <div class="row-side"><button class="edit-btn" aria-label="Edit" ${attr('edit', e.id)}>✎</button>${resume}</div>
       </div></div>`;
   };
 
-  const xferSub = () => `${L().xferRunning(state.xfer.n)} · ${clockLabel(Date.now() - xferPhaseStart())}`;
+  const fallSub = () => `😪 ${L().fallRunning} · ${clockLabel(elapsedMs(state.timers.fall))}`;
   const cdSub = (a) => `⏳ ${L().cdSub} ${clockLabel(countdownLeft(a) || 0)}`;
   const cardHtml = (type) => {
     const l = L(), th = THEME[type], rows = rowsFor(type), open = !!state.expanded[type] && rows.length > 0;
     const a = state.timers[type];
     const started = isStarted(type);
     const cfg = {
-      sleep: { title: l.sleeping, empty: l.noSleep, copy: l.copySleep, act: 'openSleep', arrow: '›' },
+      sleep: { title: l.sleeping, empty: l.noSleep, copy: l.copySleep, act: state.timers.fall ? 'openFall' : 'openSleep', arrow: '›' },
       eat: { title: l.eating, empty: l.noEat, copy: l.copyEat, act: 'openEat', arrow: '›' },
       poop: { title: l.pooping, empty: l.noPoop, copy: l.copyPoop, act: 'logPoop', arrow: '+', sub: l.tapPoop },
       obs: { title: l.obs, empty: l.noObs, copy: l.copyObs, act: 'logObs', arrow: '+', sub: l.obsSub }
     }[type];
     const cd = type === 'sleep' ? countdownLeft(a) : null;
-    const xf = type === 'sleep' && state.xfer;
-    if (xf) cfg.act = 'showXfer';
-    const sub = cfg.sub || (xf ? xferSub() : started ? runningSub(a) : cd != null ? cdSub(a) : l.tapStart);
+    const sub = cfg.sub || (type === 'sleep' && state.timers.fall ? fallSub() : started ? runningSub(a) : cd != null ? cdSub(a) : l.tapStart);
     const more = rows.length - 1;
     const foot = open ? l.less : more > 0 ? l.more(more) : l.actions;
     const footAria = open ? l.less : (more === 0 ? l.showActions : l.showMore(more));
@@ -1623,7 +1623,15 @@
     let body = `<div class="edit-title">${emoji} ${l.edit} ${l.kind[d.type]}</div>
       <div class="fl">${l.dateTime}</div>
       <input class="dt-in" style="font-weight:600;font-size:16px;padding:13px 14px" type="datetime-local" data-i="editDt" value="${esc(d.dt)}">`;
-    if (hasDur) body += `
+    if (hasDur && d.seq) body += `
+      <div class="fl">${l.endTime}</div>
+      <input class="dt-in" type="datetime-local" data-i="editEndDt" value="${esc(d.endDt)}">
+      <div class="fl">${l.sleepType}</div>
+      <div class="seq-edit">${seqMins(d.seq).map((p, i) => `<div class="seq-erow">
+        <select data-i="seqM" data-idx="${i}" aria-label="${esc(l.sleepType)} ${i + 1}">${SLEEP_MODES.map(m => `<option value="${m.key}"${m.key === p.m ? ' selected' : ''}>${m.emoji} ${esc(fr() ? m.fr : m.en)}</option>`).join('')}</select>
+        <input type="number" inputmode="numeric" min="0" id="seqmin_${i}" data-i="seqMin" data-idx="${i}" value="${p.min}"><span>min</span></div>`).join('')}
+        <div class="seq-total" data-seqtotal>${l.seqTotal} : ${esc(durLabel(draftSecs(d)))}</div></div>`;
+    else if (hasDur) body += `
       <div class="fl">${l.endTime}</div>
       <input class="dt-in" type="datetime-local" data-i="editEndDt" value="${esc(d.endDt)}">
       <div class="fl">${l.duration}</div>
@@ -1631,7 +1639,7 @@
       <div class="dur-bumps">${[-5, -1, 1, 5].map(v => `<button ${attr('editDur', v)}>${v > 0 ? '+' : '−'}${Math.abs(v)} min</button>`).join('')}</div>`;
     if (d.type === 'poop') body += `<div class="fl">${l.size}</div><div class="pick-row">${POOP_SIZES.map(s => `<button class="pick${d.size === s ? ' on-poop' : ''}" ${attr('editSize', s)}>${l[s]}</button>`).join('')}</div>
       ${state.useCons ? `<div class="fl">${l.consistency}</div><div class="pick-row">${CONSISTENCIES.map(c => `<button class="pick${d.consistency === c.key ? ' on-poop' : ''}" ${attr('editCons', c.key)}>${c.emoji} ${esc(fr() ? c.fr : c.en)}</button>`).join('')}</div>` : ''}`;
-    if (d.type === 'sleep') body += `<div class="fl">${l.sleepType}</div><div class="mode-opts">${SLEEP_MODES.map(m => `<button class="${d.mode === m.key ? 'on' : ''}" ${attr('editMode', d.mode === m.key ? '' : m.key)}><span>${m.emoji}</span>${esc(fr() ? m.fr : m.en)}</button>`).join('')}</div>`;
+    if ((d.type === 'sleep' || d.type === 'fall') && !d.seq) body += `<div class="fl">${l.sleepType}</div><div class="mode-opts">${SLEEP_MODES.map(m => `<button class="${d.mode === m.key ? 'on' : ''}" ${attr('editMode', d.mode === m.key ? '' : m.key)}><span>${m.emoji}</span>${esc(fr() ? m.fr : m.en)}</button>`).join('')}</div>`;
     if (d.type === 'obs') body += `<div class="fl">${l.obsKind}</div><div class="pick-col">${OBS_KINDS.map(k => `<button class="pick obs-opt${d.obs === k.key ? ' on-obs' : ''}" ${attr('editObs', k.key)}><span>${k.emoji}</span><span>${esc(fr() ? k.fr : k.en)}</span></button>`).join('')}</div>`;
     if (d.type === 'eat' && d.solid) body += `<div class="fl">${l.ingredients}</div>${ingEditor('edit', d.items || emptyItems())}`;
     else if (d.type === 'eat') body += `<div class="fl">${d.breast ? l.breastVolume : l.milkLabel}</div>
@@ -1661,38 +1669,48 @@
     return `<div class="recent${anyIng(items) && !state.solidRecentOpen ? ' min' : ''}"><button type="button" class="recent-head" ${attr('toggleRecent')}><span>🕘 ${L().recentMeals}</span><i>▾</i></button>
       <div class="recent-list">${meals.map((m, i) => `<button type="button" ${attr('useRecent', i)}>${esc(m.label)}</button>`).join('')}</div></div>`;
   };
-  // big buttons: dark fill tinted with the button colour, coloured outline and text
-  const xferHtml = () => {
-    const x = state.xfer;
-    if (!x) return '';
-    const l = L(), crib = x.phase === 'crib', from = xferPhaseStart(x);
-    const acts = crib
-      ? `<button class="xbtn x-green" ${attr('xferOk')}>✓ ${l.xferOk}</button>
-        <div class="x-cry"><button class="xbtn x-yellow" ${attr('xferCry', 1)}>${l.xferCryBtn(1)}</button><button class="xbtn x-orange" ${attr('xferCry', 2)}>${l.xferCryBtn(2)}</button></div>
-        <button class="xbtn x-violet" ${attr('xferNext')}>↻ ${l.xferNext}</button>
-        <button class="xbtn x-red" ${attr('xferFail')}>✕ ${l.xferFail}</button>`
-      : `<button class="xbtn x-violet x-tall" ${attr('xferToCrib')}>🛏️ ${l.xferToCrib}</button>
-        <button class="xbtn x-grey" ${attr('xferCancel')}>${l.cancel}</button>`;
-    return `<div class="full"><div class="full-in xfer" style="${themeVars(THEME.sleep)}">
-      <div class="bar dimmable">
+  // position buttons, then (once started) the sequence: a small list that scrolls, showing the last 3
+  const positionsHtml = (a) => {
+    // once started, the 5 positions sit on one compact line to leave room for the sequence
+    const opts = `<div class="mode-opts${a.startedAt ? ' row5' : ''}">${SLEEP_MODES.map(m => `<button class="${a.mode === m.key ? 'on' : ''}" ${attr('sleepMode', m.key)}><span>${m.emoji}</span>${esc(fr() ? m.fr : m.en)}</button>`).join('')}</div>`;
+    if (!a.startedAt || !a.mode) return opts;
+    const seq = timerSeq(a), mins = seqMins(seq), undo = !!a.canUndo && seq.length > 1;
+    let acc = 0;
+    const rows = seq.map((p, i) => {
+      const at = a.startedAt + acc * 1000, m = sleepModeOf(p.m), cur = i === seq.length - 1;
+      acc += p.s;
+      const btn = cur && undo ? `<button class="seq-undo" aria-label="${esc(L().undoChange)}" title="${esc(L().undoChange)}" ${attr('undoPosition')}>↩</button>` : '<span></span>';
+      return `<div class="seq-row${cur ? ' cur' : ''}"><span>${m ? m.emoji : ''} ${esc(sleepModeLabel(p.m))}</span><span>${esc(clockTime(at))}</span><b${cur ? ' data-live="seqcur"' : ''}>${mins[i].min} min</b>${btn}</div>`;
+    });
+    // newest first in the page, shown upside down (column-reverse): the list opens on the last positions
+    return `${opts}<div class="seq">${rows.reverse().join('')}</div>`;
+  };
+  const seqCurLabel = (a) => { const m = seqMins(timerSeq(a)); return m.length ? `${m[m.length - 1].min} min` : ''; };
+  // falling-asleep page (after "Woke up"): its timer, its start, the positions and two ways out
+  const fallHtml = () => {
+    const a = state.timers.fall;
+    if (!a) return '';
+    const l = L(), cur = sleepModeOf(a.mode);
+    const title = cur ? `${cur.emoji} <span>${esc(fr() ? cur.fr : cur.en)}</span>` : `<span>${l.sleepNone}</span>`;
+    return `<div class="full"><div class="full-in sleepc fallc" style="${themeVars(THEME.sleep)}">
+      <div class="bar">
         <button class="back" ${attr('goHome')}>‹ ${l.menu}</button>
-        <div class="mid"><span class="em">🤲</span>${l.xferPage}</div>
-        <span style="width:54px"></span>
+        <div class="mid"><span class="em">😪</span>${l.fallTitle}</div>
+        <span class="bar-pad"></span>
       </div>
-      <div class="x-top">
-        <div class="status x-status dimmable">${crib ? l.xferCrib : l.xferArms}</div>
-        <div class="clock x-clock" data-live="xclock">${clockLabel(Date.now() - from)}</div>
-        <div class="from-time x-from dimmable">${l.startedAt} ${esc(clockTime(from))}</div>
+      <div class="timer-body roomy">
+        <div class="t-top">
+        <div class="status" style="font-size:14px">${l.recording}</div>
+        <div class="clock" data-live="clock" style="font-size:76px">${clockLabel(elapsedMs(a))}</div>
+        <div class="from-time">${l.startedAt} ${esc(clockTime(a.startedAt))}</div>
+        </div>
+        <div class="t-mid"><div class="tpanel volume open locked" data-panel="mode">
+          <button class="tp-head" aria-expanded="true" tabindex="-1"><span class="tp-lbl">${title}</span><i class="tp-chev">▾</i></button>
+          <div class="tp-body"><div class="tp-in">${positionsHtml(a)}</div></div></div></div>
       </div>
-      <div class="x-count dimmable">
-        <button class="xbtn x-violet" aria-label="−1" ${attr('xferN', -1)}>−1</button>
-        <div class="x-num"><span>${l.xferAttempt}</span><b>${x.n}</b></div>
-        <button class="xbtn x-violet" aria-label="+1" ${attr('xferN', 1)}>+1</button>
-      </div>
-      <div class="x-acts dimmable">${acts}</div>
+      <div class="ctas stack"><button class="cta" ${attr('fallBack')}>🌙 ${l.fallBack}</button><button class="cta-ghost" ${attr('wakeFinal')}>☀️ ${l.wakeFinal}</button></div>
     </div></div>`;
   };
-
   const timerHtml = () => {
     const a = curT();
     if (!a) return '';
@@ -1714,7 +1732,7 @@
     // before the timer starts the volume panel stays open and cannot be folded
     const panel = (key, kind, label, body) => {
       const locked = (key === 'volume' || key === 'mode') && !started;
-      const open = locked || state.panel === key;
+      const open = locked || openPanel() === key;
       return `<div class="tpanel ${kind} dimmable${open ? ' open' : ''}${locked ? ' locked' : ''}" data-panel="${key}">
         <button class="tp-head" aria-expanded="${open}" ${locked ? 'tabindex="-1"' : attr('panel', key)}><span class="tp-lbl">${label}</span><i class="tp-chev">▾</i></button>
         <div class="tp-body"><div class="tp-in">${body}</div></div></div>`;
@@ -1722,7 +1740,6 @@
     let mid = '', sinceHtml = '';
     if (started) {
       sinceHtml = `<div class="since dimmable" data-live="since">${esc(sinceStartLabel(a))}</div>`;
-      if (sleepTotalLabel(a)) sinceHtml += `<div class="since dimmable" data-live="total">${esc(sleepTotalLabel(a))}</div>`;
       mid += panel('timer', 'timer', `⏱ ${l.chronoAdjust}`, `<div class="tg-btns">${bumps('bumpTimer', [-5, -1, 1, 5])}</div><div class="tg-unit">min</div>`);
       mid += panel('start', 'start', `🕐 ${l.startAdjust}`, `<div class="tg-btns">${bumps('bumpStart', [-5, -1, 1, 5])}</div><div class="tg-unit">min</div>`);
     }
@@ -1730,8 +1747,7 @@
       // like the volume for feeds: open and locked before the start, then a panel titled with the choice
       const cur = sleepModeOf(a.mode);
       const title = cur ? `${cur.emoji} <span>${esc(fr() ? cur.fr : cur.en)}</span>` : `<span>${l.sleepNone}</span>`;
-      const body = `<div class="mode-opts">${SLEEP_MODES.map(m => `<button class="${a.mode === m.key ? 'on' : ''}" ${attr('sleepMode', m.key)}><span>${m.emoji}</span>${esc(fr() ? m.fr : m.en)}</button>`).join('')}</div>`;
-      mid += panel('mode', 'volume', title, body);
+      mid += panel('mode', 'volume', title, positionsHtml(a));
     }
     if (isEat) {
       const breast = !!a.breast, solid = !!a.solid;
@@ -1759,8 +1775,8 @@
     else if (!started) {
       ctas = `<button class="cta" ${attr('startTimer')}>${l.start}</button>`;
       if (isSleep && state.useCountdown) ctas += `<button class="cta-ghost" aria-label="${esc(l.cdAria(state.cdMinutes))}" ${attr('startCountdown')}>⏳ ${l.countdown} · ${state.cdMinutes} min</button>`;
-    } else ctas = `<button class="cta" ${attr('stopTimer')}>${l.stop}</button><button class="cta-ghost" ${attr('togglePause')}>${running ? l.pause : l.resume}</button>`;
-    if (isSleep && state.useXfer) ctas += `<button class="cta-ghost" ${attr('openXfer')}>🤲 ${l.xferBtn}</button>`;
+    } else if (isSleep) ctas = `<button class="cta" ${attr('stopTimer')}>${l.stop}</button><button class="cta-ghost" ${attr('wake')}>☀️ ${l.wake}</button>`;
+    else ctas = `<button class="cta" ${attr('stopTimer')}>${l.stop}</button><button class="cta-ghost" ${attr('togglePause')}>${running ? l.pause : l.resume}</button>`;
     return `<div class="full"><div class="full-in${isSleep ? ' sleepc' : ''}" style="${themeVars(th)}">
       <div class="bar dimmable">
         <button class="back" ${attr('goHome')}>‹ ${l.menu}</button>
@@ -1952,19 +1968,20 @@
     if (!state.archive.length) return '';
     const l = L();
     const flt = state.archiveFilter, asc = state.archiveSort === 'asc';
-    const count = (t) => (t === 'all' ? state.archive.length : state.archive.filter(e => e.type === t).length);
+    const count = (t) => (t === 'all' ? state.archive.length : state.archive.filter(e => inGroup(e, t)).length);
     const chips = [['all', l.all], ['sleep', l.mSleep], ['eat', l.mEat], ['poop', l.mPoop], ['obs', l.obs]].map(([t, label]) => {
       const th = THEME[t];
       const on = flt === t;
       return `<button class="fchip${on ? ' on' : ''}" ${attr('archiveFilter', t)} style="${on ? `background:${th ? th.c : '#f4f1f8'};color:${th ? th.ink : '#0f0d14'};border-color:transparent` : ''}">${th ? th.emoji + ' ' : ''}${esc(label)} <i>${count(t)}</i></button>`;
     }).join('');
     const sortLabel = asc ? l.oldestFirst : l.newestFirst;
-    const list = sortDesc(state.archive.filter(e => flt === 'all' || e.type === flt));
+    const list = sortDesc(state.archive.filter(e => flt === 'all' || inGroup(e, flt)));
     if (asc) list.reverse();
     const rows = list.map(e => {
-      const icon = e.type === 'sleep' ? '🌙' : e.type === 'eat' ? (e.breast ? '🤱' : e.solid ? '🥄' : '🍼') : e.type === 'obs' ? obsEmoji(e.obs) : '💩';
+      const icon = e.type === 'sleep' ? '🌙' : e.type === 'fall' ? '😪' : e.type === 'eat' ? (e.breast ? '🤱' : e.solid ? '🥄' : '🍼') : e.type === 'obs' ? obsEmoji(e.obs) : '💩';
       let detail;
-      if (e.type === 'sleep') detail = durLabel(e.duration) + (e.mode ? ` · ${sleepModeLabel(e.mode)}` : '') + (e.xfer ? ` · ${xferTag(e)}` : '');
+      if (e.type === 'sleep') detail = durLabel(e.duration) + (hasSeq(e) ? ` · ${seqShort(e)}` : e.mode ? ` · ${sleepModeLabel(e.mode)}` : '');
+      else if (e.type === 'fall') detail = `${l.fallTitle} · ${durLabel(e.duration)}${seqOf(e).length ? ` · ${seqShort(e)}` : ''}`;
       else if (e.type === 'eat' && e.solid) detail = solidNames(e);
       else if (e.type === 'eat') detail = e.breast ? [sideLabel(e.side), e.milk ? `${e.milk}${e.unit || 'ml'}` : ''].filter(Boolean).join(' · ') : (e.milk ? `${e.milk}${e.unit || 'ml'}` : durLabel(e.duration));
       else if (e.type === 'obs') detail = obsLabel(e.obs);
@@ -2036,7 +2053,6 @@
       ${toggleCard(l.durLink, 'durLink', 'toggleDurLink', l.durLinkHelp)}
       ${toggleCard(l.consTitle, 'useCons', 'toggleCons', l.consHelp)}
       ${toggleCard(l.cdTitle, 'useCountdown', 'toggleCountdown', l.cdHelp, state.useCountdown ? numRow('cdMinutes', l.cdLength) : '')}
-      ${toggleCard(l.xferSetTitle, 'useXfer', 'toggleXfer', l.xferSetHelp)}
       ${toggleCard(l.napSetTitle, 'useNap', 'toggleNap', l.napHelp, state.useNap ? numRow('napMin', l.napMin) + numRow('napMax', l.napMax) + numRow('napLimit', l.napLimit) : '')}
       ${toggleCard(l.feedSetTitle, 'useFeedBar', 'toggleFeedBar', l.feedHelp, state.useFeedBar ? numRow('feedMin', l.napMin) + numRow('feedMax', l.napMax) + numRow('feedLimit', l.napLimit) : '')}
       ${toggleCard(l.rgoTitle, 'useRgo', 'toggleRgo', l.rgoHelp)}
@@ -2071,7 +2087,7 @@
   let navPopping = false;     // a programmatic "back" is under way
   const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen);
   const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null });
-  const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan'].includes(v) || (v === 'xfer' && !!state.xfer) || ((v === 'sleep' || v === 'eat') && !!state.timers[v]);
+  const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan'].includes(v) || ((v === 'sleep' || v === 'eat' || v === 'fall') && !!state.timers[v]);
   const sameLevel = (a, b) => a.view === b.view && !!a.overlay === !!b.overlay;
   // the history the current screen needs
   const navWanted = () => {
@@ -2118,7 +2134,7 @@
     const v = state.view;
     root.innerHTML = homeHtml()
       + (v === 'sleep' || v === 'eat' ? timerHtml() : '')
-      + (v === 'xfer' ? xferHtml() : '')
+      + (v === 'fall' ? fallHtml() : '')
       + (v === 'graphs' ? graphsHtml() : '')
       + (v === 'archive' ? archiveHtml() : '')
       + (v === 'settings' ? settingsHtml() : '')
@@ -2142,7 +2158,7 @@
   }
 
   // Dim everything except the running clock after 10 s without touch while a feed timer runs
-  // and during the sleep countdown (not on the sleep transfer page: the screen just stays on there).
+  // and during the sleep countdown.
   // (A web page cannot lower the phone's real brightness, so the elements are darkened instead.)
   const IDLE_MS = 10000, IDLE_CD_MS = 10000;
   let idleTimer = null;
@@ -2166,7 +2182,7 @@
   async function syncWakeLock() {
     if (!('wakeLock' in navigator) || wakeBusy) return;
     const running = (t) => !!(t && t.running);
-    const want = (running(state.timers.eat) || running(state.timers.sleep) || countdownLeft() != null || (state.view === 'xfer' && !!state.xfer)) && document.visibilityState === 'visible';
+    const want = (running(state.timers.eat) || running(state.timers.sleep) || running(state.timers.fall) || countdownLeft() != null) && document.visibilityState === 'visible';
     wakeBusy = true;
     try {
       if (want && !wakeLock) {
@@ -2193,9 +2209,10 @@
       live('sleep', cdSub(state.timers.sleep));
       if (state.view === 'sleep') live('clock', clockLabel(cdl));
     }
-    if (state.xfer) {
-      live('sleep', xferSub());
-      if (state.view === 'xfer') live('xclock', clockLabel(Date.now() - xferPhaseStart()));
+    const f = state.timers.fall;
+    if (f && f.startedAt) {
+      live('sleep', fallSub());
+      if (state.view === 'fall') { live('clock', clockLabel(elapsedMs(f))); live('seqcur', seqCurLabel(f)); }
     }
     ['sleep', 'eat'].forEach(type => {
       const a = state.timers[type];
@@ -2205,7 +2222,7 @@
         const el = elapsedMs(a);
         live('clock', clockLabel(el));
         live('since', sinceStartLabel(a));
-        live('total', sleepTotalLabel(a));
+        if (type === 'sleep') live('seqcur', seqCurLabel(a));
       } else if (state.view === otherType(type)) {
         live('chip', clockLabel(elapsedMs(a)));
       }
