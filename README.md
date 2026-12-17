@@ -4,7 +4,7 @@ Application de suivi de bébé : **dodo, repas, cacas, remarques**, avec chronos
 C'est une appli web installable (PWA) en HTML / CSS / JavaScript pur, sans serveur : **toutes les données restent sur le téléphone**.
 
 > Ce fichier est tenu à jour à chaque modification de l'appli (voir « Journal des modifications » en bas).
-> Version actuelle du cache de l'appli : `little-tracker-v30` (fichier `sw.js`).
+> Version actuelle du cache de l'appli : `little-tracker-v31` (fichier `sw.js`).
 
 ---
 
@@ -58,7 +58,11 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - L'écran est conçu pour tenir sans défiler sur un téléphone d'environ 800 px de haut.
 
 ### Dodo
-- Chrono avec : temps mesuré, heure de début, « dodo commencé depuis », réglage du timer et de l'heure de départ (boutons −5 −1 +1 +5 min).
+- Chrono avec (règles au § 4 « Positions pendant le dodo ») :
+  - le **gros chrono** : la durée de la **position en cours** ;
+  - **Début** : l'heure de début de la position en cours ;
+  - **« Dodo commencé depuis »** : la durée cumulée de toutes les positions de ce dodo ;
+  - le panneau **🕐 Heure de départ** (boutons −5 −1 +1 +5 min), qui déplace le début de la position en cours. Il n'y a plus de panneau Timer sur le dodo.
 - **Type de sommeil (position)** : 🛏️ Couché, 🤗 Portage, 🤱 Au sein, 🚼 Poussette, 🤲 Bras. **Obligatoire** : sans type choisi, « Lancer le chrono » et « Compte à rebours » affichent « Choisissez d'abord un type de dodo ».
   - Avant le lancement : grille de 2 colonnes.
   - Pendant le dodo : les 5 positions sur une seule ligne compacte. En dessous, la **séquence des positions** avec l'heure de début et la durée de chacune ; la liste défile et montre les 3 dernières, la position en cours est surlignée et avance en direct. Règles au § 4 « Positions pendant le dodo ».
@@ -104,7 +108,8 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 ### Chronos
 - **Dodo et repas sont indépendants** et peuvent tourner en même temps. Lancer l'un pendant que l'autre tourne ouvre une alerte : *arrêter l'autre et lancer celui-ci* / *garder les deux* / *annuler*.
 - **Heure de départ (+ / −)** : reculer l'heure de départ (−) **allonge** le temps mesuré de la même durée ; l'avancer (+) le **raccourcit**. L'heure de départ ne peut pas dépasser « maintenant » et le temps ne peut pas devenir négatif.
-- **Timer (+ / −)** : change seulement le temps affiché, l'heure de départ ne bouge pas.
+- **Timer (+ / −)** (repas seulement) : change seulement le temps affiché, l'heure de départ ne bouge pas.
+- **Dodo et endormissement** : pas de Timer, et l'heure de départ suit les règles des positions (§ « Positions pendant le dodo »).
 - **Reprendre** : une entrée terminée depuis **moins de 20 minutes** peut être reprise (le chrono repart avec son temps). Un dodo repris continue sa séquence de positions là où elle s'était arrêtée. Un endormissement ne se reprend pas.
 - **Plus de copie automatique** : arrêter un chrono, enregistrer un caca, une diversification ou une remarque n'écrit plus rien dans le presse-papiers ; le message affiché dit seulement « … enregistré ✓ ».
 - **Préremplissage du type de sommeil** : de **19h30 à 6h00**, un nouveau dodo démarre sur « Couché » (modifiable).
@@ -116,7 +121,10 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - La position choisie avant le lancement est la première de la séquence. Pendant le chrono, toucher une autre position la note dans la séquence à l'heure du toucher. Toucher la position en cours ne fait rien.
 - **Correction (10 s)** : une position touchée moins de 10 secondes après le lancement ou après le changement précédent **remplace** ce changement au lieu d'en ajouter un. Si elle revient à la position d'avant, les deux se rejoignent.
 - **Bouton ↩ « Annuler le dernier changement »** : petit bouton au bout de la ligne de la position en cours. Il apparaît après un changement de position et reste visible jusqu'au changement suivant (sans limite de temps). Un appui retire le dernier changement : la position d'avant revient et continue jusqu'à maintenant. Le bouton disparaît alors jusqu'au prochain changement (on n'annule qu'un changement à la fois). Il n'apparaît pas sur un dodo repris.
-- **Le total tombe juste** : la somme des positions est toujours égale à la durée du dodo. Corriger l'heure de départ (−5 / +5) change la **première** position ; corriger le timer change la **position en cours** (le timer ne descend pas sous les positions terminées).
+- **Le total tombe juste** : la somme des positions est toujours égale à la durée du dodo (« Dodo commencé depuis »).
+- **Heure de départ de la position en cours** : le panneau 🕐 Heure de départ (−5 −1 +1 +5) déplace le début de la position en cours. La position d'avant s'allonge ou raccourcit d'autant, et le total ne change pas. Avec une seule position, c'est le début du dodo lui-même qui bouge : le total change.
+- **Heure de départ d'une position précédente** : toucher l'heure (soulignée en pointillés) d'une ligne de la séquence ouvre une petite fenêtre (position, heure, durée, boutons −5 −1 +1 +5 min, OK). Même règle : la position d'avant s'ajuste. Pour la première position, c'est le début du dodo qui bouge.
+- **Jamais sous 0 min** : si un décalage rendrait une position négative, il s'arrête quand elle arrive à 0 min (elle reste dans la séquence). Un début ne peut pas dépasser « maintenant ».
 - Les minutes de chaque position sont arrondies de façon à ce que leur somme soit égale à la durée arrondie ; une position peut donc valoir **0 min**.
 - **Enregistrement** : un dodo garde le détail des positions s'il en a au moins 2 ; son type (étiquette, frise) est la **dernière** position.
 - **Affichage** : sur l'accueil et dans les Archives, l'étiquette montre la dernière position et la séquence s'affiche dessous (`🤱 7 min › 🤲 4 min › 🛏️ 132 min`).
@@ -125,12 +133,13 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 ### Réveil et endormissement
 - **Réveil** (chrono dodo seulement ; le repas garde sa Pause) : le dodo est arrêté et enregistré, puis la page **😪 Endormissement** s'ouvre et son chrono démarre aussitôt.
 - La page, dans le même style sombre, contient :
-  - le chrono et l'heure de début ;
+  - le chrono de la **position en cours**, l'heure de début de cette position et **« Endormissement commencé depuis … »** (toutes les positions additionnées) — mêmes règles que le dodo ;
+  - le panneau **🕐 Heure de départ** et la petite fenêtre des positions précédentes, comme sur le dodo ;
   - les positions, avec les mêmes règles que pendant le dodo : séquence, correction 10 s, bouton ↩. La première position est la dernière du dodo ;
   - deux gros boutons, **🌙 Se rendort** et **☀️ Réveil définitif**.
 - **Se rendort** : l'endormissement est enregistré (du réveil jusqu'à maintenant) et un nouveau chrono dodo démarre aussitôt, sur la **dernière position du dodo précédent**.
-- **Réveil définitif** : l'endormissement est abandonné, rien n'est enregistré, retour à l'accueil.
-- **Abandonner** (lien en haut à droite, comme sur les autres chronos) : même effet que « Réveil définitif ».
+- **Réveil définitif** : l'endormissement est enregistré (comme avec « Se rendort »), aucun dodo ne démarre, retour à l'accueil.
+- **Abandonner** (lien en haut à droite, comme sur les autres chronos) : l'endormissement est jeté, rien n'est enregistré, retour à l'accueil.
 - **Lancé sans dodo** (bouton 😪 Endormissement du chrono dodo) : mêmes règles ; « Se rendort » lance alors un dodo sur la position choisie au départ.
 - En quittant la page (« ‹ Menu » ou précédent), le chrono continue ; la carte Dodo affiche « 😪 Endormissement en cours · 05:12 » et un appui ramène à la page.
 - **Ce n'est pas du dodo** : pour la barre « moment idéal », bébé est éveillé depuis la fin du dernier dodo. Les endormissements ne comptent ni dans les statistiques de dodo, ni dans la règle de la sieste courte, ni dans les prévisions. Ils apparaissent **en gris** dans la colonne Dodo de la frise.
@@ -232,6 +241,7 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 ### Bouton « précédent » d'Android
 - Chaque page (statistiques, archives, réglages, frise, chrono, endormissement) et chaque fenêtre (caca, remarque, modification, copie, import, confirmations, alertes) ajoute une étape à l'historique : **précédent** ferme d'abord la fenêtre ouverte, puis revient à la page d'avant ; il ne quitte l'appli que depuis l'accueil. Les boutons « ‹ Menu » / « Retour » de l'appli ne laissent pas d'étapes en trop.
 - **Vue d'un jour** (Tendances) : précédent revient aux 7 jours, puis à l'accueil.
+- **Petite fenêtre « Heure de départ »** d'une position : précédent la ferme et reste sur le chrono.
 - **Alerte d'écart** ouverte depuis la fenêtre de modification : précédent ferme seulement l'alerte et revient à la modification en cours.
 - Après « Réveil », « Se rendort » ou « 😪 Endormissement », le chrono d'avant n'existe plus : précédent revient à l'accueil.
 - Après un rechargement automatique de l'appli (mise à jour), un appui supplémentaire peut être nécessaire avant de quitter.
@@ -308,6 +318,7 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
 
+- **2026-12-17** — Chronos dodo et endormissement : plus de panneau **Timer** ; le gros chrono montre la **position en cours** et son début ; « Dodo commencé depuis » / nouveau « Endormissement commencé depuis » = total des positions. L'**heure de départ** déplace le début de la position en cours ; une **petite fenêtre** (toucher l'heure d'une ligne) déplace celui d'une position précédente ; la position d'avant s'ajuste, jamais sous 0 min. Panneau Heure de départ ajouté à la page Endormissement. **Réveil définitif enregistre** l'endormissement ; **Abandonner** ne l'enregistre pas.
 - **2026-12-17** — Bouton **😪 Endormissement** sur le chrono dodo (endormissement sans dodo) ; lien **Abandonner** sur la page Endormissement. Bouton précédent d'Android vérifié partout ; corrigé pour la vue d'un jour des Tendances (revient aux 7 jours) et pour l'alerte d'écart (revient à la modification).
 - **2026-12-17** — Correction des positions ramenée de 30 s à **10 s** ; bouton **↩ Annuler le dernier changement**, visible jusqu'au changement suivant.
 - **2026-12-17** — **Positions pendant le dodo** : choix du type obligatoire, séquence des positions avec leurs durées (correction rapide, liste des 3 dernières), modifiable dans la fenêtre de modification, exportée (`Au sein (7 mins), Bras (4 mins), …`). **Pause → Réveil** : enregistre le dodo et ouvre la page **Endormissement** (positions, « Se rendort » relance un dodo, « Réveil définitif » abandonne). Nouvel **ordre des copies** (dodos, endormissements, repas, diversifications, cacas, remarques). **Plus de copie automatique** à l'enregistrement d'une entrée. Version v27 gardée dans « Versions précédentes ».

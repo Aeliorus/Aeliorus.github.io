@@ -515,3 +515,8 @@ body.dimmed .dimmable { opacity: .12; }
 .sleepc .timer-body.roomy .tpanel.open:has(.row5) .tp-head { min-height: 44px; font-size: 16px; }
 .seq-undo { width: 30px; height: 24px; padding: 0; border-radius: 8px; border: 1.5px solid #9c98a8; background: #18171d; color: #d8d4e2; font-size: 14px; font-weight: 700; line-height: 1; }
 .seq-undo:active { filter: brightness(1.4); }
+/* time of a position in the sequence: tap to move its start */
+.seq-time { background: none; border: 0; border-bottom: 1px dashed currentColor; padding: 2px 0; color: inherit; font: inherit; cursor: pointer; }
+.seq-time:active { filter: brightness(1.4); }
+.pos-edit { display: flex; justify-content: center; align-items: baseline; gap: 12px; font-size: 16px; }
+.pos-edit b { font-size: 26px; color: var(--ink); }

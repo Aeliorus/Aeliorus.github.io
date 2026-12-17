@@ -134,7 +134,7 @@
       mismatchBody: (exp, rec) => `Début + durée donnent une fin à ${exp}, mais l’heure de fin enregistrée est ${rec}.`,
       mismatchContinue: 'Continuer la modification', mismatchSave: 'Enregistrer tel quel',
       snack: 'En-cas', fullBottle: 'Biberon',
-      startedSince: { sleep: 'Dodo commencé depuis', bottle: 'Biberon commencé depuis', breast: 'Allaitement commencé depuis' }, ago: '',
+      startedSince: { sleep: 'Dodo commencé depuis', fall: 'Endormissement commencé depuis', bottle: 'Biberon commencé depuis', breast: 'Allaitement commencé depuis' }, ago: '',
       trends: 'Tendances', back: 'Retour', mSleep: 'Dodo', mEat: 'Repas', mPoop: 'Cacas',
       no7: 'Aucune donnée sur les 7 derniers jours.', tapDay: 'Appuyez sur un jour pour voir le détail sur 24 h',
       d7: '7 jours', noDay: 'Aucune entrée ce jour pour cette vue.', today: 'Auj.',
@@ -182,7 +182,7 @@
       cdAria: (n) => `Compte à rebours de ${n} minutes`,
       startedAt: 'Début', fromTime: 'dès', savedSuffix: ' enregistré ✓',
       wake: 'Réveil', fallTitle: 'Endormissement', fallBack: 'Se rendort', wakeFinal: 'Réveil définitif', fallRunning: 'Endormissement en cours',
-      needMode: 'Choisissez d’abord un type de dodo', seqTotal: 'Durée totale', undoChange: 'Annuler le dernier changement',
+      needMode: 'Choisissez d’abord un type de dodo', okBtn: 'OK', editPosStart: 'Modifier l’heure de départ', seqTotal: 'Durée totale', undoChange: 'Annuler le dernier changement',
       consTitle: 'Consistance des cacas',
       consHelp: 'Activé : choisir Liquide, Purée ou Solide en plus de la taille. Désactivé : seule la taille est demandée (les consistances déjà saisies sont conservées).',
       cdTitle: 'Compte à rebours avant le dodo',
@@ -241,7 +241,7 @@
       mismatchBody: (exp, rec) => `Start + duration gives an end at ${exp}, but the saved end time is ${rec}.`,
       mismatchContinue: 'Keep editing', mismatchSave: 'Save as is',
       snack: 'Snack', fullBottle: 'Bottle',
-      startedSince: { sleep: 'Sleep started', bottle: 'Bottle started', breast: 'Breastfeed started' }, ago: ' ago',
+      startedSince: { sleep: 'Sleep started', fall: 'Falling asleep started', bottle: 'Bottle started', breast: 'Breastfeed started' }, ago: ' ago',
       trends: 'Trends', back: 'Back', mSleep: 'Sleep', mEat: 'Feeds', mPoop: 'Poops',
       no7: 'No data in the last 7 days yet.', tapDay: 'Tap a day to see its 24-hour view',
       d7: '7 days', noDay: 'No entries on this day for this view.', today: 'Today',
@@ -289,7 +289,7 @@
       cdAria: (n) => `${n} minute countdown`,
       startedAt: 'Started', fromTime: 'from', savedSuffix: ' saved ✓',
       wake: 'Woke up', fallTitle: 'Falling asleep', fallBack: 'Fell back asleep', wakeFinal: 'Awake for good', fallRunning: 'Falling asleep',
-      needMode: 'Choose a sleep type first', seqTotal: 'Total time', undoChange: 'Undo the last change',
+      needMode: 'Choose a sleep type first', okBtn: 'OK', editPosStart: 'Change the start time', seqTotal: 'Total time', undoChange: 'Undo the last change',
       consTitle: 'Poop consistency',
       consHelp: 'On: pick Liquid, Mushy or Solid along with the size. Off: only the size is asked (consistencies already logged are kept).',
       cdTitle: 'Sleep countdown',
@@ -522,11 +522,15 @@
   // which lasts from the last change to now, so the positions always add up to the measured time
   const seqUsed = (a) => (a.seq || []).reduce((t, p) => t + (p.s || 0), 0);
   const timerSeq = (a) => (a.mode ? [...(a.seq || []), { m: a.mode, s: Math.max(0, Math.round(elapsedMs(a) / 1000) - seqUsed(a)) }] : []);
-  // minutes since the meal/sleep started, from the start time (not from the main timer)
+  // sleep / falling asleep: the big timer shows the current position (from its own start)
+  const curPosMs = (a) => Math.max(0, elapsedMs(a) - seqUsed(a) * 1000);
+  const curPosStart = (a) => a.startedAt + seqUsed(a) * 1000;
+  const posTimer = (a) => a.type === 'sleep' || a.type === 'fall';
+  // minutes since the meal started (from the start time); for a sleep / falling asleep, all its positions added up
   const sinceStartLabel = (a) => {
-    const min = Math.floor(Math.max(0, Date.now() - a.startedAt) / 60000);
+    const min = Math.floor(Math.max(0, posTimer(a) ? elapsedMs(a) : Date.now() - a.startedAt) / 60000);
     const txt = min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${pad(min % 60)}`;
-    const key = a.type === 'sleep' ? 'sleep' : (a.breast ? 'breast' : 'bottle');
+    const key = posTimer(a) ? a.type : (a.breast ? 'breast' : 'bottle');
     return fr() ? `${L().startedSince[key]} ${txt}` : `${L().startedSince[key]} ${txt}${L().ago}`;
   };
   const clockTime = (ts) => timeOf(ts, { hour: '2-digit', minute: '2-digit' });
@@ -663,12 +667,31 @@
   const bumpStart = (d) => {
     const a = curT();
     if (!a || !a.startedAt) return;
+    if (posTimer(a)) return shiftPosStart(a.type, (a.seq || []).length, d);   // sleep: the current position
     const el = elapsedMs(a);
     let shift = d > 0 ? Math.min(d * 60000, el, Math.max(0, Date.now() - a.startedAt)) : d * 60000;
     // with several positions, the first one gets shorter / longer (never below 0)
     const seq = a.seq && a.seq.length ? a.seq.map(p => ({ ...p })) : null;
     if (seq) { shift = Math.min(shift, seq[0].s * 1000); seq[0].s = Math.round(seq[0].s - shift / 1000); }
     patchTimer({ startedAt: a.startedAt + shift, accMs: el - shift, lastStart: Date.now(), ...(seq ? { seq } : {}) });
+  };
+  // Sleep / falling asleep: moves the start of position i by d minutes (+ = later). Position 0 is the start of
+  // the whole timer (its total changes); any other start moves the limit with the position before, whose time
+  // changes the other way (the total stays). No position goes below 0 min: the move stops there.
+  const shiftPosStart = (type, i, d) => {
+    const a = state.timers[type];
+    if (!a || !a.startedAt) return;
+    const seq = (a.seq || []).map(p => ({ ...p })), el = elapsedMs(a);
+    if (i < 0 || i > seq.length) return;
+    const own = i < seq.length ? seq[i].s * 1000 : Math.floor(curPosMs(a) / 1000) * 1000;
+    let shift = d * 60000;
+    if (shift > 0) shift = Math.min(shift, own);
+    if (i > 0 && shift < 0) shift = Math.max(shift, -seq[i - 1].s * 1000);
+    if (!shift) return;
+    if (i < seq.length) seq[i].s = Math.round(seq[i].s - shift / 1000);
+    if (i === 0) return setTimerOf(type, { ...a, seq, startedAt: a.startedAt + shift, accMs: el - shift, lastStart: Date.now() });
+    seq[i - 1].s = Math.round(seq[i - 1].s + shift / 1000);
+    setTimerOf(type, { ...a, seq });
   };
   // Timer buttons: change the time shown on the main timer; the start time is untouched.
   const bumpTimer = (d) => {
@@ -844,7 +867,7 @@
     patchTimer({ mode: prev.m, seq: done, swAt: 0, canUndo: false });
   };
   // panel open on a timer page: the sleep type panel is open unless another one was picked ('' = all closed)
-  const openPanel = () => (state.panel == null && state.view === 'sleep' && isStarted('sleep') ? 'mode' : state.panel);
+  const openPanel = () => (state.panel == null && ((state.view === 'sleep' && isStarted('sleep')) || (state.view === 'fall' && state.timers.fall)) ? 'mode' : state.panel);
 
   // edit draft
   const openEdit = (id) => {
@@ -995,6 +1018,10 @@
     editMode: (v) => { patchDraft({ mode: v }); render(); },
     sleepMode: (v) => pickPosition(v),
     undoPosition: () => undoPosition(),
+    // small window to move the start of one position (tap on its time in the sequence)
+    posEdit: (v) => upd({ posEdit: { type: state.view, idx: +v } }),
+    posBump: (v) => { const pe = state.posEdit; if (pe) shiftPosStart(pe.type, pe.idx, +v); },
+    closePosEdit: () => upd({ posEdit: null }),
     // alert shown when a timer is started while the other kind is still running
     cancelSwitch: () => upd({ switchPrompt: null }),
     keepBoth: () => {
@@ -1052,8 +1079,15 @@
       commitEntry(entry, { timers: { ...state.timers, fall: null, sleep }, view: 'sleep' });
       showToast(savedMsg('fall'));
     },
-    // "Awake for good": the falling asleep is dropped, nothing is saved
-    wakeFinal: () => set({ timers: { ...state.timers, fall: null }, view: 'home' }),
+    // "Awake for good": the falling asleep is saved (like "Fell back asleep") and no sleep starts
+    wakeFinal: () => {
+      const f = state.timers.fall;
+      if (!f) return;
+      commitEntry(buildEntryFromTimer(f), { timers: { ...state.timers, fall: null }, view: 'home' });
+      showToast(savedMsg('fall'));
+    },
+    // "Discard": the falling asleep is dropped, nothing is saved
+    cancelFall: () => set({ timers: { ...state.timers, fall: null }, view: 'home' }),
     cancelCountdown: () => patchTimer({ countdownEnd: null }),
     togglePause: () => {
       const a = { ...curT() };
@@ -1557,6 +1591,22 @@
       <button class="cancel-wide" ${attr('cancelSidePrompt')}>${l.back}</button>`);
   };
 
+  // start time of one position of the running sleep / falling asleep (tap on a time in the sequence)
+  const posEditHtml = () => {
+    const pe = state.posEdit, a = pe && state.timers[pe.type];
+    if (!a || !a.startedAt || state.view !== pe.type) return '';
+    const seq = timerSeq(a), p = seq[pe.idx];
+    if (!p) return '';
+    const l = L(), m = sleepModeOf(p.m), mins = seqMins(seq);
+    const at = a.startedAt + seq.slice(0, pe.idx).reduce((t, q) => t + q.s, 0) * 1000;
+    return modal(`
+      <div class="warn">🕐</div>
+      <div class="modal-title">${l.startAdjust}</div>
+      <div class="modal-body pos-edit"><span>${m ? m.emoji : ''} ${esc(sleepModeLabel(p.m))}</span><b>${esc(clockTime(at))}</b><span>${mins[pe.idx].min} min</span></div>
+      <div class="dur-bumps">${[-5, -1, 1, 5].map(v => `<button ${attr('posBump', v)}>${v > 0 ? '+' : '−'}${Math.abs(v)} min</button>`).join('')}</div>
+      <button class="cancel-wide" ${attr('closePosEdit')}>${l.okBtn}</button>`, 'm370');
+  };
+
   const poopHtml = () => {
     if (!state.poopPicker) return '';
     const l = L();
@@ -1689,7 +1739,7 @@
       const at = a.startedAt + acc * 1000, m = sleepModeOf(p.m), cur = i === seq.length - 1;
       acc += p.s;
       const btn = cur && undo ? `<button class="seq-undo" aria-label="${esc(L().undoChange)}" title="${esc(L().undoChange)}" ${attr('undoPosition')}>↩</button>` : '<span></span>';
-      return `<div class="seq-row${cur ? ' cur' : ''}"><span>${m ? m.emoji : ''} ${esc(sleepModeLabel(p.m))}</span><span>${esc(clockTime(at))}</span><b${cur ? ' data-live="seqcur"' : ''}>${mins[i].min} min</b>${btn}</div>`;
+      return `<div class="seq-row${cur ? ' cur' : ''}"><span>${m ? m.emoji : ''} ${esc(sleepModeLabel(p.m))}</span><button class="seq-time" aria-label="${esc(L().editPosStart)} : ${esc(clockTime(at))}" ${attr('posEdit', i)}>${esc(clockTime(at))}</button><b${cur ? ' data-live="seqcur"' : ''}>${mins[i].min} min</b>${btn}</div>`;
     });
     // newest first in the page, shown upside down (column-reverse): the list opens on the last positions
     return `${opts}<div class="seq">${rows.reverse().join('')}</div>`;
@@ -1701,21 +1751,27 @@
     if (!a) return '';
     const l = L(), cur = sleepModeOf(a.mode);
     const title = cur ? `${cur.emoji} <span>${esc(fr() ? cur.fr : cur.en)}</span>` : `<span>${l.sleepNone}</span>`;
+    const bumps = vals => vals.map(v => `<button ${attr('bumpStart', v)}>${v > 0 ? '+' : '−'}${Math.abs(v)}</button>`).join('');
+    const panel = (key, kind, label, body) => {
+      const open = openPanel() === key;
+      return `<div class="tpanel ${kind}${open ? ' open' : ''}" data-panel="${key}">
+        <button class="tp-head" aria-expanded="${open}" ${attr('panel', key)}><span class="tp-lbl">${label}</span><i class="tp-chev">▾</i></button>
+        <div class="tp-body"><div class="tp-in">${body}</div></div></div>`;
+    };
     return `<div class="full"><div class="full-in sleepc fallc" style="${themeVars(THEME.sleep)}">
       <div class="bar">
         <button class="back" ${attr('goHome')}>‹ ${l.menu}</button>
         <div class="mid"><span class="em">😪</span>${l.fallTitle}</div>
-        <button class="discard" ${attr('wakeFinal')}>${l.discard}</button>
+        <button class="discard" ${attr('cancelFall')}>${l.discard}</button>
       </div>
       <div class="timer-body roomy">
         <div class="t-top">
         <div class="status" style="font-size:14px">${l.recording}</div>
-        <div class="clock" data-live="clock" style="font-size:76px">${clockLabel(elapsedMs(a))}</div>
-        <div class="from-time">${l.startedAt} ${esc(clockTime(a.startedAt))}</div>
+        <div class="clock" data-live="clock" style="font-size:76px">${clockLabel(curPosMs(a))}</div>
+        <div class="from-time" data-live="from">${l.startedAt} ${esc(clockTime(curPosStart(a)))}</div>
+        <div class="since" data-live="since">${esc(sinceStartLabel(a))}</div>
         </div>
-        <div class="t-mid"><div class="tpanel volume open locked" data-panel="mode">
-          <button class="tp-head" aria-expanded="true" tabindex="-1"><span class="tp-lbl">${title}</span><i class="tp-chev">▾</i></button>
-          <div class="tp-body"><div class="tp-in">${positionsHtml(a)}</div></div></div></div>
+        <div class="t-mid">${panel('start', 'start', `🕐 ${l.startAdjust}`, `<div class="tg-btns">${bumps([-5, -1, 1, 5])}</div><div class="tg-unit">min</div>`)}${panel('mode', 'volume', title, positionsHtml(a))}</div>
       </div>
       <div class="ctas stack"><button class="cta" ${attr('fallBack')}>🌙 ${l.fallBack}</button><button class="cta-ghost" ${attr('wakeFinal')}>☀️ ${l.wakeFinal}</button></div>
     </div></div>`;
@@ -1749,7 +1805,7 @@
     let mid = '', sinceHtml = '';
     if (started) {
       sinceHtml = `<div class="since dimmable" data-live="since">${esc(sinceStartLabel(a))}</div>`;
-      mid += panel('timer', 'timer', `⏱ ${l.chronoAdjust}`, `<div class="tg-btns">${bumps('bumpTimer', [-5, -1, 1, 5])}</div><div class="tg-unit">min</div>`);
+      if (!isSleep) mid += panel('timer', 'timer', `⏱ ${l.chronoAdjust}`, `<div class="tg-btns">${bumps('bumpTimer', [-5, -1, 1, 5])}</div><div class="tg-unit">min</div>`);
       mid += panel('start', 'start', `🕐 ${l.startAdjust}`, `<div class="tg-btns">${bumps('bumpStart', [-5, -1, 1, 5])}</div><div class="tg-unit">min</div>`);
     }
     if (isSleep) {
@@ -1797,8 +1853,8 @@
       <div class="timer-body${isSleep ? ' roomy' : ' eat'}">
         <div class="t-top">
         <div class="status dimmable" style="font-size:${isEat ? 12 : 14}px">${status}</div>
-        <div class="clock${cdLeft != null ? ' cd' : ''}" data-live="clock" style="font-size:${isEat ? 58 : 76}px">${solidMode ? clockTime(Date.now()) : clockLabel(cdLeft != null ? cdLeft : elapsedMs())}</div>
-        ${started ? `<div class="from-time dimmable">${l.startedAt} ${esc(clockTime(a.startedAt))}</div>` : solidMode ? `<div class="since">${l.solidTimeHint}</div>` : ''}
+        <div class="clock${cdLeft != null ? ' cd' : ''}" data-live="clock" style="font-size:${isEat ? 58 : 76}px">${solidMode ? clockTime(Date.now()) : clockLabel(cdLeft != null ? cdLeft : isSleep && started ? curPosMs(a) : elapsedMs())}</div>
+        ${started ? `<div class="from-time dimmable"${isSleep ? ' data-live="from"' : ''}>${l.startedAt} ${esc(clockTime(isSleep ? curPosStart(a) : a.startedAt))}</div>` : solidMode ? `<div class="since">${l.solidTimeHint}</div>` : ''}
         ${sinceHtml}
         </div>
         <div class="t-mid">${mid}</div>
@@ -2095,8 +2151,8 @@
   let navStack = [];          // levels above the home screen: { view, overlay }
   let navPending = [];        // entries to push once a programmatic "back" has finished
   let navPopping = false;     // a programmatic "back" is under way
-  const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen);
-  const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null });
+  const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen || (state.posEdit && state.view === state.posEdit.type));
+  const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null, posEdit: null });
   const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan'].includes(v) || ((v === 'sleep' || v === 'eat' || v === 'fall') && !!state.timers[v]);
   const sameLevel = (a, b) => a.view === b.view && !!a.overlay === !!b.overlay && !!a.day === !!b.day && !!a.sub === !!b.sub;
   // the history the current screen needs: pages, then the one-day view of the trends, then a popup,
@@ -2155,7 +2211,7 @@
       + (v === 'archive' ? archiveHtml() : '')
       + (v === 'settings' ? settingsHtml() : '')
       + (v === 'plan' ? planHtml() : '')
-      + switchHtml() + sideHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + deleteHtml() + editHtml() + mismatchHtml()
+      + switchHtml() + sideHtml() + posEditHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + deleteHtml() + editHtml() + mismatchHtml()
       + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : '');
     window.scrollTo(0, winY);
     [...root.querySelectorAll('.full, .modal, .sheet')].forEach((el, i) => { if (scrolls[i]) el.scrollTop = scrolls[i]; });
@@ -2228,15 +2284,14 @@
     const f = state.timers.fall;
     if (f && f.startedAt) {
       live('sleep', fallSub());
-      if (state.view === 'fall') { live('clock', clockLabel(elapsedMs(f))); live('seqcur', seqCurLabel(f)); }
+      if (state.view === 'fall') { live('clock', clockLabel(curPosMs(f))); live('since', sinceStartLabel(f)); live('seqcur', seqCurLabel(f)); }
     }
     ['sleep', 'eat'].forEach(type => {
       const a = state.timers[type];
       if (!a || !a.running) return;
       live(type, runningSub(a));
       if (state.view === type) {
-        const el = elapsedMs(a);
-        live('clock', clockLabel(el));
+        live('clock', clockLabel(type === 'sleep' ? curPosMs(a) : elapsedMs(a)));
         live('since', sinceStartLabel(a));
         if (type === 'sleep') live('seqcur', seqCurLabel(a));
       } else if (state.view === otherType(type)) {
