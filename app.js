@@ -182,7 +182,13 @@
       cdAria: (n) => `Compte à rebours de ${n} minutes`,
       startedAt: 'Début', fromTime: 'dès', savedSuffix: ' enregistré ✓',
       wake: 'Réveil', fallTitle: 'Endormissement', fallBack: 'Se rendort', wakeFinal: 'Réveil définitif', fallRunning: 'Endormissement en cours',
-      needMode: 'Choisissez d’abord un type de dodo', okBtn: 'OK', editPosStart: 'Modifier l’heure de départ', seqTotal: 'Durée totale', undoChange: 'Annuler le dernier changement',
+      needMode: 'Choisissez d’abord un type de dodo', okBtn: 'OK', editPosStart: 'Modifier l’heure de départ',
+      fillTitle: (side) => `Dernier allaitement au sein ${side} ?`, fillBody: 'Aucun allaitement n’est enregistré sur ce sein : choisissez pour remplir la quantité.',
+      fillGaps: { lt2: 'Moins de 2h', mid: '2h à 5h30', ge5: '5h30 ou plus' }, fillNone: 'Ne rien remplir',
+      resumeTitle: { sleep: 'Reprendre le dodo', fall: 'Reprendre l’endormissement' },
+      resumeStopped: (t, m) => `Arrêté à ${t}, il y a ${m} min.`,
+      resumeAdd: (m) => `Ajouter les ${m} min écoulées`, resumeNoAdd: 'Reprendre sans ce temps',
+      resumeDrop: { sleep: (t) => `⚠️ Le dodo en cours (depuis ${t}) sera abandonné, sans être enregistré.`, fall: (t) => `⚠️ L’endormissement en cours (depuis ${t}) sera abandonné, sans être enregistré.` }, seqTotal: 'Durée totale', undoChange: 'Annuler le dernier changement',
       consTitle: 'Consistance des cacas',
       consHelp: 'Activé : choisir Liquide, Purée ou Solide en plus de la taille. Désactivé : seule la taille est demandée (les consistances déjà saisies sont conservées).',
       cdTitle: 'Compte à rebours avant le dodo',
@@ -289,7 +295,13 @@
       cdAria: (n) => `${n} minute countdown`,
       startedAt: 'Started', fromTime: 'from', savedSuffix: ' saved ✓',
       wake: 'Woke up', fallTitle: 'Falling asleep', fallBack: 'Fell back asleep', wakeFinal: 'Awake for good', fallRunning: 'Falling asleep',
-      needMode: 'Choose a sleep type first', okBtn: 'OK', editPosStart: 'Change the start time', seqTotal: 'Total time', undoChange: 'Undo the last change',
+      needMode: 'Choose a sleep type first', okBtn: 'OK', editPosStart: 'Change the start time',
+      fillTitle: (side) => `Last breastfeed on the ${side} side?`, fillBody: 'No breastfeed is logged on this side: pick one to fill in the amount.',
+      fillGaps: { lt2: 'Less than 2h', mid: '2h to 5h30', ge5: '5h30 or more' }, fillNone: 'Leave it empty',
+      resumeTitle: { sleep: 'Resume the sleep', fall: 'Resume falling asleep' },
+      resumeStopped: (t, m) => `Stopped at ${t}, ${m} min ago.`,
+      resumeAdd: (m) => `Add the ${m} min since then`, resumeNoAdd: 'Resume without this time',
+      resumeDrop: { sleep: (t) => `⚠️ The running sleep (since ${t}) will be discarded, not saved.`, fall: (t) => `⚠️ The running falling asleep (since ${t}) will be discarded, not saved.` }, seqTotal: 'Total time', undoChange: 'Undo the last change',
       consTitle: 'Poop consistency',
       consHelp: 'On: pick Liquid, Mushy or Solid along with the size. Off: only the size is asked (consistencies already logged are kept).',
       cdTitle: 'Sleep countdown',
@@ -547,6 +559,36 @@
     const breast = type === 'eat' && state.feedDefault === 'breast';
     return { type, startedAt: null, running: false, accMs: 0, lastStart: 0, milk: '', breast, mode: type === 'sleep' ? defaultSleepMode() : '', seq: [] };
   };
+  // ----- default amount of a breastfeed (ml), from its length and the time since the last one on the same side -----
+  // gap: 'ge5' (5h30 or more), 'mid' (2h to 5h30), 'lt2' (less than 2h); only whole minutes count
+  const BREAST_ML = {
+    ge5: [[3, 40], [5, 60], [7, 80], [9, 100], [11, 120], [13, 140], [Infinity, 160]],
+    mid: [[3, 20], [5, 40], [7, 60], [9, 80], [11, 100], [13, 120], [Infinity, 140]],
+    lt2: [[5, 20], [7, 40], [9, 60], [11, 80], [Infinity, 100]]
+  };
+  const breastMl = (gap, secs, side) => {
+    const min = Math.floor((secs || 0) / 60);
+    if (gap === 'mid' && side === 'right' && min >= 16) return 160;   // 160 ml only on the right side
+    return BREAST_ML[gap].find(([max]) => min <= max)[1];
+  };
+  // time between the end of the last breastfeed on that side (before this one) and the start of this one
+  const breastGap = (start, side, selfId) => {
+    let last = null;
+    [...state.archive, ...state.logs].forEach(e => {
+      if (e.id === selfId || e.type !== 'eat' || !e.breast || e.solid || e.side !== side || e.timestamp >= start) return;
+      const end = entryEnd(e);
+      if (last == null || end > last) last = end;
+    });
+    if (last == null) return null;                 // nothing on this side yet: the window asks
+    const h = (start - last) / 3600000;
+    return h >= 5.5 ? 'ge5' : h >= 2 ? 'mid' : 'lt2';
+  };
+  // the amount is filled in only if none was typed by hand (an amount filled in before is computed again)
+  const wantsAutoMilk = (a) => !!(a && a.type === 'eat' && a.breast && !a.solid && a.side && (!(parseFloat(a.milk) > 0) || a.milkAuto));
+  const needsFillChoice = (type) => {
+    const a = state.timers[type];
+    return wantsAutoMilk(a) && !a.milkGap && breastGap(a.startedAt || Date.now(), a.side, a.resumedId) == null;
+  };
   const buildEntryFromTimer = (a) => {
     const ms = elapsedMs(a);
     const entry = {
@@ -559,7 +601,11 @@
       if (a.breast) {
         entry.breast = true;
         if (a.side) entry.side = a.side;
-        if (milk) { entry.milk = milk; entry.unit = state.unit; }   // optional for a breastfeed
+        if (wantsAutoMilk(a)) {
+          const gap = breastGap(entry.timestamp, a.side, entry.id) || (a.milkGap !== 'none' ? a.milkGap : null);
+          if (gap) { entry.milk = String(breastMl(gap, entry.duration, a.side)); entry.unit = 'ml'; entry.milkAuto = true; if (a.milkGap && a.milkGap !== 'none') entry.milkGap = a.milkGap; }
+          else if (a.milkGap) entry.milkGap = a.milkGap;
+        } else if (milk) { entry.milk = milk; entry.unit = state.unit; }   // optional for a breastfeed
       } else { entry.milk = milk; entry.unit = state.unit; }
     }
     if ((a.type === 'sleep' || a.type === 'fall') && a.mode) {
@@ -702,24 +748,39 @@
   };
   const bumpMilk = (d) => {
     const have = parseFloat(curT() && curT().milk) || 0;
-    patchTimer({ milk: String(Math.max(0, Math.round((have + d) * 10) / 10)) });
+    patchTimer({ milk: String(Math.max(0, Math.round((have + d) * 10) / 10)), milkAuto: false });
   };
 
+  // a sleep or a falling asleep can be resumed even while another one runs: the window offers to discard it
   const canResume = (e) => {
-    if (e.type === 'poop' || e.type === 'obs' || e.type === 'fall' || e.solid) return false;
-    if (isStarted(e.type) || (e.type === 'sleep' && state.timers.fall)) return false;
+    if (e.type === 'poop' || e.type === 'obs' || e.solid) return false;
+    if (e.type === 'eat' && isStarted('eat')) return false;
     return Date.now() - (e.timestamp + (e.duration || 0) * 1000) < RESUME_WINDOW_MS;
   };
-  const resumeEntry = (id) => {
+  const sleepish = (type) => type === 'sleep' || type === 'fall';
+  // running sleep / falling-asleep timers that resuming a sleep or a falling asleep would discard
+  const resumeConflicts = () => ['sleep', 'fall'].filter(isStarted);
+  // addGap: the time since the entry was stopped is added to its last position (as if it had never stopped)
+  const resumeEntry = (id, addGap) => {
     const e = state.logs.find(l => l.id === id);
-    if (!e) return;
+    state.resumePrompt = null;
+    if (!e) return render();
+    const now = Date.now(), gap = addGap ? Math.max(0, now - (e.timestamp + (e.duration || 0) * 1000)) : 0;
     const active = {
       type: e.type, startedAt: e.timestamp, running: true, pausedAt: null,
-      accMs: (e.duration || 0) * 1000, lastStart: Date.now(), milk: e.milk || '', breast: !!e.breast, side: e.side || '', mode: e.mode || '', resumedId: e.id,
+      accMs: (e.duration || 0) * 1000 + gap, lastStart: now, milk: e.milk || '', breast: !!e.breast, side: e.side || '', mode: e.mode || '', resumedId: e.id,
       seq: hasSeq(e) ? e.seq.slice(0, -1).map(p => ({ ...p })) : [], swAt: 0, canUndo: false     // the sequence goes on from its last position
     };
-    if (e.type === 'sleep') state.panel = null;
-    set({ logs: state.logs.filter(l => l.id !== id), timers: { ...state.timers, [e.type]: active }, view: e.type, ...(e.type === 'eat' && e.unit ? { unit: e.unit } : {}) });
+    if (e.milkAuto) active.milkAuto = true;
+    if (e.milkGap) active.milkGap = e.milkGap;
+    // a falling asleep keeps its first position for "Fell back asleep"
+    if (e.type === 'fall') active.prevMode = hasSeq(e) ? e.seq[0].m : e.mode || '';
+    const timers = { ...state.timers, [e.type]: active };
+    if (sleepish(e.type)) {
+      state.panel = null;
+      resumeConflicts().forEach(t => { if (t !== e.type) timers[t] = null; });
+    }
+    set({ logs: state.logs.filter(l => l.id !== id), timers, view: e.type, ...(e.type === 'eat' && e.unit ? { unit: e.unit } : {}) });
   };
 
   const copyType = (type) => {
@@ -791,6 +852,8 @@
     ENTRY_NUM.forEach(k => { if (Number.isFinite(x[k])) e[k] = x[k]; });
     if (x.breast === true) e.breast = true;
     if (x.solid === true) e.solid = true;
+    if (x.milkAuto === true) e.milkAuto = true;
+    if (['lt2', 'mid', 'ge5', 'none'].includes(x.milkGap)) e.milkGap = x.milkGap;
     if (Array.isArray(x.seq)) { const q = x.seq.filter(p => p && typeof p.m === 'string' && Number.isFinite(p.s) && p.s >= 0).slice(0, 200).map(p => ({ m: p.m.slice(0, 20), s: Math.round(p.s) })); if (q.length > 1) e.seq = q; }
     if (Array.isArray(x.items)) e.items = cleanItems(x.items.filter(it => it && typeof it === 'object').map(it => ({ name: String(it.name || '').slice(0, 100), qty: String(it.qty || '').slice(0, 50) })));
     return e;
@@ -925,6 +988,7 @@
           next.breast = true;
           if (d.side) next.side = d.side; else delete next.side;
           if (milk) { next.milk = milk; next.unit = d.unit; } else delete next.milk;
+          if (milk !== (l.milk || '') || d.unit !== (l.unit || d.unit)) delete next.milkAuto;
         } else { next.milk = milk; next.unit = d.unit; }
       }
       return next;
@@ -998,7 +1062,12 @@
     askDeleteAll: () => upd({ deleteTarget: 'all' }),
     cancelDelete: () => upd({ deleteTarget: null }),
     confirmDelete,
-    edit: openEdit, resume: resumeEntry,
+    edit: openEdit,
+    // sleep / falling asleep: a window asks whether to add the time since the stop; a feed resumes at once
+    resume: (id) => { const e = state.logs.find(l => l.id === id); if (e && sleepish(e.type)) upd({ resumePrompt: id }); else resumeEntry(id); },
+    resumeAdd: () => resumeEntry(state.resumePrompt, true),
+    resumeNoAdd: () => resumeEntry(state.resumePrompt, false),
+    cancelResume: () => upd({ resumePrompt: null }),
     cancelEdit: () => upd({ editDraft: null }),
     saveEdit,
     mismatchContinue: () => upd({ mismatchPrompt: false }),
@@ -1032,6 +1101,7 @@
     stopOtherAndStart: () => {
       const type = state.switchPrompt, other = otherType(type);
       if (needsSide(other)) return upd({ sidePrompt: 'switch' });
+      if (needsFillChoice(other)) return upd({ fillPrompt: 'switch' });
       state.switchPrompt = null;
       const entry = buildEntryFromTimer(state.timers[other]);
       if (type === 'sleep') state.panel = null;
@@ -1098,6 +1168,7 @@
     stopTimer: () => {
       const type = curT().type;
       if (needsSide(type)) return upd({ sidePrompt: 'stop' });
+      if (needsFillChoice(type)) return upd({ fillPrompt: 'stop' });
       state.view = 'home'; finishTimer(type);
     },
     // popup shown when a breastfeed is stopped without a side: pick one, then the stop continues
@@ -1108,9 +1179,17 @@
       if (then === 'switch') A.stopOtherAndStart(); else A.stopTimer();
     },
     cancelSidePrompt: () => upd({ sidePrompt: null }),
+    // window shown when no breastfeed is logged on that side: the chosen gap fills the amount ('none' = leave it empty)
+    pickFillGap: (v) => {
+      const then = state.fillPrompt;
+      state.fillPrompt = null;
+      state.timers = { ...state.timers, eat: { ...state.timers.eat, milkGap: v } };
+      if (then === 'switch') A.stopOtherAndStart(); else A.stopTimer();
+    },
+    cancelFillPrompt: () => upd({ fillPrompt: null }),
     bumpStart: (v) => bumpStart(+v), bumpTimer: (v) => bumpTimer(+v), bumpMilk: (v) => bumpMilk(+v),
     // presets are in ml: pick ml so the value shown matches the button
-    presetMilk: (v) => patchTimer({ milk: String(v), breast: false }),
+    presetMilk: (v) => patchTimer({ milk: String(v), breast: false, milkAuto: false }),
     modeBottle: () => { const t = curT(); if (t) setTimerOf(t.type, withFeedMode(t, 'bottle')); },
     modeBreast: () => { const t = curT(); if (t) setTimerOf(t.type, withFeedMode(t, 'breast')); },
     modeSolid: () => { const t = curT(); if (t && !t.startedAt) setTimerOf(t.type, withFeedMode(t, 'solid')); },
@@ -1221,7 +1300,7 @@
     milk: (v, root) => {
       const t = state.timers.eat;
       if (!t) return;
-      state.timers = { ...state.timers, eat: { ...t, milk: v } };
+      state.timers = { ...state.timers, eat: { ...t, milk: v, milkAuto: false } };
       const lbl = root.querySelector('.tpanel.volume .tp-lbl');
       if (lbl) lbl.innerHTML = volumeTitle(state.timers.eat);
       const n = parseFloat(v);
@@ -1361,7 +1440,7 @@
       .map(e => ({ type: e.type, start: e.timestamp, end: entryEnd(e), pred: false, e }));
     running.forEach(t => items.push({ type: t.type, start: t.startedAt, end: now, pred: false, e: { breast: t.breast, side: t.side, milk: t.milk, unit: state.unit, mode: t.mode } }));
     // falling asleep: shown in grey in the sleep column, but baby is awake (it is not a sleep)
-    state.archive.filter(e => e.type === 'fall' && entryEnd(e) > day0 && e.timestamp < day0 + DAY).forEach(e => items.push({ type: 'sleep', fall: true, start: e.timestamp, end: entryEnd(e), pred: false, e }));
+    state.archive.filter(e => e.type === 'fall' && entryEnd(e) > day0 && e.timestamp < day0 + DAY && !(state.timers.fall && state.timers.fall.resumedId === e.id)).forEach(e => items.push({ type: 'sleep', fall: true, start: e.timestamp, end: entryEnd(e), pred: false, e }));
     if (state.timers.fall && state.timers.fall.startedAt) items.push({ type: 'sleep', fall: true, start: state.timers.fall.startedAt, end: now, pred: false, e: {} });
     // the frise starts when the night sleep ended (else at the first entry of the day, else now)
     const night = state.archive.filter(e => e.type === 'sleep' && e.timestamp < day0 + 6 * 3600000 && entryEnd(e) > day0).sort((a, b) => entryEnd(b) - entryEnd(a))[0];
@@ -1564,6 +1643,37 @@
   };
 
   const modal = (inner, cls) => `<div class="scrim"><div class="modal ${cls || ''}">${inner}</div></div>`;
+
+  const fillHtml = () => {
+    const a = state.fillPrompt && state.timers.eat;
+    if (!a) return '';
+    const l = L(), side = (a.side === 'right' ? l.right : l.left).toLowerCase();
+    return modal(`
+      <div class="warn">🤱</div>
+      <div class="modal-title">${esc(l.fillTitle(side))}</div>
+      <div class="modal-body">${l.fillBody}</div>
+      <div class="modal-btns stack">
+        ${['lt2', 'mid', 'ge5'].map(g => `<button class="btn-solid" ${attr('pickFillGap', g)}>${l.fillGaps[g]}</button>`).join('')}
+        <button class="btn-solid alt" ${attr('pickFillGap', 'none')}>${l.fillNone}</button>
+      </div>`);
+  };
+
+  const resumeHtml = () => {
+    const e = state.resumePrompt != null && state.logs.find(l => l.id === state.resumePrompt);
+    if (!e) return '';
+    const l = L(), end = e.timestamp + (e.duration || 0) * 1000, gap = Math.max(0, Math.round((Date.now() - end) / 60000));
+    const drops = resumeConflicts().map(t => `<div class="modal-body resume-drop">${esc(l.resumeDrop[t](clockTime(state.timers[t].startedAt)))}</div>`).join('');
+    return modal(`
+      <div class="warn">${e.type === 'fall' ? '😪' : '🌙'}</div>
+      <div class="modal-title">${l.resumeTitle[e.type]}</div>
+      <div class="modal-body">${esc(l.resumeStopped(clockTime(end), gap))}</div>
+      ${drops}
+      <div class="modal-btns stack">
+        <button class="btn-solid" ${attr('resumeAdd')}>${esc(l.resumeAdd(gap))}</button>
+        <button class="btn-solid alt" ${attr('resumeNoAdd')}>${l.resumeNoAdd}</button>
+        <button class="btn-line" ${attr('cancelResume')}>${l.cancel}</button>
+      </div>`);
+  };
 
   const switchHtml = () => {
     if (state.switchPrompt == null) return '';
@@ -2151,8 +2261,8 @@
   let navStack = [];          // levels above the home screen: { view, overlay }
   let navPending = [];        // entries to push once a programmatic "back" has finished
   let navPopping = false;     // a programmatic "back" is under way
-  const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen || (state.posEdit && state.view === state.posEdit.type));
-  const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null, posEdit: null });
+  const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen || (state.posEdit && state.view === state.posEdit.type) || state.resumePrompt != null || !!state.fillPrompt);
+  const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null, posEdit: null, resumePrompt: null, fillPrompt: null });
   const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan'].includes(v) || ((v === 'sleep' || v === 'eat' || v === 'fall') && !!state.timers[v]);
   const sameLevel = (a, b) => a.view === b.view && !!a.overlay === !!b.overlay && !!a.day === !!b.day && !!a.sub === !!b.sub;
   // the history the current screen needs: pages, then the one-day view of the trends, then a popup,
@@ -2211,7 +2321,7 @@
       + (v === 'archive' ? archiveHtml() : '')
       + (v === 'settings' ? settingsHtml() : '')
       + (v === 'plan' ? planHtml() : '')
-      + switchHtml() + sideHtml() + posEditHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + deleteHtml() + editHtml() + mismatchHtml()
+      + switchHtml() + resumeHtml() + sideHtml() + fillHtml() + posEditHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + deleteHtml() + editHtml() + mismatchHtml()
       + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : '');
     window.scrollTo(0, winY);
     [...root.querySelectorAll('.full, .modal, .sheet')].forEach((el, i) => { if (scrolls[i]) el.scrollTop = scrolls[i]; });

@@ -4,7 +4,7 @@ Application de suivi de bébé : **dodo, repas, cacas, remarques**, avec chronos
 C'est une appli web installable (PWA) en HTML / CSS / JavaScript pur, sans serveur : **toutes les données restent sur le téléphone**.
 
 > Ce fichier est tenu à jour à chaque modification de l'appli (voir « Journal des modifications » en bas).
-> Version actuelle du cache de l'appli : `little-tracker-v31` (fichier `sw.js`).
+> Version actuelle du cache de l'appli : `little-tracker-v33` (fichier `sw.js`).
 
 ---
 
@@ -79,7 +79,7 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 ### Repas
 - Chrono avec les mêmes réglages que le dodo.
 - **Biberon** : volume saisi à la main ou par boutons (en-cas 20 / 40 / 60 / 80 ml, biberons 100 à 200 ml, ajustements −10 −5 +5 +10). En onces : 0,5 à 2 oz et 3 à 8 oz, ajustements de 0,5 et 1 oz.
-- **Allaitement** : choix du sein (gauche / droit) et volume bu saisi à la main (boutons −20 / +20 ml, ou ±0,5 oz). Le volume est facultatif.
+- **Allaitement** : choix du sein (gauche / droit) et volume bu saisi à la main (boutons −20 / +20 ml, ou ±0,5 oz). Le volume est facultatif. S'il est laissé vide, il est **rempli automatiquement à l'enregistrement** selon la durée et le temps depuis le dernier allaitement au même sein (§ 4 « Quantité par défaut de l'allaitement »).
 - **Diversification** (3e mode, sans chrono) : une ligne par aliment (deux par défaut, bouton « + Ajouter un aliment »), avec une quantité libre facultative, une liste de propositions sous le champ et les 3 derniers repas proposés en tête. Bouton **Valider le repas** placé juste sous « Noter une remarque », et non en bas de l'écran, pour que le clavier du téléphone ne le cache pas.
 - Accès rapide « Noter une remarque » sans quitter le chrono.
 - Panneaux rétractables (un seul ouvert à la fois) : Timer, Heure de départ, Volume.
@@ -110,7 +110,13 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - **Heure de départ (+ / −)** : reculer l'heure de départ (−) **allonge** le temps mesuré de la même durée ; l'avancer (+) le **raccourcit**. L'heure de départ ne peut pas dépasser « maintenant » et le temps ne peut pas devenir négatif.
 - **Timer (+ / −)** (repas seulement) : change seulement le temps affiché, l'heure de départ ne bouge pas.
 - **Dodo et endormissement** : pas de Timer, et l'heure de départ suit les règles des positions (§ « Positions pendant le dodo »).
-- **Reprendre** : une entrée terminée depuis **moins de 20 minutes** peut être reprise (le chrono repart avec son temps). Un dodo repris continue sa séquence de positions là où elle s'était arrêtée. Un endormissement ne se reprend pas.
+- **Reprendre** : une entrée terminée depuis **moins de 20 minutes** peut être reprise. Un repas repart directement avec son temps.
+- **Reprendre un dodo ou un endormissement** : une fenêtre s'ouvre, par exemple « Arrêté à 14:37, il y a 12 min ». Elle propose trois choix :
+  - **Ajouter les 12 min écoulées** : le temps depuis l'arrêt va à la **dernière position**, comme si le chrono ne s'était jamais arrêté ;
+  - **Reprendre sans ce temps** : le chrono repart avec la durée enregistrée ;
+  - **Annuler**.
+  La séquence de positions continue là où elle s'était arrêtée. Un endormissement repris garde sa première position pour « Se rendort ».
+- **Un autre chrono de sommeil tourne** (dodo ou endormissement) : le bouton Reprendre reste visible. La fenêtre prévient « ⚠️ Le dodo en cours (depuis 14:40) sera abandonné, sans être enregistré », et reprendre l'abandonne. Le repas n'est pas concerné. Un repas ne se reprend toujours pas pendant qu'un repas tourne.
 - **Plus de copie automatique** : arrêter un chrono, enregistrer un caca, une diversification ou une remarque n'écrit plus rien dans le presse-papiers ; le message affiché dit seulement « … enregistré ✓ ».
 - **Préremplissage du type de sommeil** : de **19h30 à 6h00**, un nouveau dodo démarre sur « Couché » (modifiable).
 - **Écran allumé** : l'écran ne se met pas en veille pendant un chrono (dodo, endormissement ou repas) ni pendant un compte à rebours, tant que l'appli est au premier plan.
@@ -152,12 +158,25 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - Un vrai déclenchement en arrière-plan avec sonnerie demanderait une appli Android native (non faite).
 
 ### Repas
-- **Pas d'estimation automatique de volume à l'allaitement** (les anciennes estimations ont été supprimées à l'ouverture de l'appli).
+- **Anciennes estimations** : les estimations automatiques d'une ancienne version ont été supprimées à l'ouverture de l'appli. La quantité par défaut ci-dessous est une nouvelle règle, sans lien avec elles.
 - **Sein non présélectionné** : on choisit gauche ou droit soi-même.
 - **Arrêter un allaitement sans avoir choisi de sein** ouvre une fenêtre qui oblige à choisir (gauche / droit) avant d'enregistrer ; « Retour » ramène au chrono qui continue. Même contrôle si on choisit « arrêter l'autre chrono » pendant un allaitement sans sein.
 - **Type de repas par défaut** (réglage) : le chrono s'ouvre sur biberon ou allaitement ; modifiable à tout moment dans le chrono. Un repas déjà ouvert mais pas lancé suit le nouveau réglage.
 - **Changement de mode** (biberon, allaitement, diversification) : le volume repart à zéro. **Avant le lancement du chrono**, le volume saisi dans chaque mode est gardé en mémoire et revient quand on rebascule ; **une fois le chrono lancé**, cette mémoire est oubliée (rebasculer remet à zéro). Le réglage « type de repas par défaut » appliqué à un repas ouvert mais pas lancé suit la même règle.
 - Changer l'unité (ml / oz) convertit le volume saisi dans un chrono repas en cours, y compris celui gardé en mémoire (en onces, arrondi à 0,5 : un aller-retour ml → oz → ml peut donc décaler légèrement la valeur, par exemple 120 → 4 oz → 118 ml).
+
+### Quantité par défaut de l'allaitement
+- **Quand** : à l'enregistrement d'un allaitement (Arrêter, ou « arrêter l'autre chrono »), si **aucune quantité n'a été tapée à la main**. Une quantité tapée dans le chrono (champ, boutons ±, préréglages) ou changée dans la fenêtre de modification est toujours gardée.
+- **Écart** : temps entre la **fin du dernier allaitement enregistré au même sein** et le **début** de l'allaitement qu'on enregistre. On ne compte que les **minutes entières** de l'allaitement (3 min 40 s = 3 min).
+- **Écart de 5h30 ou plus** : 3 min ou moins → 40 ml ; 4-5 → 60 ; 6-7 → 80 ; 8-9 → 100 ; 10-11 → 120 ; 12-13 → 140 ; 14 min ou plus → 160 ml.
+- **Écart de 2h à 5h30** : 3 min ou moins → 20 ml ; 4-5 → 40 ; 6-7 → 60 ; 8-9 → 80 ; 10-11 → 100 ; 12-13 → 120 ; 14 min ou plus → 140 ml ; **16 min ou plus au sein droit seulement → 160 ml** (le sein gauche reste à 140).
+- **Écart de moins de 2h** : 5 min ou moins → 20 ml ; 6-7 → 40 ; 8-9 → 60 ; 10-11 → 80 ; 12 min ou plus → 100 ml.
+- **Aucun allaitement précédent sur ce sein** : à l'arrêt, après le choix du sein si besoin, une fenêtre demande « Dernier allaitement au sein gauche (ou droit) ? ».
+  - Choix : *Moins de 2h*, *2h à 5h30*, *5h30 ou plus*, ou *Ne rien remplir* (enregistré sans quantité).
+  - Le choix est gardé avec l'allaitement.
+  - Le bouton précédent d'Android ferme la fenêtre et revient au chrono, qui continue.
+- La quantité est toujours enregistrée **en ml**, même si l'appli est réglée en oz. Elle reste modifiable dans la fenêtre de modification.
+- **Allaitement repris** : une quantité remplie automatiquement est **recalculée** avec la durée finale. Une quantité tapée à la main est gardée.
 
 ### Diversification alimentaire
 - 3e mode de repas, après biberon et allaitement, proposé **seulement avant le lancement** d'un chrono repas (une fois un biberon ou un allaitement lancé, il disparaît).
@@ -241,6 +260,8 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 ### Bouton « précédent » d'Android
 - Chaque page (statistiques, archives, réglages, frise, chrono, endormissement) et chaque fenêtre (caca, remarque, modification, copie, import, confirmations, alertes) ajoute une étape à l'historique : **précédent** ferme d'abord la fenêtre ouverte, puis revient à la page d'avant ; il ne quitte l'appli que depuis l'accueil. Les boutons « ‹ Menu » / « Retour » de l'appli ne laissent pas d'étapes en trop.
 - **Vue d'un jour** (Tendances) : précédent revient aux 7 jours, puis à l'accueil.
+- **Fenêtre « Reprendre »** : précédent la ferme sans rien reprendre.
+- **Fenêtre « Dernier allaitement au sein … ? »** : précédent la ferme et revient au chrono, qui continue.
 - **Petite fenêtre « Heure de départ »** d'une position : précédent la ferme et reste sur le chrono.
 - **Alerte d'écart** ouverte depuis la fenêtre de modification : précédent ferme seulement l'alerte et revient à la modification en cours.
 - Après « Réveil », « Se rendort » ou « 😪 Endormissement », le chrono d'avant n'existe plus : précédent revient à l'accueil.
@@ -318,6 +339,8 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
 
+- **2026-12-17** — **Quantité par défaut de l'allaitement** : remplie à l'enregistrement selon la durée (minutes entières) et l'écart depuis le dernier allaitement au même sein. Les paliers sont 5h30 ou plus, 2h à 5h30 (160 ml au sein droit dès 16 min) et moins de 2h. Une fenêtre demande l'écart s'il n'y a aucun allaitement précédent sur ce sein. La quantité est recalculée après une reprise, sauf si elle a été tapée à la main.
+- **2026-12-17** — **Reprendre** un dodo ou un endormissement ouvre une fenêtre : ajouter ou non le temps écoulé depuis l'arrêt (il va à la dernière position). Les endormissements peuvent maintenant être repris (20 min). Si un autre chrono de sommeil tourne, la fenêtre prévient qu'il sera abandonné.
 - **2026-12-17** — Chronos dodo et endormissement : plus de panneau **Timer** ; le gros chrono montre la **position en cours** et son début ; « Dodo commencé depuis » / nouveau « Endormissement commencé depuis » = total des positions. L'**heure de départ** déplace le début de la position en cours ; une **petite fenêtre** (toucher l'heure d'une ligne) déplace celui d'une position précédente ; la position d'avant s'ajuste, jamais sous 0 min. Panneau Heure de départ ajouté à la page Endormissement. **Réveil définitif enregistre** l'endormissement ; **Abandonner** ne l'enregistre pas.
 - **2026-12-17** — Bouton **😪 Endormissement** sur le chrono dodo (endormissement sans dodo) ; lien **Abandonner** sur la page Endormissement. Bouton précédent d'Android vérifié partout ; corrigé pour la vue d'un jour des Tendances (revient aux 7 jours) et pour l'alerte d'écart (revient à la modification).
 - **2026-12-17** — Correction des positions ramenée de 30 s à **10 s** ; bouton **↩ Annuler le dernier changement**, visible jusqu'au changement suivant.

@@ -520,3 +520,5 @@ body.dimmed .dimmable { opacity: .12; }
 .seq-time:active { filter: brightness(1.4); }
 .pos-edit { display: flex; justify-content: center; align-items: baseline; gap: 12px; font-size: 16px; }
 .pos-edit b { font-size: 26px; color: var(--ink); }
+/* resume window: warning when a running sleep / falling asleep will be discarded */
+.resume-drop { color: #e0a36a; font-size: 13.5px; margin-top: 8px; }
