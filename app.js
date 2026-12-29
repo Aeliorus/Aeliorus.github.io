@@ -3,7 +3,7 @@
 
   // ---------- constants ----------
   // state keys saved to localStorage (prefixed "ict_")
-  const KEYS = ['logs', 'archive', 'timers', 'view', 'unit', 'lang', 'durLink', 'useCons', 'useCountdown', 'cdMinutes', 'feedDefault', 'useNap', 'napMin', 'napMax', 'napLimit', 'useFeedBar', 'feedMin', 'feedMax', 'feedLimit', 'routineAt', 'nightAt', 'feedCutoff', 'useRgo'];
+  const KEYS = ['logs', 'archive', 'timers', 'view', 'unit', 'lang', 'durLink', 'useCons', 'useCountdown', 'cdMinutes', 'feedDefault', 'useNap', 'napMin', 'napMax', 'napLimit', 'napMorning', 'useFeedBar', 'feedMin', 'feedMax', 'feedLimit', 'routineAt', 'nightAt', 'feedCutoff', 'useRgo'];
   const THEME = {
     sleep: { c: '#8b93ff', ink: '#16122a', tx: '#aab1ff', shadow: '#4f55b8', dim: 'rgba(139,147,255,.4)', emoji: '🌙' },
     eat: { c: '#ffb14e', ink: '#2e1c08', tx: '#ffc06a', shadow: '#b87a2b', dim: 'rgba(255,177,78,.42)', emoji: '🍼' },
@@ -107,6 +107,7 @@
     napMin: { def: 90, min: 1, max: 600, step: 5 },      // best time before a nap: from
     napMax: { def: 120, min: 1, max: 600, step: 5 },     // best time before a nap: to
     napLimit: { def: 150, min: 1, max: 600, step: 5 },   // maximum time awake
+    napMorning: { def: 0, min: 0, max: 240, step: 5 },   // extra awake time after the night sleep (morning)
     feedMin: { def: 120, min: 1, max: 600, step: 5 },    // best time before a feed: from
     feedMax: { def: 180, min: 1, max: 600, step: 5 },    // best time before a feed: to
     feedLimit: { def: 210, min: 1, max: 600, step: 5 }   // maximum time since the last feed
@@ -158,8 +159,8 @@
       feedDefault: 'Type de repas par défaut', feedDefaultHelp: 'Choix présélectionné à l’ouverture d’un nouveau repas ; modifiable à tout moment dans le chrono.',
       breastVolume: 'Volume bu au sein', sideRequired: 'Indiquez le sein pour enregistrer l’allaitement.',
       napSetTitle: 'Temps optimal avant la sieste',
-      napHelp: 'Affiche sur l’accueil une barre qui suit le temps écoulé depuis la fin du dernier dodo : grise avant la durée optimale, verte pendant, orange jusqu’à la limite, puis rouge. Si la dernière sieste a duré 35 min ou moins, tous les jalons sont raccourcis de 15 min. Les durées sont en minutes.',
-      napMin: 'Durée optimale min', napMax: 'Durée optimale max', napLimit: 'Limite max',
+      napHelp: 'Affiche sur l’accueil une barre qui suit le temps écoulé depuis la fin du dernier dodo : grise avant la durée optimale, verte pendant, orange jusqu’à la limite, puis rouge. Si la dernière sieste a duré 35 min ou moins, tous les jalons sont raccourcis de 15 min. Allongement du matin : après le dodo de nuit, tous les jalons sont allongés de ces minutes (0 = rien). Les durées sont en minutes.',
+      napMin: 'Durée optimale min', napMax: 'Durée optimale max', napLimit: 'Limite max', napMorning: 'Allongement du matin',
       napTitle: 'Moment idéal pour le dodo', napEarly: 'Pas encore l’heure', napIdeal: 'C’est le moment !', napLate: 'Il est temps !', napOver: 'Limite dépassée',
       napSleeping: 'Bébé dort', napNone: 'Aucun dodo enregistré', napAwake: (t) => `Éveillé depuis ${t}`,
       napShortened: (n) => `⚡ Éveil raccourci de ${n} min`, napShortenedWhy: (m) => `éveil raccourci : dernière sieste de ${m} min ou moins`,
@@ -183,6 +184,9 @@
       startedAt: 'Début', fromTime: 'dès', savedSuffix: ' enregistré ✓',
       wake: 'Réveil', fallTitle: 'Endormissement', fallBack: 'Se rendort', wakeFinal: 'Réveil définitif', fallRunning: 'Endormissement en cours',
       needMode: 'Choisissez d’abord un type de dodo', okBtn: 'OK', editPosStart: 'Modifier l’heure de départ',
+      seriesSince: (t) => `Série commencée depuis ${t}`,
+      posTitle: 'Position', posDur: 'Durée', posDelete: '🗑 Supprimer cette position', posDelTitle: 'Où va son temps ?',
+      posDelPrev: 'À la position d’avant', posDelNext: 'À la position suivante', posDelTotal: 'Retiré du total',
       fillTitle: (side) => `Dernier allaitement au sein ${side} ?`, fillBody: 'Aucun allaitement n’est enregistré sur ce sein : choisissez pour remplir la quantité.',
       fillGaps: { lt2: 'Moins de 2h', mid: '2h à 5h30', ge5: '5h30 ou plus' }, fillNone: 'Ne rien remplir',
       resumeTitle: { sleep: 'Reprendre le dodo', fall: 'Reprendre l’endormissement' },
@@ -271,8 +275,8 @@
       feedDefault: 'Default feed type', feedDefaultHelp: 'Preselected when a new feed is opened; can still be changed at any time in the timer.',
       breastVolume: 'Volume drunk at the breast', sideRequired: 'Pick the side to save the breastfeed.',
       napSetTitle: 'Best time before a nap',
-      napHelp: 'Shows a bar on the home screen that follows the time since the last sleep ended: grey before the best time, green during it, orange up to the limit, then red. If the last sleep lasted 35 min or less, every milestone is 15 min earlier. Durations are in minutes.',
-      napMin: 'Best time from (min)', napMax: 'Best time to (min)', napLimit: 'Maximum limit (min)',
+      napHelp: 'Shows a bar on the home screen that follows the time since the last sleep ended: grey before the best time, green during it, orange up to the limit, then red. If the last sleep lasted 35 min or less, every milestone is 15 min earlier. Morning extra: after the night sleep, every milestone is later by these minutes (0 = none). Durations are in minutes.',
+      napMin: 'Best time from (min)', napMax: 'Best time to (min)', napLimit: 'Maximum limit (min)', napMorning: 'Morning extra (min)',
       napTitle: 'Best time for sleep', napEarly: 'Not yet', napIdeal: 'Now is the time!', napLate: 'Getting late', napOver: 'Limit passed',
       napSleeping: 'Baby is asleep', napNone: 'No sleep logged yet', napAwake: (t) => `Awake for ${t}`,
       napShortened: (n) => `⚡ Awake time cut by ${n} min`, napShortenedWhy: (m) => `awake time cut: last sleep was ${m} min or less`,
@@ -296,6 +300,9 @@
       startedAt: 'Started', fromTime: 'from', savedSuffix: ' saved ✓',
       wake: 'Woke up', fallTitle: 'Falling asleep', fallBack: 'Fell back asleep', wakeFinal: 'Awake for good', fallRunning: 'Falling asleep',
       needMode: 'Choose a sleep type first', okBtn: 'OK', editPosStart: 'Change the start time',
+      seriesSince: (t) => `Series started ${t} ago`,
+      posTitle: 'Position', posDur: 'Length', posDelete: '🗑 Delete this position', posDelTitle: 'Where does its time go?',
+      posDelPrev: 'To the position before', posDelNext: 'To the next position', posDelTotal: 'Removed from the total',
       fillTitle: (side) => `Last breastfeed on the ${side} side?`, fillBody: 'No breastfeed is logged on this side: pick one to fill in the amount.',
       fillGaps: { lt2: 'Less than 2h', mid: '2h to 5h30', ge5: '5h30 or more' }, fillNone: 'Leave it empty',
       resumeTitle: { sleep: 'Resume the sleep', fall: 'Resume falling asleep' },
@@ -366,6 +373,7 @@
     napMin: loadJson('napMin', NUM_FIELDS.napMin.def),
     napMax: loadJson('napMax', NUM_FIELDS.napMax.def),
     napLimit: loadJson('napLimit', NUM_FIELDS.napLimit.def),
+    napMorning: loadJson('napMorning', NUM_FIELDS.napMorning.def),
     useRgo: loadJson('useRgo', false),            // reflux (RGO) milestone on the feed bar, off by default
     useFeedBar: loadJson('useFeedBar', true),     // "best time for a feed" bar on the home screen
     feedMin: loadJson('feedMin', NUM_FIELDS.feedMin.def),
@@ -544,6 +552,33 @@
     const txt = min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${pad(min % 60)}`;
     const key = posTimer(a) ? a.type : (a.breast ? 'breast' : 'bottle');
     return fr() ? `${L().startedSince[key]} ${txt}` : `${L().startedSince[key]} ${txt}${L().ago}`;
+  };
+  // a run of sleeps / falling asleep that follow each other (5 min or less between the end of one and the next)
+  const SERIES_GAP_MS = 5 * 60000;
+  const seriesStart = (start, skipIds) => {
+    const seen = new Set(skipIds || []);
+    ['sleep', 'fall'].forEach(t => { const r = state.timers[t]; if (r && r.resumedId) seen.add(r.resumedId); });
+    let st = start;
+    for (let k = 0; k < 60; k++) {
+      const prev = state.archive.find(e => (e.type === 'sleep' || e.type === 'fall') && !seen.has(e.id) && e.timestamp < st && Math.abs(st - entryEnd(e)) <= SERIES_GAP_MS);
+      if (!prev) break;
+      seen.add(prev.id); st = prev.timestamp;
+    }
+    return st;
+  };
+  const minsText = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${pad(min % 60)}`);
+  // "Series started 1h20 ago": only when a sleep or falling asleep comes right before the running one
+  const seriesLabel = (a) => {
+    const st = seriesStart(a.startedAt);
+    return st < a.startedAt ? L().seriesSince(minsText(Math.floor(Math.max(0, Date.now() - st) / 60000))) : '';
+  };
+  // morning: the last sleep ends a run that started at night (after the "night sleep" time or before 6:00)
+  // and it ended before noon
+  const isMorningWake = (e) => {
+    if (!e) return false;
+    const d = new Date(seriesStart(e.timestamp, [e.id])), m = d.getHours() * 60 + d.getMinutes();
+    const end = new Date(entryEnd(e)), em = end.getHours() * 60 + end.getMinutes();
+    return (m >= state.nightAt || m < 6 * 60) && em < 12 * 60;
   };
   const clockTime = (ts) => timeOf(ts, { hour: '2-digit', minute: '2-digit' });
   // "● Recording · 05:12 · from 11:32 PM" for the home cards
@@ -739,6 +774,36 @@
     seq[i - 1].s = Math.round(seq[i - 1].s + shift / 1000);
     setTimerOf(type, { ...a, seq });
   };
+  // type of position i of a running sleep / falling asleep (the current one is the timer's mode)
+  const setPosType = (type, i, m) => {
+    const a = state.timers[type];
+    if (!a || !a.startedAt || !sleepModeOf(m)) return;
+    const seq = (a.seq || []).map(p => ({ ...p }));
+    if (i < seq.length) { seq[i].m = m; setTimerOf(type, { ...a, seq }); }
+    else if (i === seq.length) setTimerOf(type, { ...a, mode: m });
+  };
+  // delete position i; its time goes to the position before ('prev'), the next one ('next') or leaves the total
+  // ('total': the start of the timer moves later). Deleting the current position makes the one before current.
+  const deletePos = (type, i, how) => {
+    const a = state.timers[type];
+    if (!a || !a.startedAt) return render();
+    const seq = (a.seq || []).map(p => ({ ...p })), n = seq.length + 1, el = elapsedMs(a), cur = i === n - 1;
+    if (n < 2 || i < 0 || i >= n) return render();
+    const own = cur ? Math.floor(curPosMs(a) / 1000) : seq[i].s;
+    const next = { ...a, swAt: 0, canUndo: false };
+    if (how === 'prev' && i > 0) {
+      if (cur) next.mode = seq.pop().m;                // the one before becomes current and keeps going
+      else { seq[i - 1].s += own; seq.splice(i, 1); }
+    } else if (how === 'next' && !cur) {
+      if (i + 1 < seq.length) seq[i + 1].s += own;     // (the current position grows on its own)
+      seq.splice(i, 1);
+    } else if (how === 'total') {
+      if (cur) next.mode = seq.pop().m; else seq.splice(i, 1);
+      Object.assign(next, { startedAt: a.startedAt + own * 1000, accMs: el - own * 1000, lastStart: Date.now() });
+    } else return render();
+    next.seq = seq;
+    setTimerOf(type, next);
+  };
   // Timer buttons: change the time shown on the main timer; the start time is untouched.
   const bumpTimer = (d) => {
     const a = curT();
@@ -755,7 +820,7 @@
   const canResume = (e) => {
     if (e.type === 'poop' || e.type === 'obs' || e.solid) return false;
     if (e.type === 'eat' && isStarted('eat')) return false;
-    return Date.now() - (e.timestamp + (e.duration || 0) * 1000) < RESUME_WINDOW_MS;
+    return Date.now() - entryEnd(e) < RESUME_WINDOW_MS;     // counted from the end of the timer
   };
   const sleepish = (type) => type === 'sleep' || type === 'fall';
   // running sleep / falling-asleep timers that resuming a sleep or a falling asleep would discard
@@ -765,7 +830,7 @@
     const e = state.logs.find(l => l.id === id);
     state.resumePrompt = null;
     if (!e) return render();
-    const now = Date.now(), gap = addGap ? Math.max(0, now - (e.timestamp + (e.duration || 0) * 1000)) : 0;
+    const now = Date.now(), gap = addGap ? Math.max(0, now - entryEnd(e)) : 0;
     const active = {
       type: e.type, startedAt: e.timestamp, running: true, pausedAt: null,
       accMs: (e.duration || 0) * 1000 + gap, lastStart: now, milk: e.milk || '', breast: !!e.breast, side: e.side || '', mode: e.mode || '', resumedId: e.id,
@@ -1091,6 +1156,11 @@
     posEdit: (v) => upd({ posEdit: { type: state.view, idx: +v } }),
     posBump: (v) => { const pe = state.posEdit; if (pe) shiftPosStart(pe.type, pe.idx, +v); },
     closePosEdit: () => upd({ posEdit: null }),
+    posType: (v) => { const pe = state.posEdit; if (pe) setPosType(pe.type, pe.idx, v); },
+    posDur: (v) => { const pe = state.posEdit; if (pe) shiftPosStart(pe.type, pe.idx + 1, +v); },   // the next position adjusts
+    posDelAsk: () => upd({ posEdit: { ...state.posEdit, del: true } }),
+    posDelBack: () => upd({ posEdit: { ...state.posEdit, del: false } }),
+    posDel: (v) => { const pe = state.posEdit; state.posEdit = null; if (pe) deletePos(pe.type, pe.idx, v); else render(); },
     // alert shown when a timer is started while the other kind is still running
     cancelSwitch: () => upd({ switchPrompt: null }),
     keepBoth: () => {
@@ -1347,17 +1417,19 @@
   };
   const lastEntry = (type) => state.archive.reduce((best, e) => (e.type === type && !e.solid && (!best || entryEnd(e) > entryEnd(best)) ? e : best), null);
   // milestones (minutes) of a bar; lastDurSec = duration of the previous sleep (null if none)
-  const gaugeCfg = (kind, lastDurSec) => {
+  const gaugeCfg = (kind, lastDurSec, morning) => {
     const g = GAUGES[kind];
     let [min, max, limit] = g.keys.map(k => state[k]);
     max = Math.max(min, max); limit = Math.max(max, limit);
+    const extra = kind === 'nap' && morning ? state.napMorning : 0;   // after the night sleep
+    min += extra; max += extra; limit += extra;
     const shortened = kind === 'nap' && lastDurSec != null && lastDurSec <= SHORT_NAP_MIN * 60;
     if (shortened) { min = Math.max(1, min - SHORT_NAP_CUT); max = Math.max(min, max - SHORT_NAP_CUT); limit = Math.max(max, limit - SHORT_NAP_CUT); }
     return { min, max, limit, shortened, total: limit + Math.max(10, Math.round(limit * 0.25)) };
   };
   const gaugeStatus = (kind) => {
     const g = GAUGES[kind], last = lastEntry(g.type);
-    const c = gaugeCfg(kind, last ? last.duration || 0 : null);
+    const c = gaugeCfg(kind, last ? last.duration || 0 : null, kind === 'nap' && isMorningWake(last));
     if (isStarted(g.type)) return { c, busy: true };
     if (!last) return { c, none: true };
     const mins = Math.max(0, (Date.now() - entryEnd(last)) / 60000);
@@ -1449,7 +1521,7 @@
     const hour = 3600000, axisStart = Math.floor(origin / hour) * hour, axisEnd = Math.ceil((nightTs + hour) / hour) * hour;
     // ---- planned sleeps (only if the sleep bar is on)
     const planned = [];
-    const lastOf = (type) => { const t = state.timers[type]; return t && t.startedAt ? { end: Math.max(now, t.startedAt + avgDuration(type, t.startedAt)), dur: null, from: t.startedAt } : (() => { const l = lastEntry(type); return l ? { end: entryEnd(l), dur: l.duration || 0 } : null; })(); };
+    const lastOf = (type) => { const t = state.timers[type]; return t && t.startedAt ? { end: Math.max(now, t.startedAt + avgDuration(type, t.startedAt)), dur: null, from: t.startedAt } : (() => { const l = lastEntry(type); return l ? { end: entryEnd(l), dur: l.duration || 0, morning: type === 'sleep' && isMorningWake(l) } : null; })(); };
     const mid = (c) => ((c.min + c.max) / 2) * 60000;
     const naps = [];
     if (state.useNap) {
@@ -1458,7 +1530,7 @@
         let durSec = b.dur != null ? b.dur : (b.end - b.from) / 1000;
         if (b.from != null && b.end > now) naps.push({ type: 'sleep', start: now, end: b.end, pred: true, rest: true });   // rest of the sleep in progress
         for (let i = 0; i < 6; i++) {
-          const start = Math.max(b.end + mid(gaugeCfg('nap', durSec)), now), end = start + avgDuration('sleep', start);
+          const start = Math.max(b.end + mid(gaugeCfg('nap', durSec, !!b.morning)), now), end = start + avgDuration('sleep', start);
           if (end > routineTs) break;                       // overlaps the routine / night sleep: not shown
           naps.push({ type: 'sleep', start, end, pred: true });
           b = { end }; durSec = (end - start) / 1000;
@@ -1661,7 +1733,7 @@
   const resumeHtml = () => {
     const e = state.resumePrompt != null && state.logs.find(l => l.id === state.resumePrompt);
     if (!e) return '';
-    const l = L(), end = e.timestamp + (e.duration || 0) * 1000, gap = Math.max(0, Math.round((Date.now() - end) / 60000));
+    const l = L(), end = entryEnd(e), gap = Math.max(0, Math.round((Date.now() - end) / 60000));
     const drops = resumeConflicts().map(t => `<div class="modal-body resume-drop">${esc(l.resumeDrop[t](clockTime(state.timers[t].startedAt)))}</div>`).join('');
     return modal(`
       <div class="warn">${e.type === 'fall' ? '😪' : '🌙'}</div>
@@ -1707,13 +1779,25 @@
     if (!a || !a.startedAt || state.view !== pe.type) return '';
     const seq = timerSeq(a), p = seq[pe.idx];
     if (!p) return '';
-    const l = L(), m = sleepModeOf(p.m), mins = seqMins(seq);
+    const l = L(), m = sleepModeOf(p.m), mins = seqMins(seq), cur = pe.idx === seq.length - 1;
     const at = a.startedAt + seq.slice(0, pe.idx).reduce((t, q) => t + q.s, 0) * 1000;
-    return modal(`
-      <div class="warn">🕐</div>
-      <div class="modal-title">${l.startAdjust}</div>
-      <div class="modal-body pos-edit"><span>${m ? m.emoji : ''} ${esc(sleepModeLabel(p.m))}</span><b>${esc(clockTime(at))}</b><span>${mins[pe.idx].min} min</span></div>
-      <div class="dur-bumps">${[-5, -1, 1, 5].map(v => `<button ${attr('posBump', v)}>${v > 0 ? '+' : '−'}${Math.abs(v)} min</button>`).join('')}</div>
+    const bumps = (fn) => `<div class="dur-bumps">${[-5, -1, 1, 5].map(v => `<button ${attr(fn, v)}>${v > 0 ? '+' : '−'}${Math.abs(v)} min</button>`).join('')}</div>`;
+    const head = `<div class="modal-title">${l.posTitle}</div>
+      <div class="modal-body pos-edit"><span>${m ? m.emoji : ''} ${esc(sleepModeLabel(p.m))}</span><b>${esc(clockTime(at))}</b><span>${mins[pe.idx].min} min</span></div>`;
+    if (pe.del) return modal(`${head}
+      <div class="modal-body">${l.posDelTitle}</div>
+      <div class="modal-btns stack">
+        ${pe.idx > 0 ? `<button class="btn-solid" ${attr('posDel', 'prev')}>${l.posDelPrev}</button>` : ''}
+        ${!cur ? `<button class="btn-solid" ${attr('posDel', 'next')}>${l.posDelNext}</button>` : ''}
+        <button class="btn-solid alt" ${attr('posDel', 'total')}>${l.posDelTotal}</button>
+        <button class="btn-line" ${attr('posDelBack')}>${l.back}</button>
+      </div>`, 'm370');
+    return modal(`${head}
+      <div class="fl">${l.sleepType}</div>
+      <div class="mode-opts pos-modes">${SLEEP_MODES.map(x => `<button class="${p.m === x.key ? 'on' : ''}" ${attr('posType', x.key)}><span>${x.emoji}</span>${esc(fr() ? x.fr : x.en)}</button>`).join('')}</div>
+      <div class="fl">${l.startAdjust}</div>${bumps('posBump')}
+      ${cur ? '' : `<div class="fl">${l.posDur}</div>${bumps('posDur')}`}
+      ${seq.length > 1 ? `<button class="pos-del" ${attr('posDelAsk')}>${l.posDelete}</button>` : ''}
       <button class="cancel-wide" ${attr('closePosEdit')}>${l.okBtn}</button>`, 'm370');
   };
 
@@ -1849,7 +1933,7 @@
       const at = a.startedAt + acc * 1000, m = sleepModeOf(p.m), cur = i === seq.length - 1;
       acc += p.s;
       const btn = cur && undo ? `<button class="seq-undo" aria-label="${esc(L().undoChange)}" title="${esc(L().undoChange)}" ${attr('undoPosition')}>↩</button>` : '<span></span>';
-      return `<div class="seq-row${cur ? ' cur' : ''}"><span>${m ? m.emoji : ''} ${esc(sleepModeLabel(p.m))}</span><button class="seq-time" aria-label="${esc(L().editPosStart)} : ${esc(clockTime(at))}" ${attr('posEdit', i)}>${esc(clockTime(at))}</button><b${cur ? ' data-live="seqcur"' : ''}>${mins[i].min} min</b>${btn}</div>`;
+      return `<div class="seq-row${cur ? ' cur' : ''}"><span>${m ? m.emoji : ''} ${esc(sleepModeLabel(p.m))}</span><button class="seq-time" aria-label="${esc(L().posTitle)} : ${esc(clockTime(at))}" ${attr('posEdit', i)}>${esc(clockTime(at))}</button><b${cur ? ' data-live="seqcur"' : ''}>${mins[i].min} min</b>${btn}</div>`;
     });
     // newest first in the page, shown upside down (column-reverse): the list opens on the last positions
     return `${opts}<div class="seq">${rows.reverse().join('')}</div>`;
@@ -1880,6 +1964,7 @@
         <div class="clock" data-live="clock" style="font-size:76px">${clockLabel(curPosMs(a))}</div>
         <div class="from-time" data-live="from">${l.startedAt} ${esc(clockTime(curPosStart(a)))}</div>
         <div class="since" data-live="since">${esc(sinceStartLabel(a))}</div>
+        ${seriesLabel(a) ? `<div class="since" data-live="series">${esc(seriesLabel(a))}</div>` : ''}
         </div>
         <div class="t-mid">${panel('start', 'start', `🕐 ${l.startAdjust}`, `<div class="tg-btns">${bumps([-5, -1, 1, 5])}</div><div class="tg-unit">min</div>`)}${panel('mode', 'volume', title, positionsHtml(a))}</div>
       </div>
@@ -1915,6 +2000,7 @@
     let mid = '', sinceHtml = '';
     if (started) {
       sinceHtml = `<div class="since dimmable" data-live="since">${esc(sinceStartLabel(a))}</div>`;
+      if (isSleep && seriesLabel(a)) sinceHtml += `<div class="since dimmable" data-live="series">${esc(seriesLabel(a))}</div>`;
       if (!isSleep) mid += panel('timer', 'timer', `⏱ ${l.chronoAdjust}`, `<div class="tg-btns">${bumps('bumpTimer', [-5, -1, 1, 5])}</div><div class="tg-unit">min</div>`);
       mid += panel('start', 'start', `🕐 ${l.startAdjust}`, `<div class="tg-btns">${bumps('bumpStart', [-5, -1, 1, 5])}</div><div class="tg-unit">min</div>`);
     }
@@ -2229,7 +2315,7 @@
       ${toggleCard(l.durLink, 'durLink', 'toggleDurLink', l.durLinkHelp)}
       ${toggleCard(l.consTitle, 'useCons', 'toggleCons', l.consHelp)}
       ${toggleCard(l.cdTitle, 'useCountdown', 'toggleCountdown', l.cdHelp, state.useCountdown ? numRow('cdMinutes', l.cdLength) : '')}
-      ${toggleCard(l.napSetTitle, 'useNap', 'toggleNap', l.napHelp, state.useNap ? numRow('napMin', l.napMin) + numRow('napMax', l.napMax) + numRow('napLimit', l.napLimit) : '')}
+      ${toggleCard(l.napSetTitle, 'useNap', 'toggleNap', l.napHelp, state.useNap ? numRow('napMin', l.napMin) + numRow('napMax', l.napMax) + numRow('napLimit', l.napLimit) + numRow('napMorning', l.napMorning) : '')}
       ${toggleCard(l.feedSetTitle, 'useFeedBar', 'toggleFeedBar', l.feedHelp, state.useFeedBar ? numRow('feedMin', l.napMin) + numRow('feedMax', l.napMax) + numRow('feedLimit', l.napLimit) : '')}
       ${toggleCard(l.rgoTitle, 'useRgo', 'toggleRgo', l.rgoHelp)}
       <div class="panel plain set-card">
@@ -2394,7 +2480,7 @@
     const f = state.timers.fall;
     if (f && f.startedAt) {
       live('sleep', fallSub());
-      if (state.view === 'fall') { live('clock', clockLabel(curPosMs(f))); live('since', sinceStartLabel(f)); live('seqcur', seqCurLabel(f)); }
+      if (state.view === 'fall') { live('clock', clockLabel(curPosMs(f))); live('since', sinceStartLabel(f)); live('series', seriesLabel(f)); live('seqcur', seqCurLabel(f)); }
     }
     ['sleep', 'eat'].forEach(type => {
       const a = state.timers[type];
@@ -2403,7 +2489,7 @@
       if (state.view === type) {
         live('clock', clockLabel(type === 'sleep' ? curPosMs(a) : elapsedMs(a)));
         live('since', sinceStartLabel(a));
-        if (type === 'sleep') live('seqcur', seqCurLabel(a));
+        if (type === 'sleep') { live('seqcur', seqCurLabel(a)); live('series', seriesLabel(a)); }
       } else if (state.view === otherType(type)) {
         live('chip', clockLabel(elapsedMs(a)));
       }

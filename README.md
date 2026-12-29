@@ -4,7 +4,7 @@ Application de suivi de bébé : **dodo, repas, cacas, remarques**, avec chronos
 C'est une appli web installable (PWA) en HTML / CSS / JavaScript pur, sans serveur : **toutes les données restent sur le téléphone**.
 
 > Ce fichier est tenu à jour à chaque modification de l'appli (voir « Journal des modifications » en bas).
-> Version actuelle du cache de l'appli : `little-tracker-v33` (fichier `sw.js`).
+> Version actuelle du cache de l'appli : `little-tracker-v34` (fichier `sw.js`).
 
 ---
 
@@ -55,13 +55,14 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - **Compteurs du jour** en haut, boutons Statistiques, Archives (disquette) et Paramètres (engrenage).
 - **Copier les données** : demande d'abord à quoi sert la copie : **« Les lire »** (texte lisible, comme avant) **« Un autre téléphone »** (texte codé avec les entrées de l'accueil, à coller dans Little Tracker sur l'autre téléphone, voir « Transfert entre téléphones ») ou **« Pour un tableur (Excel) »** (voir « Export pour tableur »). **Tout archiver** : retire toutes les entrées de l'accueil (elles restent dans les Archives).
 - Sur chaque entrée : ✎ pour modifier, **glisser vers la droite** pour la retirer de l'accueil, **Reprendre** pour relancer un chrono (voir règles).
-- L'écran est conçu pour tenir sans défiler sur un téléphone d'environ 800 px de haut.
+- L'écran est conçu pour tenir sans défiler sur un téléphone d'environ 750 px de haut ou plus (testé à 780 px, largeur Pixel 7). Le haut coloré des cartes est compact (pas d'espace vide sous « Lancer le chrono »). Les lignes de cartes gardent leur propre hauteur ; sur un écran plus grand, l'espace en plus est partagé entre les cartes.
 
 ### Dodo
 - Chrono avec (règles au § 4 « Positions pendant le dodo ») :
   - le **gros chrono** : la durée de la **position en cours** ;
   - **Début** : l'heure de début de la position en cours ;
   - **« Dodo commencé depuis »** : la durée cumulée de toutes les positions de ce dodo ;
+  - **« Série commencée depuis »** (juste en dessous) : le temps écoulé depuis le début du **premier dodo ou endormissement consécutif**. Deux chronos sont consécutifs si la fin de l'un et le début du suivant sont à **5 min ou moins** d'écart. La ligne n'apparaît que s'il y a au moins un dodo ou un endormissement juste avant le chrono en cours. Même ligne sur la page Endormissement ;
   - le panneau **🕐 Heure de départ** (boutons −5 −1 +1 +5 min), qui déplace le début de la position en cours. Il n'y a plus de panneau Timer sur le dodo.
 - **Type de sommeil (position)** : 🛏️ Couché, 🤗 Portage, 🤱 Au sein, 🚼 Poussette, 🤲 Bras. **Obligatoire** : sans type choisi, « Lancer le chrono » et « Compte à rebours » affichent « Choisissez d'abord un type de dodo ».
   - Avant le lancement : grille de 2 colonnes.
@@ -110,7 +111,7 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - **Heure de départ (+ / −)** : reculer l'heure de départ (−) **allonge** le temps mesuré de la même durée ; l'avancer (+) le **raccourcit**. L'heure de départ ne peut pas dépasser « maintenant » et le temps ne peut pas devenir négatif.
 - **Timer (+ / −)** (repas seulement) : change seulement le temps affiché, l'heure de départ ne bouge pas.
 - **Dodo et endormissement** : pas de Timer, et l'heure de départ suit les règles des positions (§ « Positions pendant le dodo »).
-- **Reprendre** : une entrée terminée depuis **moins de 20 minutes** peut être reprise. Un repas repart directement avec son temps.
+- **Reprendre** : une entrée dont l'**heure de fin** est passée depuis **moins de 20 minutes** peut être reprise (c'est la vraie heure d'arrêt qui compte, pas l'heure de début + la durée : un repas mis en pause reste donc reprenable 20 min après son arrêt). Un repas repart directement avec son temps.
 - **Reprendre un dodo ou un endormissement** : une fenêtre s'ouvre, par exemple « Arrêté à 14:37, il y a 12 min ». Elle propose trois choix :
   - **Ajouter les 12 min écoulées** : le temps depuis l'arrêt va à la **dernière position**, comme si le chrono ne s'était jamais arrêté ;
   - **Reprendre sans ce temps** : le chrono repart avec la durée enregistrée ;
@@ -129,7 +130,12 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - **Bouton ↩ « Annuler le dernier changement »** : petit bouton au bout de la ligne de la position en cours. Il apparaît après un changement de position et reste visible jusqu'au changement suivant (sans limite de temps). Un appui retire le dernier changement : la position d'avant revient et continue jusqu'à maintenant. Le bouton disparaît alors jusqu'au prochain changement (on n'annule qu'un changement à la fois). Il n'apparaît pas sur un dodo repris.
 - **Le total tombe juste** : la somme des positions est toujours égale à la durée du dodo (« Dodo commencé depuis »).
 - **Heure de départ de la position en cours** : le panneau 🕐 Heure de départ (−5 −1 +1 +5) déplace le début de la position en cours. La position d'avant s'allonge ou raccourcit d'autant, et le total ne change pas. Avec une seule position, c'est le début du dodo lui-même qui bouge : le total change.
-- **Heure de départ d'une position précédente** : toucher l'heure (soulignée en pointillés) d'une ligne de la séquence ouvre une petite fenêtre (position, heure, durée, boutons −5 −1 +1 +5 min, OK). Même règle : la position d'avant s'ajuste. Pour la première position, c'est le début du dodo qui bouge.
+- **Fenêtre « Position »** : toucher l'heure (soulignée en pointillés) d'une ligne de la séquence ouvre une fenêtre pour cette position :
+  - **Type de dodo** : les 5 positions, pour en changer le type ;
+  - **Heure de départ** (−5 −1 +1 +5 min) : la position d'avant s'ajuste. Pour la première position, c'est le début du dodo qui bouge ;
+  - **Durée** (−5 −1 +1 +5 min, positions terminées seulement) : la **position suivante s'ajuste** (elle commence plus tard ou plus tôt), le total ne change pas ;
+  - **🗑 Supprimer cette position** (s'il y a au moins 2 positions) : on choisit à chaque fois où va son temps : **À la position d'avant**, **À la position suivante** (le total ne change pas) ou **Retiré du total** (le début du dodo recule d'autant, le dodo est plus court). Seuls les choix possibles sont proposés (pas « d'avant » pour la première, pas « suivante » pour la position en cours). Supprimer la position en cours fait de la précédente la position en cours.
+  - Deux positions identiques qui se retrouvent côte à côte ne sont pas fusionnées.
 - **Jamais sous 0 min** : si un décalage rendrait une position négative, il s'arrête quand elle arrive à 0 min (elle reste dans la séquence). Un début ne peut pas dépasser « maintenant ».
 - Les minutes de chaque position sont arrondies de façon à ce que leur somme soit égale à la durée arrondie ; une position peut donc valoir **0 min**.
 - **Enregistrement** : un dodo garde le détail des positions s'il en a au moins 2 ; son type (étiquette, frise) est la **dernière** position.
@@ -216,6 +222,7 @@ Le curseur suit le **temps écoulé depuis la fin du dernier dodo** (barre dodo)
 - Les valeurs sont corrigées automatiquement pour respecter **min ≤ max ≤ limite** (les chiffres saisis restent tels quels dans les réglages).
 - Pendant un chrono dodo (ou repas), la barre correspondante indique « Bébé dort » (ou « Bébé mange ») et le curseur disparaît ; sans entrée, « Aucun dodo / repas enregistré ».
 - **Règle de la sieste courte** (barre dodo) : si le **dernier dodo a duré 35 minutes ou moins**, **chaque jalon (min, max, limite) est raccourci de 15 minutes** et la note orange « ⚡ Éveil raccourci de 15 min » s'affiche (35 min pile compte, 36 min non). Cette règle s'applique aussi à la frise du jour.
+- **Allongement du matin** (barre dodo, réglage, 0 par défaut) : après le dodo de nuit, **chaque jalon (min, max, limite) est allongé** de ces minutes. Le dodo de nuit est reconnu ainsi : le dernier dodo termine une série (dodos et endormissements consécutifs) qui a **commencé après l'heure « Dodo de nuit »** des réglages **ou avant 6h**, et il s'est **fini avant midi**. Aussi appliqué à la première sieste prévue dans la frise. Si le dernier dodo de cette série a duré 35 min ou moins, la règle de la sieste courte s'applique aussi (les deux s'additionnent).
 - **Jalon RGO** (réglage, désactivé par défaut) sur la barre des repas : un repère à **50 minutes** après la fin du repas ; avant, la mention « 🧍 Tenir bébé droit », une fois dépassé « ✅ TummyTime OK ». Le délai de 50 min est fixe.
 - Chaque barre s'active ou se désactive séparément ; si les deux sont désactivées, le cadre (et l'accès à la frise) disparaît.
 
@@ -262,7 +269,7 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 - **Vue d'un jour** (Tendances) : précédent revient aux 7 jours, puis à l'accueil.
 - **Fenêtre « Reprendre »** : précédent la ferme sans rien reprendre.
 - **Fenêtre « Dernier allaitement au sein … ? »** : précédent la ferme et revient au chrono, qui continue.
-- **Petite fenêtre « Heure de départ »** d'une position : précédent la ferme et reste sur le chrono.
+- **Fenêtre « Position »** (et son choix « Où va son temps ? ») : précédent la ferme et reste sur le chrono.
 - **Alerte d'écart** ouverte depuis la fenêtre de modification : précédent ferme seulement l'alerte et revient à la modification en cours.
 - Après « Réveil », « Se rendort » ou « 😪 Endormissement », le chrono d'avant n'existe plus : précédent revient à l'accueil.
 - Après un rechargement automatique de l'appli (mise à jour), un appui supplémentaire peut être nécessaire avant de quitter.
@@ -279,7 +286,7 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 | La durée modifie l'heure de fin | Activé | voir « Modifier une entrée » |
 | Consistance des cacas | Activé | liquide / purée / solide |
 | Compte à rebours avant le dodo | Activé, 15 min | de 1 à 180 min |
-| Temps optimal avant la sieste | Activé : 90 / 120 / 150 min | optimale min / optimale max / limite max (1 à 600) |
+| Temps optimal avant la sieste | Activé : 90 / 120 / 150 min, allongement du matin 0 min | optimale min / optimale max / limite max (1 à 600), allongement du matin (0 à 240) |
 | Temps optimal avant le repas | Activé : 120 / 180 / 210 min | mêmes champs |
 | Routine du soir et dodo de nuit | 18h00 / 19h00 / 17h00 | début de la routine / dodo de nuit / dernier repas hors routine |
 | RGO (reflux) | Désactivé | jalon à 50 min sur la barre des repas |
@@ -320,7 +327,7 @@ Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routin
 | `manifest.webmanifest` | nom, icônes, couleurs de l'appli |
 | `icons/` | `icon-180.png`, `icon-192.png`, `icon-512.png` |
 
-Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) et `v27 - 2026-12-17` (avant les positions et l'endormissement). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
+Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) `v27 - 2026-12-17` (avant les positions et l'endormissement) et `v33 - 2026-12-29` (avant les modifications du 29/12). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
 
 ### Principes du code
 - Rendu par `innerHTML`, actions par attributs `data-a` / `data-v`, champs par `data-i`.
@@ -339,6 +346,7 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
 
+- **2026-12-29** — **Reprendre** compté à partir de la vraie heure de fin. Fenêtre **Position** : changer le type et la durée d'une position, la supprimer (son temps va à la position d'avant, à la suivante ou est retiré du total, au choix). Ligne **« Série commencée depuis »** sur les chronos dodo et endormissement. Réglage **Allongement du matin** (barre dodo et frise). Accueil plus compact : plus d'espace vide dans les cartes, les boutons du bas sont visibles sans défiler. Version v33 gardée dans « Versions précédentes ».
 - **2026-12-17** — **Quantité par défaut de l'allaitement** : remplie à l'enregistrement selon la durée (minutes entières) et l'écart depuis le dernier allaitement au même sein. Les paliers sont 5h30 ou plus, 2h à 5h30 (160 ml au sein droit dès 16 min) et moins de 2h. Une fenêtre demande l'écart s'il n'y a aucun allaitement précédent sur ce sein. La quantité est recalculée après une reprise, sauf si elle a été tapée à la main.
 - **2026-12-17** — **Reprendre** un dodo ou un endormissement ouvre une fenêtre : ajouter ou non le temps écoulé depuis l'arrêt (il va à la dernière position). Les endormissements peuvent maintenant être repris (20 min). Si un autre chrono de sommeil tourne, la fenêtre prévient qu'il sera abandonné.
 - **2026-12-17** — Chronos dodo et endormissement : plus de panneau **Timer** ; le gros chrono montre la **position en cours** et son début ; « Dodo commencé depuis » / nouveau « Endormissement commencé depuis » = total des positions. L'**heure de départ** déplace le début de la position en cours ; une **petite fenêtre** (toucher l'heure d'une ligne) déplace celui d'une position précédente ; la position d'avant s'ajuste, jamais sous 0 min. Panneau Heure de départ ajouté à la page Endormissement. **Réveil définitif enregistre** l'endormissement ; **Abandonner** ne l'enregistre pas.

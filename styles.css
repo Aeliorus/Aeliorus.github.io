@@ -48,15 +48,15 @@ input[type=datetime-local] { color-scheme: dark; }
 .icon-btn svg { width: 26px; height: 26px; }
 
 /* cards */
-.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: stretch; margin-bottom: 12px; flex: 1 1 auto; grid-auto-rows: minmax(min-content, 1fr); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: stretch; margin-bottom: 12px; flex: 1 1 auto; grid-auto-rows: auto; }   /* rows keep their own height; extra screen height is shared out */
 .card { min-width: 0; background: var(--surface); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
 .card.wide { grid-column: 1 / -1; }
 /* while a card is open, rows keep their own height (the closed cards do not grow to match it) */
 .grid.has-open { grid-auto-rows: auto; align-items: start; }
-.card-main { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; border: none; background: var(--c); color: var(--ink-on); text-align: left; padding: 10px 12px; flex: 1 1 auto; justify-content: space-between; }
+.card-main { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; border: none; background: var(--c); color: var(--ink-on); text-align: left; padding: 8px 10px; flex: 0 0 auto; justify-content: flex-start; }   /* no empty space in the colored button */
 .card-main:active { filter: brightness(.94); }
 .card-top { display: flex; align-items: center; gap: 8px; }
-.card-dot { width: 32px; height: 32px; border-radius: 50%; background: rgba(0,0,0,.12); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.card-dot { width: 28px; height: 28px; border-radius: 50%; background: rgba(0,0,0,.12); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
 .card-arrow { font-size: 20px; opacity: .55; font-weight: 700; line-height: 1; }
 .card-title { font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: -.3px; line-height: 1.15; flex: 1; min-width: 0; }
 .card-sub { font-size: 12.5px; font-weight: 600; opacity: .78; font-variant-numeric: tabular-nums; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -522,3 +522,7 @@ body.dimmed .dimmable { opacity: .12; }
 .pos-edit b { font-size: 26px; color: var(--ink); }
 /* resume window: warning when a running sleep / falling asleep will be discarded */
 .resume-drop { color: #e0a36a; font-size: 13.5px; margin-top: 8px; }
+/* position window (tap on a time in the sequence): 5 compact types, delete button */
+.mode-opts.pos-modes { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.mode-opts.pos-modes button { padding: 7px 1px; font-size: 10.5px; gap: 3px; border-radius: 10px; }
+.pos-del { width: 100%; margin-top: 16px; border: 1.5px solid #6b3a3a; background: none; color: #d98a8a; border-radius: 12px; padding: 11px; font-size: 14px; font-weight: 700; }
