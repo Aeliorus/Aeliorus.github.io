@@ -80,10 +80,11 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 ### Repas
 - Chrono avec les mêmes réglages que le dodo.
 - **Biberon** : volume saisi à la main ou par boutons (en-cas 20 / 40 / 60 / 80 ml, biberons 100 à 200 ml, ajustements −10 −5 +5 +10). En onces : 0,5 à 2 oz et 3 à 8 oz, ajustements de 0,5 et 1 oz.
-- **Allaitement** : choix du sein (gauche / droit) et volume bu saisi à la main (boutons −20 / +20 ml, ou ±0,5 oz). Le volume est facultatif. S'il est laissé vide, il est **rempli automatiquement à l'enregistrement** selon la durée et le temps depuis le dernier allaitement au même sein (§ 4 « Quantité par défaut de l'allaitement »).
+- **Allaitement** : choix du sein (gauche / droit) et volume bu (boutons −20 / +20 ml, ou ±0,5 oz). Pendant le chrono, le champ montre le volume **calculé** du sein en cours (§ 4 « Quantité par défaut de l'allaitement ») ; le changer à la main le fige.
+- **Changement de sein pendant l'allaitement** : toucher l'autre sein crée une nouvelle ligne, sans arrêter le chrono (comme les positions du dodo). Chaque ligne montre le sein, l'heure de début, la durée et le volume. Chaque sein est **enregistré comme un allaitement à part** (§ 4 « Changement de sein »).
 - **Diversification** (3e mode, sans chrono) : une ligne par aliment (deux par défaut, bouton « + Ajouter un aliment »), avec une quantité libre facultative, une liste de propositions sous le champ et les 3 derniers repas proposés en tête. Bouton **Valider le repas** placé juste sous « Noter une remarque », et non en bas de l'écran, pour que le clavier du téléphone ne le cache pas.
 - Accès rapide « Noter une remarque » sans quitter le chrono.
-- Panneaux rétractables (un seul ouvert à la fois) : Timer, Heure de départ, Volume.
+- Panneaux rétractables (un seul ouvert à la fois) : Timer (biberon seulement), Heure de départ, Volume.
 
 ### Caca
 - Choix de la **taille** (petit, moyen, gros, très gros) et, si le réglage est actif, de la **consistance** (liquide, purée, solide), puis bouton **Valider**. Possibilité de signaler une **anomalie** (couleur, sang, autre avec précision).
@@ -109,7 +110,8 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 ### Chronos
 - **Dodo et repas sont indépendants** et peuvent tourner en même temps. Lancer l'un pendant que l'autre tourne ouvre une alerte : *arrêter l'autre et lancer celui-ci* / *garder les deux* / *annuler*.
 - **Heure de départ (+ / −)** : reculer l'heure de départ (−) **allonge** le temps mesuré de la même durée ; l'avancer (+) le **raccourcit**. L'heure de départ ne peut pas dépasser « maintenant » et le temps ne peut pas devenir négatif.
-- **Timer (+ / −)** (repas seulement) : change seulement le temps affiché, l'heure de départ ne bouge pas.
+- **Timer (+ / −)** (biberon seulement) : change seulement le temps affiché, l'heure de départ ne bouge pas.
+- **Allaitement** : pas de Timer ; le gros chrono, « Début » et l'heure de départ suivent le sein en cours (§ « Changement de sein »).
 - **Dodo et endormissement** : pas de Timer, et l'heure de départ suit les règles des positions (§ « Positions pendant le dodo »).
 - **Reprendre** : une entrée dont l'**heure de fin** est passée depuis **moins de 20 minutes** peut être reprise (c'est la vraie heure d'arrêt qui compte, pas l'heure de début + la durée : un repas mis en pause reste donc reprenable 20 min après son arrêt). Un repas repart directement avec son temps.
 - **Reprendre un dodo ou un endormissement** : une fenêtre s'ouvre, par exemple « Arrêté à 14:37, il y a 12 min ». Elle propose trois choix :
@@ -171,13 +173,33 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - **Changement de mode** (biberon, allaitement, diversification) : le volume repart à zéro. **Avant le lancement du chrono**, le volume saisi dans chaque mode est gardé en mémoire et revient quand on rebascule ; **une fois le chrono lancé**, cette mémoire est oubliée (rebasculer remet à zéro). Le réglage « type de repas par défaut » appliqué à un repas ouvert mais pas lancé suit la même règle.
 - Changer l'unité (ml / oz) convertit le volume saisi dans un chrono repas en cours, y compris celui gardé en mémoire (en onces, arrondi à 0,5 : un aller-retour ml → oz → ml peut donc décaler légèrement la valeur, par exemple 120 → 4 oz → 118 ml).
 
+### Changement de sein pendant l'allaitement
+- **Toucher l'autre sein** pendant le chrono commence une nouvelle ligne à partir de maintenant. Avant le lancement (ou tant qu'aucun sein n'est choisi), toucher un sein le choisit seulement.
+- **Une ligne par sein**, jamais plus de deux. Revenir sur un sein déjà pris **reprend sa ligne** : elle passe en dernier (c'est la ligne en cours) et continue. Exemple : Gauche 8 min → Droit 6 min → retour à Gauche 5 min donne **Droit 6 min**, puis **Gauche 13 min**.
+- **Gros chrono** : tout le temps passé sur le sein en cours (dans l'exemple, il repart de 8:00). **Début** : heure de la première prise de ce sein. **« Allaitement commencé depuis »** : le temps depuis le début de l'allaitement.
+- **Heure de départ (+ / −)** : déplace le début du sein en cours (la ligne d'avant s'ajuste, comme pour les positions du dodo).
+- **Annuler (↩)** et **10 secondes** : comme pour les positions du dodo. Un changement fait moins de 10 s après le début ou le changement précédent remplace celui-ci. Le bouton ↩ annule le dernier changement.
+- **Volume de chaque ligne** : calculé avec la règle ci-dessous, sur **toute la durée de la ligne**. Pour un sein repris, le palier est celui de sa première prise dans cet allaitement. Le volume se met à jour pendant le chrono. « — ml » veut dire que l'écart n'est pas encore connu (aucun allaitement avant sur ce sein : la fenêtre le demandera à l'arrêt).
+- **Champ « Volume bu au sein »** : volume du sein en cours. Le changer à la main (champ ou ±20) fige le volume de ce sein. Vider le champ revient au calcul.
+- **Fenêtre d'une ligne** (toucher son heure soulignée) :
+  - **Heure de départ** (−5 / −1 / +1 / +5 min) ;
+  - **Durée**, seulement pour la ligne terminée : la ligne suivante s'ajuste, le total ne change pas ;
+  - **Volume** : champ et −20 / +20 (le changer à la main le fige ; vide = calcul) ;
+  - **🗑 Supprimer ce sein** (seulement s'il y a deux lignes) : on choisit *À l'autre sein* (son temps passe à l'autre ligne) ou *Retiré du total* (le début de l'allaitement recule d'autant) ;
+  - on ne peut pas y changer le sein d'une ligne.
+  Le bouton précédent d'Android ferme la fenêtre.
+- **Enregistrement** : chaque ligne devient **un allaitement à part** (son sein, son heure de début et de fin, sa durée, son volume). Elles comptent donc pour **deux repas** dans le résumé et les statistiques.
+- **Pause** : l'heure réelle de chaque changement est gardée, une pause ne décale donc pas l'heure de début du sein suivant.
+- **Passer au biberon** pendant le chrono efface les lignes et les volumes des seins.
+- **Reprendre** un de ces allaitements reprend **seulement ce sein** (l'autre reste enregistré à part). Si on reprend alors l'autre sein, c'est une nouvelle ligne, et son écart est compté depuis la ligne enregistrée juste avant (palier « moins de 2h »).
+
 ### Quantité par défaut de l'allaitement
-- **Quand** : à l'enregistrement d'un allaitement (Arrêter, ou « arrêter l'autre chrono »), si **aucune quantité n'a été tapée à la main**. Une quantité tapée dans le chrono (champ, boutons ±, préréglages) ou changée dans la fenêtre de modification est toujours gardée.
-- **Écart** : temps entre la **fin du dernier allaitement enregistré au même sein** et le **début** de l'allaitement qu'on enregistre. On ne compte que les **minutes entières** de l'allaitement (3 min 40 s = 3 min).
+- **Quand** : pendant le chrono (volume affiché sur chaque ligne de sein) et à l'enregistrement, si **aucune quantité n'a été tapée à la main** pour ce sein. Une quantité tapée dans le chrono (champ, boutons ±, fenêtre d'une ligne) ou changée dans la fenêtre de modification est toujours gardée.
+- **Écart** : temps entre la **fin du dernier allaitement enregistré au même sein** et le **début** de la ligne de ce sein. On ne compte que les **minutes entières** de l'allaitement (3 min 40 s = 3 min).
 - **Écart de 5h30 ou plus** : 3 min ou moins → 40 ml ; 4-5 → 60 ; 6-7 → 80 ; 8-9 → 100 ; 10-11 → 120 ; 12-13 → 140 ; 14 min ou plus → 160 ml.
 - **Écart de 2h à 5h30** : 3 min ou moins → 20 ml ; 4-5 → 40 ; 6-7 → 60 ; 8-9 → 80 ; 10-11 → 100 ; 12-13 → 120 ; 14 min ou plus → 140 ml ; **16 min ou plus au sein droit seulement → 160 ml** (le sein gauche reste à 140).
 - **Écart de moins de 2h** : 5 min ou moins → 20 ml ; 6-7 → 40 ; 8-9 → 60 ; 10-11 → 80 ; 12 min ou plus → 100 ml.
-- **Aucun allaitement précédent sur ce sein** : à l'arrêt, après le choix du sein si besoin, une fenêtre demande « Dernier allaitement au sein gauche (ou droit) ? ».
+- **Aucun allaitement précédent sur ce sein** : à l'arrêt, après le choix du sein si besoin, une fenêtre demande « Dernier allaitement au sein gauche (ou droit) ? ». S'il y a deux lignes dans ce cas, une fenêtre s'ouvre pour chaque sein concerné, l'une après l'autre.
   - Choix : *Moins de 2h*, *2h à 5h30*, *5h30 ou plus*, ou *Ne rien remplir* (enregistré sans quantité).
   - Le choix est gardé avec l'allaitement.
   - Le bouton précédent d'Android ferme la fenêtre et revient au chrono, qui continue.
@@ -270,6 +292,7 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 - **Fenêtre « Reprendre »** : précédent la ferme sans rien reprendre.
 - **Fenêtre « Dernier allaitement au sein … ? »** : précédent la ferme et revient au chrono, qui continue.
 - **Fenêtre « Position »** (et son choix « Où va son temps ? ») : précédent la ferme et reste sur le chrono.
+- **Fenêtre « Sein »** (allaitement, et son choix « Où va le temps passé sur ce sein ? ») : précédent la ferme et reste sur le chrono.
 - **Alerte d'écart** ouverte depuis la fenêtre de modification : précédent ferme seulement l'alerte et revient à la modification en cours.
 - Après « Réveil », « Se rendort » ou « 😪 Endormissement », le chrono d'avant n'existe plus : précédent revient à l'accueil.
 - Après un rechargement automatique de l'appli (mise à jour), un appui supplémentaire peut être nécessaire avant de quitter.
@@ -327,7 +350,7 @@ Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routin
 | `manifest.webmanifest` | nom, icônes, couleurs de l'appli |
 | `icons/` | `icon-180.png`, `icon-192.png`, `icon-512.png` |
 
-Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) `v27 - 2026-12-17` (avant les positions et l'endormissement) et `v33 - 2026-12-29` (avant les modifications du 29/12). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
+Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) `v27 - 2026-12-17` (avant les positions et l'endormissement), `v33 - 2026-12-29` (avant les modifications du 29/12) et `v34 - 2026-12-30` (avant le changement de sein). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
 
 ### Principes du code
 - Rendu par `innerHTML`, actions par attributs `data-a` / `data-v`, champs par `data-i`.
@@ -346,6 +369,7 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
 
+- **2026-12-30** — **Changement de sein pendant l'allaitement**, sur le modèle des positions du dodo : une ligne par sein (heure, durée, volume), un sein repris rejoint sa ligne, ↩ et règle des 10 s, fenêtre d'une ligne (heure de départ, durée, volume, supprimer). Chaque sein est enregistré comme un allaitement à part. Le volume calculé s'affiche pendant le chrono. Plus de Timer pour l'allaitement ; le gros chrono suit le sein en cours. Version v34 gardée dans « Versions précédentes ».
 - **2026-12-29** — **Reprendre** compté à partir de la vraie heure de fin. Fenêtre **Position** : changer le type et la durée d'une position, la supprimer (son temps va à la position d'avant, à la suivante ou est retiré du total, au choix). Ligne **« Série commencée depuis »** sur les chronos dodo et endormissement. Réglage **Allongement du matin** (barre dodo et frise). Accueil plus compact : plus d'espace vide dans les cartes, les boutons du bas sont visibles sans défiler. Version v33 gardée dans « Versions précédentes ».
 - **2026-12-17** — **Quantité par défaut de l'allaitement** : remplie à l'enregistrement selon la durée (minutes entières) et l'écart depuis le dernier allaitement au même sein. Les paliers sont 5h30 ou plus, 2h à 5h30 (160 ml au sein droit dès 16 min) et moins de 2h. Une fenêtre demande l'écart s'il n'y a aucun allaitement précédent sur ce sein. La quantité est recalculée après une reprise, sauf si elle a été tapée à la main.
 - **2026-12-17** — **Reprendre** un dodo ou un endormissement ouvre une fenêtre : ajouter ou non le temps écoulé depuis l'arrêt (il va à la dernière position). Les endormissements peuvent maintenant être repris (20 min). Si un autre chrono de sommeil tourne, la fenêtre prévient qu'il sera abandonné.
