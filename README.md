@@ -204,6 +204,7 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
   - Le choix est gardé avec l'allaitement.
   - Le bouton précédent d'Android ferme la fenêtre et revient au chrono, qui continue.
 - La quantité est toujours enregistrée **en ml**, même si l'appli est réglée en oz. Elle reste modifiable dans la fenêtre de modification.
+- **Fenêtre de modification (✎) d'un allaitement** : si le volume n'a **pas été tapé à la main** (il vient de la règle, ou il est vide), il est **recalculé** dès qu'on change la **durée** (champs ou boutons ±), l'**heure de début**, l'**heure de fin** (qui change la durée) ou le **sein**. Le calcul utilise l'écart avec le dernier allaitement enregistré sur ce sein avant la nouvelle heure de début. Le choix fait dans la fenêtre « Dernier allaitement au sein … ? » ne vaut que pour son sein. Si l'écart n'est pas connu, le volume ne change pas. Un volume tapé à la main (champ, ou changement d'unité) n'est **jamais** recalculé.
 - **Allaitement repris** : une quantité remplie automatiquement est **recalculée** avec la durée finale. Une quantité tapée à la main est gardée.
 
 ### Diversification alimentaire
@@ -225,7 +226,7 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - Durée en heures / minutes / secondes avec boutons ±1 et ±5 min.
 - Dans les paramètres, un nombre tapé hors des limites (par exemple 999 min) est ignoré ; en quittant le champ, il reprend la dernière valeur valide.
 - Réglage **« La durée modifie l'heure de fin »** (actif par défaut). S'il est désactivé, seule la durée change ; si début + durée ne correspondent plus à l'heure de fin, une fenêtre propose *Continuer la modification* ou *Enregistrer tel quel*.
-- Le type de sommeil, la taille, la consistance, le sein, le volume, l'unité et le type de remarque se modifient aussi. Pour un dodo (ou un endormissement) à plusieurs positions, voir « Positions pendant le dodo ».
+- Le type de sommeil, la taille, la consistance, le sein, le volume, l'unité et le type de remarque se modifient aussi. Pour un allaitement, le volume calculé suit la durée, le début et le sein (voir « Quantité par défaut de l'allaitement »). Pour un dodo (ou un endormissement) à plusieurs positions, voir « Positions pendant le dodo ».
 
 ### Supprimer, archiver
 - **« Tout archiver »** et **« Effacer »** (par carte) retirent les entrées **de l'accueil seulement** : elles restent dans les **Archives**, qui alimentent aussi les statistiques et la frise.
@@ -350,7 +351,7 @@ Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routin
 | `manifest.webmanifest` | nom, icônes, couleurs de l'appli |
 | `icons/` | `icon-180.png`, `icon-192.png`, `icon-512.png` |
 
-Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) `v27 - 2026-12-17` (avant les positions et l'endormissement), `v33 - 2026-12-29` (avant les modifications du 29/12) et `v34 - 2026-12-30` (avant le changement de sein). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
+Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) `v27 - 2026-12-17` (avant les positions et l'endormissement), `v33 - 2026-12-29` (avant les modifications du 29/12), `v34 - 2026-12-30` (avant le changement de sein) et `v35 - 2026-12-30` (avant le recalcul du volume dans la modification). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
 
 ### Principes du code
 - Rendu par `innerHTML`, actions par attributs `data-a` / `data-v`, champs par `data-i`.
@@ -369,6 +370,7 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
 
+- **2026-12-30** — **Fenêtre de modification d'un allaitement** : un volume non tapé à la main est recalculé selon les règles quand on change la durée, le début, la fin ou le sein. Version v35 gardée dans « Versions précédentes ».
 - **2026-12-30** — **Changement de sein pendant l'allaitement**, sur le modèle des positions du dodo : une ligne par sein (heure, durée, volume), un sein repris rejoint sa ligne, ↩ et règle des 10 s, fenêtre d'une ligne (heure de départ, durée, volume, supprimer). Chaque sein est enregistré comme un allaitement à part. Le volume calculé s'affiche pendant le chrono. Plus de Timer pour l'allaitement ; le gros chrono suit le sein en cours. Version v34 gardée dans « Versions précédentes ».
 - **2026-12-29** — **Reprendre** compté à partir de la vraie heure de fin. Fenêtre **Position** : changer le type et la durée d'une position, la supprimer (son temps va à la position d'avant, à la suivante ou est retiré du total, au choix). Ligne **« Série commencée depuis »** sur les chronos dodo et endormissement. Réglage **Allongement du matin** (barre dodo et frise). Accueil plus compact : plus d'espace vide dans les cartes, les boutons du bas sont visibles sans défiler. Version v33 gardée dans « Versions précédentes ».
 - **2026-12-17** — **Quantité par défaut de l'allaitement** : remplie à l'enregistrement selon la durée (minutes entières) et l'écart depuis le dernier allaitement au même sein. Les paliers sont 5h30 ou plus, 2h à 5h30 (160 ml au sein droit dès 16 min) et moins de 2h. Une fenêtre demande l'écart s'il n'y a aucun allaitement précédent sur ce sein. La quantité est recalculée après une reprise, sauf si elle a été tapée à la main.

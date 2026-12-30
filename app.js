@@ -1126,6 +1126,7 @@
       origMis: entryEnd(e) - (e.timestamp + dur * 1000), mode: e.mode || '',
       seq: hasSeq(e) ? e.seq.map(p => ({ m: p.m, s: p.s })) : null,
       size: e.size || '', consistency: e.consistency || '', obs: e.obs || '', breast: !!e.breast, side: e.side || '',
+      autoMilk: !!e.breast && (!!e.milkAuto || !String(e.milk || '').trim()), milkGap: e.milkGap || '', origSide: e.side || '',
       solid: !!e.solid, items: e.solid ? [...(e.items || []).map(it => ({ name: it.name, qty: it.qty || '' })), ...emptyItems()].slice(0, Math.max(2, (e.items || []).length)) : null,
       ...durParts(dur)
     } });
@@ -1172,7 +1173,8 @@
           next.breast = true;
           if (d.side) next.side = d.side; else delete next.side;
           if (milk) { next.milk = milk; next.unit = d.unit; } else delete next.milk;
-          if (milk !== (l.milk || '') || d.unit !== (l.unit || d.unit)) delete next.milkAuto;
+          if (d.autoMilk) { if (milk) next.milkAuto = true; else delete next.milkAuto; }
+          else delete next.milkAuto;
         } else { next.milk = milk; next.unit = d.unit; }
       }
       return next;
@@ -1258,15 +1260,15 @@
     mismatchSave: () => commitEdit(),
     editCons: (v) => { patchDraft({ consistency: state.editDraft.consistency === v ? '' : v }); render(); },
     editSize: (v) => { patchDraft({ size: v }); render(); },
-    editSide: (v) => { patchDraft({ side: v }); render(); },
+    editSide: (v) => { patchDraft({ side: v }); refreshDraftMilk(); render(); },
     // shift the duration by v minutes (never below 0); the end time follows when the setting is on
     editDur: (v) => {
       const d = state.editDraft, secs = Math.max(0, Math.round(draftSecs(d) + v * 60));
       const start = new Date(d.dt).getTime();
       patchDraft({ ...durParts(secs), ...(isNaN(start) || !state.durLink ? {} : { endDt: toLocalInput(start + secs * 1000) }) });
-      render();
+      refreshDraftMilk(); render();
     },
-    editUnit: (v) => { patchDraft({ unit: v }); render(); },
+    editUnit: (v) => { patchDraft({ unit: v, autoMilk: false }); render(); },
     editObs: (v) => { patchDraft({ obs: v }); render(); },
     editMode: (v) => { patchDraft({ mode: v }); render(); },
     sleepMode: (v) => pickPosition(v),
@@ -1473,6 +1475,23 @@
     const keys = [...byKey.keys()].filter(k => k !== n);
     return [...keys.filter(k => k.startsWith(n)), ...keys.filter(k => !k.startsWith(n) && k.includes(n))].slice(0, 6).map(k => byKey.get(k));
   };
+  // breastfeed in the edit window: an amount not typed by hand is computed again from the rule when the length,
+  // the start or the side changes (the choice made in the window "Last breastfeed…" only counts for its own side)
+  const draftAutoMilk = (d) => {
+    if (!d || d.type !== 'eat' || !d.breast || d.solid || !d.autoMilk || !d.side) return null;
+    const start = new Date(d.dt).getTime();
+    if (isNaN(start)) return null;
+    const gap = breastGap(start, d.side, d.id) || (d.side === d.origSide && d.milkGap && d.milkGap !== 'none' ? d.milkGap : null);
+    return gap ? breastMl(gap, Math.round(draftSecs(d)), d.side) : null;
+  };
+  const refreshDraftMilk = (root) => {
+    const d = state.editDraft, m = draftAutoMilk(d);
+    if (m == null) return;
+    d.milk = String(m); d.unit = 'ml';
+    if (!root) return;
+    const el = root.querySelector('[data-i="editMilk"]'); if (el) el.value = d.milk;
+    root.querySelectorAll('.milk-row .pick.unit').forEach(b => b.classList.toggle('on-unit', b.dataset.v === 'ml'));
+  };
   const anyIng = (list) => (list || []).some(it => (it.name || '').trim());
   // when the setting is on, the end time follows start + duration while the user types
   const followEnd = (root) => {
@@ -1521,7 +1540,7 @@
       if (ln) root.querySelectorAll(`[data-lvol="${pe.side}"]`).forEach(el => { el.textContent = lineVolText(nt, ln); });
     },
     anomalyNote: (v) => { state.anomalyNote = v; },
-    editDt: (v, root) => { patchDraft({ dt: v }); followEnd(root); },
+    editDt: (v, root) => { patchDraft({ dt: v }); followEnd(root); refreshDraftMilk(root); },
     editEndDt: (v, root) => {
       patchDraft({ endDt: v });
       const d = state.editDraft, s = new Date(d.dt).getTime(), e = new Date(v).getTime();
@@ -1529,8 +1548,9 @@
       const dur = Math.max(0, Math.round((e - s) / 1000));
       Object.assign(d, durParts(dur));
       ['durH', 'durM', 'durS'].forEach(k => { const el = root.querySelector(`[data-i="edit_${k}"]`); if (el) el.value = d[k]; });
+      refreshDraftMilk(root);
     },
-    editMilk: (v) => patchDraft({ milk: v }),
+    editMilk: (v) => patchDraft({ milk: v, autoMilk: false }),   // typed by hand: no longer computed
     // positions of an entry in the edit window: the total follows, without redrawing (keeps the keyboard open)
     seqM: (v, root, el) => { const d = state.editDraft; d.seq = d.seq.map((p, i) => (i === +el.dataset.idx ? { ...p, m: v } : p)); },
     seqMin: (v, root, el) => {
@@ -1548,7 +1568,7 @@
     INPUTS['time_' + k] = (v) => { const t = /^(\d{1,2}):(\d{2})$/.exec(v); if (t) { state[k] = +t[1] * 60 + +t[2]; save(); } };
   });
   ['durH', 'durM', 'durS'].forEach(k => {
-    INPUTS['edit_' + k] = (v, root) => { patchDraft({ [k]: v }); followEnd(root); };
+    INPUTS['edit_' + k] = (v, root) => { patchDraft({ [k]: v }); followEnd(root); refreshDraftMilk(root); };
   });
 
   // ---------- "best time" bars on the home screen (sleep and feed) ----------
