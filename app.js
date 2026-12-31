@@ -8,7 +8,7 @@
     sleep: { c: '#8b93ff', ink: '#16122a', tx: '#aab1ff', shadow: '#4f55b8', dim: 'rgba(139,147,255,.4)', emoji: '🌙' },
     eat: { c: '#ffb14e', ink: '#2e1c08', tx: '#ffc06a', shadow: '#b87a2b', dim: 'rgba(255,177,78,.42)', emoji: '🍼' },
     poop: { c: '#e7895c', ink: '#2e1408', tx: '#f0a07a', shadow: '#a85c38', dim: 'rgba(231,137,92,.44)', emoji: '💩' },
-    obs: { c: '#c792ea', ink: '#2a1236', tx: '#d9b3f2', shadow: '#8a5aa8', emoji: '📝' },
+    obs: { c: '#c792ea', ink: '#2a1236', tx: '#d9b3f2', shadow: '#8a5aa8', emoji: '🩺' },
     fall: { c: '#9c98a8', ink: '#16141c', tx: '#b9b5c4', shadow: '#5e5a6b', emoji: '😪' }   // falling asleep again after a wake-up
   };
   const TYPES = ['sleep', 'eat', 'poop', 'obs'];          // the home cards
@@ -18,16 +18,63 @@
     { key: 'couche', emoji: '🛏️', fr: 'Couché', en: 'In bed' },
     { key: 'portage', emoji: '🤗', fr: 'Portage', en: 'Carried' },
     { key: 'sein', emoji: '🤱', fr: 'Au sein', en: 'At the breast' },
-    { key: 'poussette', emoji: '🚼', fr: 'Poussette', en: 'Stroller' },
+    { key: 'poussette', emoji: '🚼', fr: 'Poussette', en: 'Stroller', old: true },   // no longer offered (old entries keep it)
     { key: 'bras', emoji: '🤲', fr: 'Bras', en: 'In arms' }
   ];
+  const SLEEP_PICK = SLEEP_MODES.filter(m => !m.old);     // the type buttons
+  const modeChoices = (cur) => SLEEP_MODES.filter(m => !m.old || m.key === cur);
+  // type hierarchy: going down (at the breast > in arms = carried > in bed) means baby falls asleep ('D'),
+  // going up means baby wakes up ('E'); a new line on the same level keeps its state
+  const SLEEP_LEVEL = { sein: 3, bras: 2, portage: 2, poussette: 2, couche: 1 };
+  const SLEEP_LETTER = { couche: 'C', portage: 'P', sein: 'S', bras: 'B', poussette: 'T' };
+  const PHASE_PICTO = { D: '💤', E: '👀' };
+  // health card: spit-up and cough are logged with one tap; the others open a small window (form: true).
+  // old: no longer offered (entries already saved keep their name)
   const OBS_KINDS = [
     { key: 'spitup', emoji: '💧', fr: 'Régurgitation', en: 'Spit-up' },
-    { key: 'feedcry', emoji: '😭', fr: 'Pleurs pendant le repas', en: 'Crying during feed' },
-    { key: 'arch', emoji: '😣', fr: 'Grimaces ou dos cambré', en: 'Grimacing or arched back' },
-    { key: 'hiccup', emoji: '🫧', fr: 'Hoquet', en: 'Hiccups' },
     { key: 'cough', emoji: '😷', fr: 'Toux', en: 'Cough' },
-    { key: 'wakecry', emoji: '😢', fr: 'Réveil en pleurs', en: 'Woke up crying' }
+    { key: 'vaccine', emoji: '💉', fr: 'Vaccin', en: 'Vaccine', form: true },
+    { key: 'med', emoji: '💊', fr: 'Médicament', en: 'Medicine', form: true },
+    { key: 'fever', emoji: '🌡️', fr: 'Fièvre', en: 'Fever', form: true },
+    { key: 'vomit', emoji: '🤮', fr: 'Vomi', en: 'Vomit', form: true },
+    { key: 'feedcry', emoji: '😭', fr: 'Pleurs pendant le repas', en: 'Crying during feed', old: true },
+    { key: 'arch', emoji: '😣', fr: 'Grimaces ou dos cambré', en: 'Grimacing or arched back', old: true },
+    { key: 'hiccup', emoji: '🫧', fr: 'Hoquet', en: 'Hiccups', old: true },
+    { key: 'wakecry', emoji: '😢', fr: 'Réveil en pleurs', en: 'Woke up crying', old: true }
+  ];
+  const OBS_PICK = OBS_KINDS.filter(k => !k.old);
+  const obsKindOf = (key) => OBS_KINDS.find(k => k.key === key);
+  const VOMIT_SIZES = ['small', 'medium', 'large'];
+  // French vaccination schedule (2026): mandatory first, then recommended or depending on the situation;
+  // brands: optional second choice
+  const VACCINES = [
+    { key: 'hexa', must: true, fr: 'Hexavalent (diphtérie, tétanos, polio, coqueluche, Hib, hépatite B)', en: 'Hexavalent (diphtheria, tetanus, polio, whooping cough, Hib, hepatitis B)', brands: ['Infanrix Hexa', 'Vaxelis', 'Hexyon'] },
+    { key: 'pneumo', must: true, fr: 'Pneumocoque', en: 'Pneumococcal', brands: ['Prevenar 20', 'Vaxneuvance', 'Prevenar 13'] },
+    { key: 'menb', must: true, fr: 'Méningocoque B', en: 'Meningococcal B', brands: ['Bexsero'] },
+    { key: 'menacwy', must: true, fr: 'Méningocoques ACWY', en: 'Meningococcal ACWY', brands: ['Nimenrix', 'MenQuadfi'] },
+    { key: 'ror', must: true, fr: 'ROR (rougeole, oreillons, rubéole)', en: 'MMR (measles, mumps, rubella)', brands: ['M-M-RvaxPro', 'Priorix'] },
+    { key: 'menc', must: true, fr: 'Méningocoque C (ancien calendrier)', en: 'Meningococcal C (former schedule)', brands: ['Neisvac', 'Menjugate'] },
+    { key: 'rota', fr: 'Rotavirus', en: 'Rotavirus', brands: ['Rotarix', 'RotaTeq'] },
+    { key: 'rsv', fr: 'VRS / bronchiolite (anticorps)', en: 'RSV / bronchiolitis (antibody)', brands: ['Beyfortus'] },
+    { key: 'flu', fr: 'Grippe', en: 'Flu', brands: ['Vaxigrip', 'Influvac', 'Fluenz'] },
+    { key: 'dtcap', fr: 'Rappel DTCaP (6 ans)', en: 'DTaP-IPV booster (6 years)', brands: ['Tetravac', 'Infanrix Tetra'] },
+    { key: 'hepb', fr: 'Hépatite B seule (naissance, selon situation)', en: 'Hepatitis B alone (birth, depending on situation)', brands: ['Engerix B10', 'HBVaxPro 5'] },
+    { key: 'bcg', fr: 'BCG (tuberculose)', en: 'BCG (tuberculosis)', brands: ['BCG AJVaccines'] },
+    { key: 'hepa', fr: 'Hépatite A', en: 'Hepatitis A', brands: ['Havrix 720', 'Avaxim 80'] },
+    { key: 'varicella', fr: 'Varicelle', en: 'Chickenpox', brands: ['Varivax', 'Varilrix'] },
+    { key: 'covid', fr: 'Covid-19', en: 'Covid-19', brands: ['Comirnaty'] }
+  ];
+  const DOSES = ['1', '2', '3', 'r'];
+  // medicines proposed while typing (French, English); anything else can be typed
+  const MEDS = [
+    ['Doliprane', 'Doliprane'], ['Efferalgan', 'Efferalgan'], ['Dafalgan', 'Dafalgan'], ['Paracétamol', 'Paracetamol'],
+    ['Advil', 'Advil'], ['Nurofen', 'Nurofen'], ['Ibuprofène', 'Ibuprofen'], ['Vitamine D', 'Vitamin D'], ['ZymaD', 'ZymaD'],
+    ['Adrigyl', 'Adrigyl'], ['Vitamine K', 'Vitamin K'], ['Gaviscon nourrisson', 'Gaviscon infant'], ['Gélopectose', 'Gelopectose'],
+    ['Inexium', 'Inexium'], ['Oméprazole', 'Omeprazole'], ['Mopral', 'Mopral'], ['Smecta', 'Smecta'],
+    ['Soluté de réhydratation (SRO)', 'Oral rehydration solution'], ['Adiaril', 'Adiaril'], ['Sérum physiologique', 'Saline solution'],
+    ['Amoxicilline', 'Amoxicillin'], ['Clamoxyl', 'Clamoxyl'], ['Augmentin', 'Augmentin'], ['Ventoline', 'Ventolin'],
+    ['Célestène', 'Celestene'], ['Probiotique (BioGaia)', 'Probiotic (BioGaia)'], ['Calmosine', 'Calmosine'], ['Dexeryl', 'Dexeryl'],
+    ['Bepanthen', 'Bepanthen'], ['Mitosyl', 'Mitosyl'], ['Fer (Ferrostrane)', 'Iron (Ferrostrane)'], ['Fluor', 'Fluoride']
   ];
   const CONSISTENCIES = [
     { key: 'liquid', emoji: '💧', fr: 'Liquide', en: 'Liquid' },
@@ -117,8 +164,8 @@
     fr: {
       sleeping: 'Dodo', eating: 'Repas', pooping: 'Caca',
       tapStart: 'Lancer le chrono', tapPoop: 'Enregistrer',
-      noSleep: 'Aucun dodo enregistré.', noEat: 'Aucun repas enregistré.', noPoop: 'Aucun caca enregistré.', noObs: 'Aucune remarque notée.',
-      copySleep: 'Copier les dodos', copyEat: 'Copier les repas', copyPoop: 'Copier les cacas', copyObs: 'Copier les remarques', clear: 'Effacer',
+      noSleep: 'Aucun dodo enregistré.', noEat: 'Aucun repas enregistré.', noPoop: 'Aucun caca enregistré.', noObs: 'Aucun événement de santé noté.',
+      copySleep: 'Copier les dodos', copyEat: 'Copier les repas', copyPoop: 'Copier les cacas', copyObs: 'Copier la santé', clear: 'Effacer',
       copyAll: 'Copier les données', deleteAll: 'Tout archiver',
       cancel: 'Annuler', save: 'Enregistrer', edit: 'Modifier',
       dateTime: 'Date et heure', duration: 'Durée', size: 'Taille', milkLabel: 'Lait dans le biberon',
@@ -126,7 +173,7 @@
       menu: 'Menu', discard: 'Abandonner', start: 'Lancer le chrono', stop: 'Arrêter et enregistrer',
       pause: 'Pause', resume: 'Reprendre', ready: 'Prêt', recording: 'En cours', paused: 'En pause',
       feeding: 'Repas', sleepingNow: 'Dodo', breastfeeding: 'Allaitement', bottle: 'Biberon', left: 'Gauche', right: 'Droit', endTime: 'Heure de fin',
-      whichSide: 'Quel sein ?', chronoAdjust: 'Timer', startAdjust: 'Heure de départ', obsQuick: 'Noter une remarque',
+      whichSide: 'Quel sein ?', chronoAdjust: 'Timer', startAdjust: 'Heure de départ', obsQuick: 'Santé',
       sleepType: 'Type de dodo', sleepNone: 'Choisir…',
       settings: 'Paramètres', archive: 'Archives', language: 'Langue', volumeUnit: 'Unité de volume',
       durLink: 'La durée modifie l’heure de fin',
@@ -140,20 +187,25 @@
       no7: 'Aucune donnée sur les 7 derniers jours.', tapDay: 'Appuyez sur un jour pour voir le détail sur 24 h',
       d7: '7 jours', noDay: 'Aucune entrée ce jour pour cette vue.', today: 'Auj.',
       hSleep: 'Sommeil · 7 derniers jours', hMilk: 'Lait · 7 derniers jours', hPoop: 'Cacas · 7 derniers jours',
-      wSleep: 'Dodo', wPoop: 'Caca', wObs: 'Remarque',
+      wSleep: 'Dodo', wPoop: 'Caca', wObs: 'Santé',
       anomaly: 'Anomalie', anomalyKind: 'Type d’anomalie', anomalyPlaceholder: 'Précisez l’anomalie',
       anomLabel: 'Anomalie', anomColor: 'couleur', anomBlood: 'sang', anomOther: 'autre', anomOtherBtn: 'Autre', anomColorBtn: 'Couleur', anomBloodBtn: 'Sang',
-      delAllTitle: 'Tout archiver ?', delAllBody: 'Toutes les entrées (dodos, repas, cacas, remarques) quittent l’accueil. Elles restent consultables dans les Archives.',
-      clearTitle: { sleep: 'Effacer les dodos ?', eat: 'Effacer les repas ?', poop: 'Effacer les cacas ?', obs: 'Effacer les remarques ?' },
+      delAllTitle: 'Tout archiver ?', delAllBody: 'Toutes les entrées (dodos, repas, cacas, santé) quittent l’accueil. Elles restent consultables dans les Archives.',
+      clearTitle: { sleep: 'Effacer les dodos ?', eat: 'Effacer les repas ?', poop: 'Effacer les cacas ?', obs: 'Effacer la santé ?' },
       clearBody: 'Ces entrées seront définitivement supprimées. Action irréversible.',
       delAllCta: 'Tout archiver', clearCta: 'Effacer',
-      kind: { sleep: 'dodo', eat: 'repas', poop: 'caca', obs: 'remarque', fall: 'endormissement' },
+      kind: { sleep: 'dodo', eat: 'repas', poop: 'caca', obs: 'santé', fall: 'endormissement' },
       copied: 'Copié dans le presse-papiers', copyFail: 'Accès au presse-papiers impossible',
       nothingCopy: 'Rien à copier', entryUpdated: 'Entrée mise à jour', badDate: 'Entrez une date et heure valides',
       allDeleted: 'Toutes les données archivées', cleared: 'Effacé',
-      obs: 'Remarques', obsSub: 'Noter une remarque',
-      obsWhat: 'Que se passe-t-il ?', obsHint: 'Un appui enregistre à l’heure actuelle', obsKind: 'Remarque',
-      obsLogged: 'Remarque notée ✓',
+      obs: 'Santé', obsSub: 'Noter un événement de santé',
+      obsWhat: 'Que se passe-t-il ?', obsHint: 'Régurgitation et Toux : un appui enregistre à l’heure actuelle', obsKind: 'Type',
+      obsLogged: 'Santé : noté ✓',
+      vaxPick: 'Quel vaccin ?', vaxMust: 'Obligatoires', vaxRec: 'Recommandés ou selon la situation', vaxChange: 'Changer',
+      vaxBrand: 'Nom du vaccin (facultatif)', doseLbl: 'Dose (facultatif)', doseName: { 1: '1re dose', 2: '2e dose', 3: '3e dose', r: 'Rappel' },
+      medLbl: 'Médicament', medPh: 'Nom du médicament', medQty: 'Quantité (facultatif)', medQtyPh: 'ex. 2,5 ml ou 4 gouttes', medRecent: 'Derniers médicaments',
+      tempLbl: 'Température (facultatif)', tempPh: 'ex. 38,5',
+      needVax: 'Choisissez un vaccin', needMed: 'Indiquez le nom du médicament', badTemp: 'Température entre 34 et 43 °C',
       poopLogged: 'Caca enregistré 💩',
       allEntries: 'Toutes les entrées', actions: 'Actions', less: 'Réduire', showActions: 'Afficher les actions',
       feedDefault: 'Type de repas par défaut', feedDefaultHelp: 'Choix présélectionné à l’ouverture d’un nouveau repas ; modifiable à tout moment dans le chrono.',
@@ -187,6 +239,8 @@
       seriesSince: (t) => `Série commencée depuis ${t}`,
       posTitle: 'Position', posDur: 'Durée', posDelete: '🗑 Supprimer cette position', posDelTitle: 'Où va son temps ?',
       posDelPrev: 'À la position d’avant', posDelNext: 'À la position suivante', posDelTotal: 'Retiré du total',
+      phaseName: { D: 'Dodo', E: 'Endormissement' }, phaseRun: { D: 'Dodo en cours', E: 'Endormissement en cours' }, dTotal: (t) => `Dodo total ${t}`, sleepState: 'État',
+      startMinus: (n) => `Heure de départ ${n} min plus tôt`, startPlus: (n) => `Heure de départ ${n} min plus tard`,
       bLineTitle: 'Sein', bVolume: 'Volume', bDelete: '🗑 Supprimer ce sein', bDelTitle: 'Où va le temps passé sur ce sein ?', bDelOther: 'À l’autre sein',
       fillTitle: (side) => `Dernier allaitement au sein ${side} ?`, fillBody: 'Aucun allaitement n’est enregistré sur ce sein : choisissez pour remplir la quantité.',
       fillGaps: { lt2: 'Moins de 2h', mid: '2h à 5h30', ge5: '5h30 ou plus' }, fillNone: 'Ne rien remplir',
@@ -234,8 +288,8 @@
     en: {
       sleeping: 'Sleeping', eating: 'Eating', pooping: 'Pooping',
       tapStart: 'Start the timer', tapPoop: 'Log it now',
-      noSleep: 'No sleeps logged yet.', noEat: 'No feeds logged yet.', noPoop: 'No poops logged yet.', noObs: 'No remarks logged yet.',
-      copySleep: 'Copy sleep data', copyEat: 'Copy feed data', copyPoop: 'Copy poop data', copyObs: 'Copy notes', clear: 'Clear',
+      noSleep: 'No sleeps logged yet.', noEat: 'No feeds logged yet.', noPoop: 'No poops logged yet.', noObs: 'No health events logged yet.',
+      copySleep: 'Copy sleep data', copyEat: 'Copy feed data', copyPoop: 'Copy poop data', copyObs: 'Copy health data', clear: 'Clear',
       copyAll: 'Copy all data', deleteAll: 'Archive all',
       cancel: 'Cancel', save: 'Save', edit: 'Edit',
       dateTime: 'Date & time', duration: 'Duration', size: 'Size', milkLabel: 'Milk in the bottle',
@@ -243,7 +297,7 @@
       menu: 'Menu', discard: 'Discard', start: 'Start timer', stop: 'Stop & save',
       pause: 'Pause', resume: 'Resume', ready: 'Ready', recording: 'Recording', paused: 'Paused',
       feeding: 'Feeding', sleepingNow: 'Sleeping', breastfeeding: 'Breastfeeding', bottle: 'Bottle', left: 'Left', right: 'Right', endTime: 'End time',
-      whichSide: 'Which side?', chronoAdjust: 'Timer', startAdjust: 'Start time', obsQuick: 'Log a remark',
+      whichSide: 'Which side?', chronoAdjust: 'Timer', startAdjust: 'Start time', obsQuick: 'Health',
       sleepType: 'Sleep type', sleepNone: 'Choose…',
       settings: 'Settings', archive: 'Archive', language: 'Language', volumeUnit: 'Volume unit',
       durLink: 'Duration changes the end time',
@@ -257,20 +311,25 @@
       no7: 'No data in the last 7 days yet.', tapDay: 'Tap a day to see its 24-hour view',
       d7: '7 days', noDay: 'No entries on this day for this view.', today: 'Today',
       hSleep: 'Sleep · last 7 days', hMilk: 'Milk · last 7 days', hPoop: 'Poops · last 7 days',
-      wSleep: 'Sleep', wPoop: 'Poop', wObs: 'Note',
+      wSleep: 'Sleep', wPoop: 'Poop', wObs: 'Health',
       anomaly: 'Anomaly', anomalyKind: 'Anomaly type', anomalyPlaceholder: 'Describe the anomaly',
       anomLabel: 'Anomaly', anomColor: 'color', anomBlood: 'blood', anomOther: 'other', anomOtherBtn: 'Other', anomColorBtn: 'Color', anomBloodBtn: 'Blood',
-      delAllTitle: 'Archive everything?', delAllBody: 'Every sleep, feed, poop and note entry leaves the home screen. They stay available in the Archive.',
-      clearTitle: { sleep: 'Clear sleep data?', eat: 'Clear feed data?', poop: 'Clear poop data?', obs: 'Clear notes?' },
+      delAllTitle: 'Archive everything?', delAllBody: 'Every sleep, feed, poop and health entry leaves the home screen. They stay available in the Archive.',
+      clearTitle: { sleep: 'Clear sleep data?', eat: 'Clear feed data?', poop: 'Clear poop data?', obs: 'Clear health data?' },
       clearBody: 'This permanently removes these entries. This can’t be undone.',
       delAllCta: 'Archive all', clearCta: 'Clear',
-      kind: { sleep: 'sleep', eat: 'feed', poop: 'poop', obs: 'note', fall: 'falling asleep' },
+      kind: { sleep: 'sleep', eat: 'feed', poop: 'poop', obs: 'health', fall: 'falling asleep' },
       copied: 'Copied to clipboard', copyFail: 'Couldn’t access clipboard',
       nothingCopy: 'Nothing to copy', entryUpdated: 'Entry updated', badDate: 'Enter a valid date & time',
       allDeleted: 'All data archived', cleared: 'Cleared',
-      obs: 'Notes', obsSub: 'Log a remark',
-      obsWhat: 'What’s happening?', obsHint: 'One tap logs it at the current time', obsKind: 'Remark',
-      obsLogged: 'Note logged ✓',
+      obs: 'Health', obsSub: 'Log a health event',
+      obsWhat: 'What’s happening?', obsHint: 'Spit-up and Cough: one tap logs it at the current time', obsKind: 'Type',
+      obsLogged: 'Health: logged ✓',
+      vaxPick: 'Which vaccine?', vaxMust: 'Mandatory', vaxRec: 'Recommended or depending on the situation', vaxChange: 'Change',
+      vaxBrand: 'Vaccine name (optional)', doseLbl: 'Dose (optional)', doseName: { 1: '1st dose', 2: '2nd dose', 3: '3rd dose', r: 'Booster' },
+      medLbl: 'Medicine', medPh: 'Medicine name', medQty: 'Amount (optional)', medQtyPh: 'e.g. 2.5 ml or 4 drops', medRecent: 'Recent medicines',
+      tempLbl: 'Temperature (optional)', tempPh: 'e.g. 38.5',
+      needVax: 'Choose a vaccine', needMed: 'Type the medicine name', badTemp: 'Temperature between 34 and 43 °C',
       poopLogged: 'Poop logged 💩',
       allEntries: 'All entries', actions: 'Actions', less: 'Show less', showActions: 'Show actions',
       feedDefault: 'Default feed type', feedDefaultHelp: 'Preselected when a new feed is opened; can still be changed at any time in the timer.',
@@ -304,6 +363,8 @@
       seriesSince: (t) => `Series started ${t} ago`,
       posTitle: 'Position', posDur: 'Length', posDelete: '🗑 Delete this position', posDelTitle: 'Where does its time go?',
       posDelPrev: 'To the position before', posDelNext: 'To the next position', posDelTotal: 'Removed from the total',
+      phaseName: { D: 'Sleep', E: 'Falling asleep' }, phaseRun: { D: 'Asleep', E: 'Falling asleep' }, dTotal: (t) => `Total sleep ${t}`, sleepState: 'State',
+      startMinus: (n) => `Start time ${n} min earlier`, startPlus: (n) => `Start time ${n} min later`,
       bLineTitle: 'Breast', bVolume: 'Volume', bDelete: '🗑 Delete this breast', bDelTitle: 'Where does the time on this breast go?', bDelOther: 'To the other breast',
       fillTitle: (side) => `Last breastfeed on the ${side} side?`, fillBody: 'No breastfeed is logged on this side: pick one to fill in the amount.',
       fillGaps: { lt2: 'Less than 2h', mid: '2h to 5h30', ge5: '5h30 or more' }, fillNone: 'Leave it empty',
@@ -389,7 +450,7 @@
     anomalyOn: false, anomalyKind: null, anomalyNote: '',
     toast: '', deleteTarget: null, editDraft: null, shareChoice: false, importOpen: false, importText: '', importInfo: null,
     metric: 'sleep', selectedDay: null, archiveFilter: 'all', archiveSort: 'desc',
-    poopPicker: false, poopSel: emptyPoopSel(), obsPicker: false, switchPrompt: null, sidePrompt: null, solidRecentOpen: false, expanded: {}
+    poopPicker: false, poopSel: emptyPoopSel(), obsPicker: false, obsForm: null, switchPrompt: null, sidePrompt: null, solidRecentOpen: false, expanded: {}
   };
   // Upgrade data saved by older builds and make sure every saved value is valid.
   (function migrate() {
@@ -408,6 +469,13 @@
       te.gaps = te.side && te.milkGap ? { [te.side]: te.milkGap } : {};
       te.milk = ''; te.seq = te.seq || [];
     }
+    // the falling-asleep page no longer exists: a running falling asleep becomes a sleep timer on 'E' lines;
+    // the lines of a sleep timer from an older version are asleep ('D')
+    const ts0 = state.timers.sleep, tf = state.timers.fall;
+    if (tf && tf.startedAt && !(ts0 && ts0.startedAt)) state.timers.sleep = { ...tf, type: 'sleep', phase: 'E', seq: (tf.seq || []).map(p => ({ ...p, p: p.p || 'E' })) };
+    else if (ts0 && !ts0.phase) { ts0.phase = ts0.startedAt ? 'D' : 'E'; ts0.seq = (ts0.seq || []).map(p => ({ ...p, p: p.p || 'D' })); }
+    state.timers.fall = null;
+    if (state.view === 'fall') state.view = 'sleep';
     if ((state.view === 'sleep' || state.view === 'eat' || state.view === 'fall') && !state.timers[state.view]) state.view = 'home';
     if (!['home', 'sleep', 'eat', 'fall', 'graphs', 'archive', 'settings', 'plan'].includes(state.view)) state.view = 'home';
     ['durLink', 'useCons', 'useCountdown', 'useNap', 'useFeedBar'].forEach(k => { if (typeof state[k] !== 'boolean') state[k] = true; });
@@ -459,7 +527,25 @@
   const durParts = (secs) => ({ durH: String(Math.floor(secs / 3600)), durM: String(Math.floor((secs % 3600) / 60)), durS: String(secs % 60) });
   const hasDuration = (type) => type !== 'poop' && type !== 'obs';
   const obsLabel = (key) => { const k = OBS_KINDS.find(x => x.key === key); return k ? (fr() ? k.fr : k.en) : ''; };
-  const obsEmoji = (key) => { const k = OBS_KINDS.find(x => x.key === key); return k ? k.emoji : '📝'; };
+  const obsEmoji = (key) => { const k = OBS_KINDS.find(x => x.key === key); return k ? k.emoji : '🩺'; };
+  const vaxOf = (k) => VACCINES.find(v => v.key === k);
+  const vaxName = (k) => { const v = vaxOf(k); return v ? (fr() ? v.fr : v.en) : ''; };
+  const tempText = (t) => (fr() ? String(t).replace('.', ',') : String(t));
+  // the details of a health entry, one value per spreadsheet cell (empty ones kept so the columns line up)
+  const obsFields = (e) => {
+    const l = L();
+    if (e.obs === 'fever') return [e.temp ? tempText(e.temp) : ''];
+    if (e.obs === 'vomit') return [e.size ? l[e.size] || e.size : ''];
+    if (e.obs === 'vaccine') return [vaxName(e.vax), e.vaxBrand || '', e.dose ? l.doseName[e.dose] || '' : ''];
+    if (e.obs === 'med') return [e.med || '', e.medQty || ''];
+    return [];
+  };
+  const obsDetail = (e) => {
+    const f = obsFields(e);
+    if (e.obs === 'fever' && f[0]) f[0] += ' °C';
+    return f.filter(Boolean).join(' · ');
+  };
+  const obsLine = (e) => { const d = obsDetail(e); return `${obsLabel(e.obs)}${d ? ' · ' + d : ''}`; };
   const anomalyLabelFor = (e) => {
     if (!e.anomaly) return '';
     if (e.anomaly === 'other') return (e.anomalyNote || '').trim() || L().anomOther;
@@ -490,10 +576,28 @@
   // whole minutes of each position, rounded on the running total so they add up to the rounded total (0 min is possible)
   const seqMins = (seq) => { let acc = 0; return seq.map(p => { const a = Math.round(acc / 60); acc += p.s || 0; return { m: p.m, min: Math.round(acc / 60) - a }; }); };
   // "Au sein (7 mins), Bras (1 min), Couché (132 mins)"
-  const seqText = (e) => seqMins(seqOf(e)).map(p => `${sleepModeLabel(p.m)} (${p.min} ${p.min > 1 ? 'mins' : 'min'})`).join(', ');
+  const seqText = (e) => (phasedEntry(e)
+    ? seqMins(e.seq).map((p, i) => `${L().phaseName[e.seq[i].p || 'D']} ${sleepModeLabel(p.m).toLowerCase()} (${p.min} min)`).join(', ')
+    : seqMins(seqOf(e)).map(p => `${sleepModeLabel(p.m)} (${p.min} ${p.min > 1 ? 'mins' : 'min'})`).join(', '));
   // "🤱 7 min › 🤲 4 min › 🛏️ 132 min" under a row
-  const seqShort = (e) => seqMins(seqOf(e)).map(p => { const m = sleepModeOf(p.m); return `${m ? m.emoji : ''} ${p.min} min`; }).join(' › ');
+  const seqShort = (e) => seqMins(seqOf(e)).map((p, i) => { const m = sleepModeOf(p.m), ph = phasedEntry(e) ? PHASE_PICTO[e.seq[i].p || 'D'] : ''; return `${ph}${m ? m.emoji : ''} ${p.min} min`; }).join(' › ');
   const hasSeq = (e) => Array.isArray(e.seq) && e.seq.length > 1;
+  // new sleeps: one entry for the whole timer, each line with its state p ('D' asleep, 'E' falling asleep / awake)
+  const phasedEntry = (e) => !!(e && e.type === 'sleep' && Array.isArray(e.seq) && e.seq.some(p => p.p));
+  const linesOf = (e) => {
+    const p0 = e.type === 'fall' ? 'E' : 'D', q = seqOf(e);
+    return q.length ? q.map(p => ({ m: p.m, s: p.s || 0, p: p.p || p0 })) : [{ m: '', s: e.duration || 0, p: p0 }];
+  };
+  // time asleep of an entry (an old falling-asleep entry has none)
+  const sleepSecs = (e) => (!e || e.type !== 'sleep' ? 0 : phasedEntry(e) ? e.seq.reduce((t, p) => t + (p.p === 'D' ? p.s || 0 : 0), 0) : (e.duration || 0));
+  // the lines placed in time (the last one ends at the saved end)
+  const sleepSegs = (e) => {
+    const ls = linesOf(e);
+    let t = e.timestamp;
+    return ls.map((p, i) => { const a = t; t += p.s * 1000; return { start: a, end: i === ls.length - 1 ? Math.max(a, entryEnd(e)) : t, p: p.p, m: p.m }; });
+  };
+  // end of the last line asleep (baby is awake since then); null when there is none
+  const lastAsleepEnd = (e) => { const d = sleepSegs(e).filter(x => x.p === 'D'); return d.length ? d[d.length - 1].end : null; };
 
   // Spreadsheet line: fields separated by ";" and no units; an empty field keeps the columns in place.
   // Date day/month, hours H:MM (24 h), durations in whole minutes, decimal comma in French.
@@ -503,13 +607,15 @@
     const mins = (sec) => String(Math.round((sec || 0) / 60)), txt = (v) => String(v == null ? '' : v).replace(/;/g, ',').replace(/[\r\n]+/g, ' ');
     const num = (v) => { const t = String(v == null ? '' : v).trim(); return fr() ? t.replace('.', ',') : t; };
     let f;
-    if (e.type === 'sleep') f = [l.wSleep, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), seqText(e)];
+    const rhm = (ts) => hm(Math.round(ts / 60000) * 60000);
+    if (phasedEntry(e)) f = [`${l.wSleep} ${mins(sleepSecs(e))}min`, day, rhm(e.timestamp), rhm(entryEnd(e)), ...sleepSegs(e).map(x => `${x.p}${SLEEP_LETTER[x.m] || ''}${rhm(x.start)}`)];
+    else if (e.type === 'sleep') f = [l.wSleep, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), seqText(e)];
     else if (e.type === 'fall') f = [l.fallTitle, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), seqText(e)];
     else if (e.type === 'eat' && e.solid) f = [l.solid, day, hm(e.timestamp), (e.items || []).map(ingText).join(' + ')];
     else if (e.type === 'eat' && e.breast) f = [l.breastfeeding, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), num(e.milk), e.side ? sideLabel(e.side).toLowerCase() : ''];
     else if (e.type === 'eat') f = [l.bottle, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), num(e.milk)];
     else if (e.type === 'poop') f = [l.wPoop, day, hm(e.timestamp), e.size ? (l[e.size] || e.size) : '', consLabel(e.consistency), ...(e.anomaly ? [anomalyLabelFor(e).replace(/^./, c => c.toUpperCase())] : [])];
-    else f = [l.wObs, day, hm(e.timestamp), obsLabel(e.obs)];
+    else f = [l.wObs, day, hm(e.timestamp), obsLabel(e.obs), ...obsFields(e)];
     return f.map(txt).join(';');
   };
   const lineFor = (e) => {
@@ -522,7 +628,8 @@
       const anom = e.anomaly ? ` • ${l.anomLabel} : ${anomalyLabelFor(e)}` : '';
       return `${l.wPoop} · ${date} · ${time}${size}${anom}`;
     }
-    if (e.type === 'obs') return `${l.wObs} · ${date} · ${time} · ${obsLabel(e.obs)}`;
+    if (e.type === 'obs') return `${l.wObs} · ${date} · ${time} · ${obsLine(e)}`;
+    if (phasedEntry(e)) return `${l.wSleep} · ${date} · ${time} · ${end} · ${Math.round(sleepSecs(e) / 60)}min · ${seqText(e)}`;
     if (e.type === 'sleep') return `${l.wSleep} · ${date} · ${time} · ${end} · ${durMin}min${hasSeq(e) ? ` · ${seqText(e)}` : e.mode ? ` · ${sleepModeLabel(e.mode)}` : ''}`;
     if (e.type === 'fall') return `${l.fallTitle} · ${date} · ${time} - ${end} · ${durMin}min${seqOf(e).length ? ` · ${seqText(e)}` : ''}`;
     if (e.solid) return `${l.solid} · ${date} · ${time} · ${solidNames(e)}`;
@@ -550,7 +657,10 @@
   // which lasts from the last change to now, so the positions always add up to the measured time
   const seqUsed = (a) => (a.seq || []).reduce((t, p) => t + (p.s || 0), 0);
   const posKey = (a) => (a.type === 'eat' ? a.side : a.mode);
-  const timerSeq = (a) => (posKey(a) ? [...(a.seq || []), { m: posKey(a), s: Math.max(0, Math.round(elapsedMs(a) / 1000) - seqUsed(a)) }] : []);
+  const timerSeq = (a) => (posKey(a) ? [...(a.seq || []), { m: posKey(a), s: Math.max(0, Math.round(elapsedMs(a) / 1000) - seqUsed(a)), ...(a.type !== 'eat' ? { p: a.phase || 'D' } : {}) }] : []);
+  // running sleep: time asleep so far (lines 'D')
+  const timerDSecs = (a) => timerSeq(a).reduce((t, p) => t + (p.p === 'D' ? p.s : 0), 0);
+  const dTotalLabel = (a) => L().dTotal(minsText(Math.floor(timerDSecs(a) / 60)));
   // sleep / falling asleep: the big timer shows the current position (from its own start)
   const curPosMs = (a) => Math.max(0, elapsedMs(a) - seqUsed(a) * 1000);
   const curPosStart = (a) => a.startedAt + seqUsed(a) * 1000;
@@ -613,7 +723,7 @@
   };
   const clockTime = (ts) => timeOf(ts, { hour: '2-digit', minute: '2-digit' });
   // "● Recording · 05:12 · from 11:32 PM" for the home cards
-  const runningSub = (a) => `${a.running ? '● ' + L().recording : '❚❚ ' + L().paused} · ${clockLabel(elapsedMs(a))} · ${L().fromTime} ${clockTime(a.startedAt)}`;
+  const runningSub = (a) => `${a.running ? '● ' + (a.type === 'sleep' ? L().phaseName[a.phase || 'D'] : L().recording) : '❚❚ ' + L().paused} · ${clockLabel(elapsedMs(a))} · ${L().fromTime} ${clockTime(a.startedAt)}`;
   // from 19:30 until 06:00 a sleep starts as "Couché" (can still be changed)
   const defaultSleepMode = () => {
     const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
@@ -623,7 +733,7 @@
   const sleepModeLabel = (key) => { const m = sleepModeOf(key); return m ? (fr() ? m.fr : m.en) : ''; };
   const freshTimer = (type) => {
     const breast = type === 'eat' && state.feedDefault === 'breast';
-    return { type, startedAt: null, running: false, accMs: 0, lastStart: 0, milk: '', breast, mode: type === 'sleep' ? defaultSleepMode() : '', seq: [] };
+    return { type, startedAt: null, running: false, accMs: 0, lastStart: 0, milk: '', breast, mode: type === 'sleep' ? defaultSleepMode() : '', seq: [], ...(type === 'sleep' ? { phase: 'E' } : {}) };
   };
   // ----- default amount of a breastfeed (ml), from its length and the time since the last one on the same side -----
   // gap: 'ge5' (5h30 or more), 'mid' (2h to 5h30), 'lt2' (less than 2h); only whole minutes count
@@ -718,7 +828,8 @@
     if ((a.type === 'sleep' || a.type === 'fall') && a.mode) {
       entry.mode = a.mode;
       const seq = timerSeq(a);
-      if (seq.length > 1) { seq[seq.length - 1].s = Math.max(0, entry.duration - seqUsed(a)); entry.seq = seq; }
+      // a sleep keeps every line with its state (even a single one)
+      if (a.type === 'sleep' || seq.length > 1) { seq[seq.length - 1].s = Math.max(0, entry.duration - seqUsed(a)); entry.seq = seq; }
     }
     return entry;
   };
@@ -809,11 +920,66 @@
     set({ logs: [entry, ...state.logs], archive: upsertArchive(entry) });
     showToast(L().poopLogged);
   };
+  const OBS_FIELDS = ['vax', 'vaxBrand', 'dose', 'med', 'medQty', 'temp', 'size'];
+  const emptyObsForm = (kind) => ({ kind, vax: '', vaxBrand: '', dose: '', med: '', medQty: '', temp: '', size: '' });
+  // the fields a kind keeps (cleaned); an error message when something required is missing
+  const obsValues = (kind, src) => {
+    const v = {}, t = (x) => String(x || '').trim();
+    if (kind === 'vaccine') { if (t(src.vax)) v.vax = t(src.vax); if (t(src.vaxBrand)) v.vaxBrand = t(src.vaxBrand); if (DOSES.includes(src.dose)) v.dose = src.dose; }
+    if (kind === 'med') { if (t(src.med)) v.med = t(src.med).slice(0, 100); if (t(src.medQty)) v.medQty = t(src.medQty).slice(0, 50); }
+    if (kind === 'fever' && t(src.temp)) v.temp = String(Math.round(parseFloat(t(src.temp).replace(',', '.')) * 10) / 10);
+    if (kind === 'vomit' && VOMIT_SIZES.includes(src.size)) v.size = src.size;
+    return v;
+  };
+  const obsError = (kind, src) => {
+    const l = L(), t = String(src.temp || '').trim().replace(',', '.');
+    if (kind === 'vaccine' && !vaxOf(src.vax)) return l.needVax;
+    if (kind === 'med' && !String(src.med || '').trim()) return l.needMed;
+    if (kind === 'fever' && t && !(/^\d+(\.\d+)?$/.test(t) && +t >= 34 && +t <= 43)) return l.badTemp;
+    return '';
+  };
   const logObsKind = (key) => {
+    const k = obsKindOf(key);
+    if (k && k.form) return upd({ obsPicker: false, obsForm: emptyObsForm(key) });
     const entry = { id: 'o' + Date.now(), type: 'obs', timestamp: Date.now(), obs: key };
     state.obsPicker = false;
     set({ logs: [entry, ...state.logs], archive: upsertArchive(entry) });
     showToast(L().obsLogged);
+  };
+  const saveObsForm = () => {
+    const f = state.obsForm;
+    if (!f) return;
+    const err = obsError(f.kind, f);
+    if (err) return showToast(err);
+    const entry = { id: 'o' + Date.now(), type: 'obs', timestamp: Date.now(), obs: f.kind, ...obsValues(f.kind, f) };
+    state.obsForm = null;
+    set({ logs: [entry, ...state.logs], archive: upsertArchive(entry) });
+    showToast(L().obsLogged);
+  };
+  // the health window being filled: the new-entry window or the edit window
+  const obsSrc = (scope) => (scope === 'edit' ? state.editDraft : state.obsForm);
+  const patchObs = (scope, p) => { if (scope === 'edit') patchDraft(p); else state.obsForm = { ...state.obsForm, ...p }; };
+  const splitV = (v) => { const i = String(v).indexOf('|'); return [String(v).slice(0, i), String(v).slice(i + 1)]; };
+  // medicines matching what is typed: those already entered, then the built-in list; starting matches first
+  const medMatches = (q) => {
+    const n = norm(q.trim());
+    if (!n) return [];
+    const byKey = new Map();
+    state.archive.filter(e => e.type === 'obs' && e.med).forEach(e => byKey.set(norm(e.med), e.med));
+    MEDS.forEach(f => { const name = fr() ? f[0] : f[1]; if (!byKey.has(norm(name))) byKey.set(norm(name), name); });
+    const keys = [...byKey.keys()].filter(k => k !== n);
+    return [...keys.filter(k => k.startsWith(n)), ...keys.filter(k => !k.startsWith(n) && k.includes(n))].slice(0, 6).map(k => byKey.get(k));
+  };
+  // the last 3 different medicines given (name and amount)
+  const recentMeds = () => {
+    const seen = new Set(), out = [];
+    for (const e of sortDesc(state.archive.filter(x => x.type === 'obs' && x.med))) {
+      const key = norm(e.med) + '|' + norm(e.medQty || '');
+      if (seen.has(key)) continue;
+      seen.add(key); out.push({ med: e.med, medQty: e.medQty || '' });
+      if (out.length === 3) break;
+    }
+    return out;
   };
 
   // Start-time buttons: moving the start later (+) shortens the measured time by the same amount,
@@ -857,6 +1023,14 @@
     if (i < seq.length) { seq[i].m = m; setTimerOf(type, { ...a, seq }); }
     else if (i === seq.length) setTimerOf(type, { ...a, mode: m });
   };
+  // state of position i of a running sleep ('D' asleep / 'E' falling asleep)
+  const setPosPhase = (type, i, p) => {
+    const a = state.timers[type];
+    if (!a || !a.startedAt || (p !== 'D' && p !== 'E')) return;
+    const seq = (a.seq || []).map(q => ({ ...q }));
+    if (i < seq.length) { seq[i].p = p; setTimerOf(type, { ...a, seq }); }
+    else if (i === seq.length) setTimerOf(type, { ...a, phase: p });
+  };
   // delete position i; its time goes to the position before ('prev'), the next one ('next') or leaves the total
   // ('total': the start of the timer moves later). Deleting the current position makes the one before current.
   const deletePos = (type, i, how) => {
@@ -867,13 +1041,13 @@
     const own = cur ? Math.floor(curPosMs(a) / 1000) : seq[i].s;
     const next = { ...a, swAt: 0, canUndo: false };
     if (how === 'prev' && i > 0) {
-      if (cur) next.mode = seq.pop().m;                // the one before becomes current and keeps going
+      if (cur) { const q = seq.pop(); next.mode = q.m; if (q.p) next.phase = q.p; }   // the one before becomes current and keeps going
       else { seq[i - 1].s += own; seq.splice(i, 1); }
     } else if (how === 'next' && !cur) {
       if (i + 1 < seq.length) seq[i + 1].s += own;     // (the current position grows on its own)
       seq.splice(i, 1);
     } else if (how === 'total') {
-      if (cur) next.mode = seq.pop().m; else seq.splice(i, 1);
+      if (cur) { const q = seq.pop(); next.mode = q.m; if (q.p) next.phase = q.p; } else seq.splice(i, 1);
       Object.assign(next, { startedAt: a.startedAt + own * 1000, accMs: el - own * 1000, lastStart: Date.now() });
     } else return render();
     next.seq = seq;
@@ -919,6 +1093,25 @@
     done.push({ m: a.side, s: Math.max(0, Math.round(elapsedMs(a) / 1000) - seqUsed(a)), e: now });
     setTimerOf('eat', { ...a, side: v, seq: done, swAt: now, canUndo: true });
   };
+  // length of the current breast side (+ / − d minutes), its start staying: the time is added to / taken from the
+  // current passage, then (going down) from its earlier passages on the same side, latest first, down to 0 min
+  const bumpCurSide = (d) => {
+    const a = state.timers.eat;
+    if (!sideTimer(a)) return;
+    const el = elapsedMs(a), now = Date.now();
+    if (d >= 0) return setTimerOf('eat', { ...a, accMs: el + d * 60000, lastStart: now });
+    let need = -d * 60000;
+    const fromCur = Math.min(need, Math.floor(Math.max(0, el - seqUsed(a) * 1000) / 1000) * 1000);
+    need -= fromCur;
+    const seq = (a.seq || []).map(p => ({ ...p }));
+    let fromSeq = 0;
+    for (let i = seq.length - 1; i >= 0 && need > 0; i--) {
+      if (seq[i].m !== a.side) continue;
+      const take = Math.min(need, seq[i].s * 1000);
+      seq[i].s -= take / 1000; need -= take; fromSeq += take;
+    }
+    setTimerOf('eat', { ...a, seq, accMs: el - fromCur - fromSeq, lastStart: now });
+  };
   const setLineVol = (k, v) => { const a = state.timers.eat; if (a) setTimerOf('eat', { ...a, vol: { ...(a.vol || {}), [k]: v } }); };
   // Timer buttons: change the time shown on the main timer; the start time is untouched.
   const bumpTimer = (d) => {
@@ -957,14 +1150,17 @@
     if (e.milkAuto) active.milkAuto = true;
     if (e.milkGap) active.milkGap = e.milkGap;
     if (e.type === 'eat' && e.breast) Object.assign(active, { milk: '', vol: e.side && e.milk && !e.milkAuto ? { [e.side]: e.milk } : {}, gaps: e.side && e.milkGap ? { [e.side]: e.milkGap } : {}, resumedSide: e.side || '' });
-    // a falling asleep keeps its first position for "Fell back asleep"
-    if (e.type === 'fall') active.prevMode = hasSeq(e) ? e.seq[0].m : e.mode || '';
-    const timers = { ...state.timers, [e.type]: active };
+    const tt = e.type === 'fall' ? 'sleep' : e.type;
+    if (sleepish(e.type)) {
+      const ls = linesOf(e), last = ls[ls.length - 1];
+      Object.assign(active, { type: 'sleep', seq: ls.slice(0, -1), mode: last.m || e.mode || '', phase: last.p });
+    }
+    const timers = { ...state.timers, [tt]: active };
     if (sleepish(e.type)) {
       state.panel = null;
       resumeConflicts().forEach(t => { if (t !== e.type) timers[t] = null; });
     }
-    set({ logs: state.logs.filter(l => l.id !== id), timers, view: e.type, ...(e.type === 'eat' && e.unit ? { unit: e.unit } : {}) });
+    set({ logs: state.logs.filter(l => l.id !== id), timers, view: tt, ...(e.type === 'eat' && e.unit ? { unit: e.unit } : {}) });
   };
 
   const copyType = (type) => {
@@ -1027,7 +1223,7 @@
     } catch (e) { return false; }
   };
   // keep only the fields an entry can have, with the right kinds of values
-  const ENTRY_STR = ['id', 'type', 'mode', 'unit', 'side', 'size', 'consistency', 'anomaly', 'anomalyNote', 'obs', 'milk'];
+  const ENTRY_STR = ['id', 'type', 'mode', 'unit', 'side', 'size', 'consistency', 'anomaly', 'anomalyNote', 'obs', 'milk', 'vax', 'vaxBrand', 'dose', 'med', 'medQty', 'temp'];
   const ENTRY_NUM = ['timestamp', 'trueStartedAt', 'duration', 'endTimestamp'];
   const cleanEntry = (x) => {
     if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id || x.id.length > 60 || !ENTRY_TYPES.includes(x.type) || !Number.isFinite(x.timestamp)) return null;
@@ -1038,7 +1234,7 @@
     if (x.solid === true) e.solid = true;
     if (x.milkAuto === true) e.milkAuto = true;
     if (['lt2', 'mid', 'ge5', 'none'].includes(x.milkGap)) e.milkGap = x.milkGap;
-    if (Array.isArray(x.seq)) { const q = x.seq.filter(p => p && typeof p.m === 'string' && Number.isFinite(p.s) && p.s >= 0).slice(0, 200).map(p => ({ m: p.m.slice(0, 20), s: Math.round(p.s) })); if (q.length > 1) e.seq = q; }
+    if (Array.isArray(x.seq)) { const q = x.seq.filter(p => p && typeof p.m === 'string' && Number.isFinite(p.s) && p.s >= 0).slice(0, 200).map(p => ({ m: p.m.slice(0, 20), s: Math.round(p.s), ...(p.p === 'D' || p.p === 'E' ? { p: p.p } : {}) })); if (q.length > 1 || q.some(p => p.p)) e.seq = q; }
     if (Array.isArray(x.items)) e.items = cleanItems(x.items.filter(it => it && typeof it === 'object').map(it => ({ name: String(it.name || '').slice(0, 100), qty: String(it.qty || '').slice(0, 50) })));
     return e;
   };
@@ -1093,25 +1289,46 @@
   // Touched within 10 s of the start or of the previous change, it replaces it instead
   // (and merges with the one before when it goes back to it). Before the start it is only the choice.
   // The last change can be undone (↩ button) until the next one.
+  // the state of a new line: down the hierarchy = asleep ('D'), up = awake ('E'), same level = unchanged
+  const nextPhase = (from, to, p) => { const a = SLEEP_LEVEL[from] || 0, b = SLEEP_LEVEL[to] || 0; return !a || !b || a === b ? p : b < a ? 'D' : 'E'; };
   const pickPosition = (v) => {
     const a = curT();
     if (!a || !sleepModeOf(v)) return;
     if (!a.startedAt) return patchTimer({ mode: v });
     if (v === a.mode) return;
+    const now = Date.now(), done = (a.seq || []).map(p => ({ ...p })), ph = a.phase || 'D';
+    if (now - (a.swAt || 0) < SWITCH_FIX_MS) {
+      const prev = done[done.length - 1];
+      if (!prev) return patchTimer({ mode: v });                    // right after the start: only the choice
+      const p2 = nextPhase(prev.m, v, prev.p || 'D');
+      if (prev.m === v && (prev.p || 'D') === p2) { done.pop(); return patchTimer({ mode: v, phase: p2, seq: done, swAt: 0, canUndo: false }); }
+      return patchTimer({ mode: v, phase: p2 });
+    }
+    done.push({ m: a.mode, s: Math.max(0, Math.round(elapsedMs(a) / 1000) - seqUsed(a)), p: ph });
+    patchTimer({ mode: v, phase: nextPhase(a.mode, v, ph), seq: done, swAt: now, canUndo: true });
+  };
+  // the Sleep / Falling asleep toggle: before the start only the choice; while it runs a new line starts now
+  // (same rules as a type change: within 10 s it replaces the last change, ↩ undoes it)
+  const pickPhase = (v) => {
+    const a = state.timers.sleep;
+    if (!a || (v !== 'D' && v !== 'E')) return;
+    if (!a.startedAt) return setTimerOf('sleep', { ...a, phase: v });
+    if (v === (a.phase || 'D')) return;
     const now = Date.now(), done = (a.seq || []).map(p => ({ ...p }));
     if (now - (a.swAt || 0) < SWITCH_FIX_MS) {
-      if (done.length && done[done.length - 1].m === v) { done.pop(); return patchTimer({ mode: v, seq: done, swAt: 0, canUndo: false }); }
-      return patchTimer({ mode: v });
+      const prev = done[done.length - 1];
+      if (prev && prev.m === a.mode && (prev.p || 'D') === v) { done.pop(); return setTimerOf('sleep', { ...a, phase: v, seq: done, swAt: 0, canUndo: false }); }
+      return setTimerOf('sleep', { ...a, phase: v });
     }
-    done.push({ m: a.mode, s: Math.max(0, Math.round(elapsedMs(a) / 1000) - seqUsed(a)) });
-    patchTimer({ mode: v, seq: done, swAt: now, canUndo: true });
+    done.push({ m: a.mode, s: Math.max(0, Math.round(elapsedMs(a) / 1000) - seqUsed(a)), p: a.phase || 'D' });
+    setTimerOf('sleep', { ...a, phase: v, seq: done, swAt: now, canUndo: true });
   };
   // ↩ undo the last change: the previous position comes back and goes on until now
   const undoPosition = () => {
     const a = curT();
     if (!a || !a.canUndo || !(a.seq && a.seq.length)) return;
     const done = a.seq.map(p => ({ ...p })), prev = done.pop();
-    patchTimer({ [a.type === 'eat' ? 'side' : 'mode']: prev.m, seq: done, swAt: 0, canUndo: false });
+    patchTimer({ [a.type === 'eat' ? 'side' : 'mode']: prev.m, ...(a.type !== 'eat' ? { phase: prev.p || 'D' } : {}), seq: done, swAt: 0, canUndo: false });
   };
   // panel open on a timer page: the sleep type panel is open unless another one was picked ('' = all closed)
   const openPanel = () => (state.panel == null && ((state.view === 'sleep' && isStarted('sleep')) || (state.view === 'fall' && state.timers.fall)) ? 'mode' : state.panel);
@@ -1124,14 +1341,19 @@
     upd({ editDraft: {
       id, type: e.type, dt: toLocalInput(e.timestamp), endDt: toLocalInput(entryEnd(e)), milk: e.milk || '', unit: e.unit || 'ml',
       origMis: entryEnd(e) - (e.timestamp + dur * 1000), mode: e.mode || '',
-      seq: hasSeq(e) ? e.seq.map(p => ({ m: p.m, s: p.s })) : null,
+      seq: hasSeq(e) || phasedEntry(e) ? e.seq.map(p => ({ m: p.m, s: p.s, ...(p.p ? { p: p.p } : {}) })) : null,
       size: e.size || '', consistency: e.consistency || '', obs: e.obs || '', breast: !!e.breast, side: e.side || '',
+      vax: e.vax || '', vaxBrand: e.vaxBrand || '', dose: e.dose || '', med: e.med || '', medQty: e.medQty || '', temp: e.temp || '',
       autoMilk: !!e.breast && (!!e.milkAuto || !String(e.milk || '').trim()), milkGap: e.milkGap || '', origSide: e.side || '',
       solid: !!e.solid, items: e.solid ? [...(e.items || []).map(it => ({ name: it.name, qty: it.qty || '' })), ...emptyItems()].slice(0, Math.max(2, (e.items || []).length)) : null,
       ...durParts(dur)
     } });
   };
   // with several positions the duration is their sum
+  const draftTotalText = (d) => {
+    const t = `${L().seqTotal} : ${durLabel(draftSecs(d))}`;
+    return d.seq && d.seq.some(p => p.p) ? `${t} · ${L().dTotal(durLabel(d.seq.reduce((a, p) => a + (p.p === 'D' ? p.s || 0 : 0), 0)))}` : t;
+  };
   const draftSecs = (d) => (d.seq ? d.seq.reduce((t, p) => t + (p.s || 0), 0) : (parseFloat(d.durH) || 0) * 3600 + (parseFloat(d.durM) || 0) * 60 + (parseFloat(d.durS) || 0));
   // gap between the saved end time and start + duration (ms); null when it does not apply
   const draftMismatch = (d) => {
@@ -1144,6 +1366,7 @@
     const d = state.editDraft, ts = new Date(d.dt).getTime();
     if (!d.dt || isNaN(ts)) return showToast(L().badDate);
     if (d.solid && !cleanItems(d.items).length) return showToast(L().solidEmpty);
+    if (d.type === 'obs') { const err = obsError(d.obs, d); if (err) return showToast(err); }
     // warn only when this edit created a new gap (entries from timers can already differ slightly)
     const mis = draftMismatch(d);
     if (mis != null && Math.abs(mis) > 60000 && Math.abs(mis - (d.origMis || 0)) > 60000) return upd({ mismatchPrompt: true });
@@ -1161,9 +1384,9 @@
         next.endTimestamp = !isNaN(endTs) ? endTs : ts + next.duration * 1000;
       }
       if (l.type === 'poop') { next.size = d.size || ''; if (d.consistency) next.consistency = d.consistency; else delete next.consistency; }
-      if (l.type === 'obs') next.obs = d.obs || l.obs;
+      if (l.type === 'obs') { next.obs = d.obs || l.obs; OBS_FIELDS.forEach(k => delete next[k]); Object.assign(next, obsValues(next.obs, d)); }
       if (l.type === 'sleep' || l.type === 'fall') {
-        if (d.seq) { next.seq = d.seq.map(p => ({ m: p.m, s: p.s })); next.mode = d.seq[d.seq.length - 1].m; }
+        if (d.seq) { next.seq = d.seq.map(p => ({ m: p.m, s: p.s, ...(p.p ? { p: p.p } : {}) })); next.mode = d.seq[d.seq.length - 1].m; }
         else if (d.mode) next.mode = d.mode; else delete next.mode;
       }
       if (l.type === 'eat' && l.solid) { next.items = cleanItems(d.items); next.endTimestamp = ts; next.trueStartedAt = ts; }
@@ -1228,6 +1451,14 @@
     logObs: () => upd({ obsPicker: true }),
     cancelObs: () => upd({ obsPicker: false }),
     obsKind: logObsKind,
+    cancelObsForm: () => upd({ obsForm: null }),
+    saveObsForm,
+    obsVax: (v) => { const [sc, k] = splitV(v), src = obsSrc(sc), vx = vaxOf(k); patchObs(sc, { vax: k, vaxBrand: vx && vx.brands.includes(src.vaxBrand) ? src.vaxBrand : '' }); render(); },
+    obsBrand: (v) => { const [sc, b] = splitV(v); patchObs(sc, { vaxBrand: obsSrc(sc).vaxBrand === b ? '' : b }); render(); },
+    obsDose: (v) => { const [sc, d] = splitV(v); patchObs(sc, { dose: obsSrc(sc).dose === d ? '' : d }); render(); },
+    obsSize: (v) => { const [sc, z] = splitV(v); patchObs(sc, { size: obsSrc(sc).size === z ? '' : z }); render(); },
+    pickMed: (v) => { const [sc, name] = splitV(v); patchObs(sc, { med: name }); render(); },
+    useMed: (v) => { const [sc, i] = splitV(v), m = recentMeds()[+i]; if (m) { patchObs(sc, { med: m.med, medQty: m.medQty }); render(); } },
     cancelPoop: () => upd({ poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '' }),
     // size and consistency are only picked here; "Confirm" saves the entry
     poopSize: (v) => upd({ poopSel: { ...state.poopSel, size: state.poopSel.size === v ? '' : v } }),
@@ -1272,6 +1503,8 @@
     editObs: (v) => { patchDraft({ obs: v }); render(); },
     editMode: (v) => { patchDraft({ mode: v }); render(); },
     sleepMode: (v) => pickPosition(v),
+    sleepPhase: (v) => pickPhase(v),
+    posPhase: (v) => { const pe = state.posEdit; if (pe && !pe.side) setPosPhase(pe.type, pe.idx, v); },
     undoPosition: () => undoPosition(),
     // small window to move the start of one position (tap on its time in the sequence)
     posEdit: (v) => upd({ posEdit: state.view === 'eat' ? { type: 'eat', side: v } : { type: state.view, idx: +v } }),
@@ -1284,8 +1517,12 @@
     posType: (v) => { const pe = state.posEdit; if (pe) setPosType(pe.type, pe.idx, v); },
     posDur: (v) => {                                    // the next position adjusts
       const pe = state.posEdit;
-      if (pe && pe.side) { const ln = lineOf(state.timers.eat, pe.side); if (ln) shiftPosStart('eat', ln.last + 1, +v); }
-      else if (pe) shiftPosStart(pe.type, pe.idx + 1, +v);
+      const a = state.timers.eat;
+      if (pe && pe.side) {
+        const ln = lineOf(a, pe.side);
+        if (ln && ln.k === a.side) bumpCurSide(+v);         // the current side: its start stays, its time changes
+        else if (ln) shiftPosStart('eat', ln.last + 1, +v);
+      } else if (pe) shiftPosStart(pe.type, pe.idx + 1, +v);
     },
     lineVolBump: (v) => {
       const pe = state.posEdit, a = state.timers.eat, ln = pe && pe.side && a && lineOf(a, pe.side);
@@ -1517,6 +1754,14 @@
       }
     },
     ing_qty: (v, root, el) => setIngField(el, 'qty', v),
+    obs_med: (v, root, el) => {
+      const sc = el.dataset.scope; patchObs(sc, { med: v });
+      const box = el.parentElement.querySelector('.ing-sugg'), m = medMatches(v);
+      box.innerHTML = m.map(name => `<button type="button" ${attr('pickMed', `${sc}|${name}`)}>${esc(name)}</button>`).join('');
+      box.hidden = !m.length;
+    },
+    obs_medQty: (v, root, el) => patchObs(el.dataset.scope, { medQty: v }),
+    obs_temp: (v, root, el) => patchObs(el.dataset.scope, { temp: v }),
     // typed volume: no redraw (a redraw would recreate the field and send the cursor back to the start);
     // only the panel title and the highlighted preset are refreshed
     milk: (v, root) => {
@@ -1553,10 +1798,14 @@
     editMilk: (v) => patchDraft({ milk: v, autoMilk: false }),   // typed by hand: no longer computed
     // positions of an entry in the edit window: the total follows, without redrawing (keeps the keyboard open)
     seqM: (v, root, el) => { const d = state.editDraft; d.seq = d.seq.map((p, i) => (i === +el.dataset.idx ? { ...p, m: v } : p)); },
+    seqP: (v, root, el) => {
+      const d = state.editDraft; d.seq = d.seq.map((p, i) => (i === +el.dataset.idx ? { ...p, p: v === 'E' ? 'E' : 'D' } : p));
+      const t = root.querySelector('[data-seqtotal]'); if (t) t.textContent = draftTotalText(d);
+    },
     seqMin: (v, root, el) => {
       const d = state.editDraft, n = parseFloat(String(v).replace(',', '.'));
       d.seq = d.seq.map((p, i) => (i === +el.dataset.idx ? { ...p, s: Math.max(0, Math.round((isNaN(n) ? 0 : n) * 60)) } : p));
-      const t = root.querySelector('[data-seqtotal]'); if (t) t.textContent = `${L().seqTotal} : ${durLabel(draftSecs(d))}`;
+      const t = root.querySelector('[data-seqtotal]'); if (t) t.textContent = draftTotalText(d);
       followEnd(root);
     }
   };
@@ -1591,12 +1840,27 @@
     if (shortened) { min = Math.max(1, min - SHORT_NAP_CUT); max = Math.max(min, max - SHORT_NAP_CUT); limit = Math.max(max, limit - SHORT_NAP_CUT); }
     return { min, max, limit, shortened, total: limit + Math.max(10, Math.round(limit * 0.25)) };
   };
+  // the last sleep for the sleep bar: baby is awake since the end of its last line asleep; the time asleep of
+  // its series (sleeps following each other, 5 min or less apart) decides the short-nap rule
+  const napInfo = () => {
+    let e = null, end = null;
+    state.archive.forEach(x => { if (x.type !== 'sleep') return; const t = lastAsleepEnd(x); if (t != null && (end == null || t > end)) { e = x; end = t; } });
+    if (!e) return null;
+    let secs = sleepSecs(e), st = e.timestamp;
+    const seen = new Set([e.id]);
+    for (let k = 0; k < 60; k++) {
+      const prev = state.archive.find(x => (x.type === 'sleep' || x.type === 'fall') && !seen.has(x.id) && x.timestamp < st && Math.abs(st - entryEnd(x)) <= SERIES_GAP_MS);
+      if (!prev) break;
+      seen.add(prev.id); st = prev.timestamp; secs += sleepSecs(prev);
+    }
+    return { e, end, secs };
+  };
   const gaugeStatus = (kind) => {
-    const g = GAUGES[kind], last = lastEntry(g.type);
-    const c = gaugeCfg(kind, last ? last.duration || 0 : null, kind === 'nap' && isMorningWake(last));
+    const g = GAUGES[kind], nap = kind === 'nap' ? napInfo() : null, last = kind === 'nap' ? nap && nap.e : lastEntry(g.type);
+    const c = gaugeCfg(kind, kind === 'nap' ? (nap ? nap.secs : null) : (last ? last.duration || 0 : null), kind === 'nap' && isMorningWake(last));
     if (isStarted(g.type)) return { c, busy: true };
     if (!last) return { c, none: true };
-    const mins = Math.max(0, (Date.now() - entryEnd(last)) / 60000);
+    const mins = Math.max(0, (Date.now() - (nap ? nap.end : entryEnd(last))) / 60000);
     return { c, shortened: c.shortened, mins, pct: Math.min(100, (mins / c.total) * 100), zone: mins < c.min ? 'early' : mins < c.max ? 'ideal' : mins < c.limit ? 'late' : 'over' };
   };
   const gaugeDur = (m) => (m < 60 ? `${Math.floor(m)} min` : `${Math.floor(m / 60)}h${pad(Math.floor(m % 60))}`);
@@ -1659,11 +1923,12 @@
   const avgDuration = (type, at) => {
     const since = Date.now() - 14 * DAY;
     // night sleeps (4 h and more) and empty entries do not count
-    const all = state.archive.filter(e => e.type === type && !e.solid && e.timestamp >= since && (e.duration || 0) >= 60 && (type !== 'sleep' || e.duration < 4 * 3600));
+    const len = (e) => (type === 'sleep' ? sleepSecs(e) : e.duration || 0);   // a sleep: its time asleep
+    const all = state.archive.filter(e => e.type === type && !e.solid && e.timestamp >= since && len(e) >= 60 && (type !== 'sleep' || len(e) < 4 * 3600));
     const m = minutesOfDay(at);
     const near = all.filter(e => { const d = Math.abs(minutesOfDay(e.timestamp) - m); return Math.min(d, 1440 - d) <= 60; });
     const pool = near.length ? near : all;
-    return (pool.length ? pool.reduce((a, e) => a + e.duration, 0) / pool.length : PLAN_FALLBACK_MIN[type] * 60) * 1000;
+    return (pool.length ? pool.reduce((a, e) => a + len(e), 0) / pool.length : PLAN_FALLBACK_MIN[type] * 60) * 1000;
   };
   const planModel = () => {
     const now = Date.now(), t0 = new Date(); t0.setHours(0, 0, 0, 0);
@@ -1671,11 +1936,20 @@
     const routineTs = at(state.routineAt), nightTs = Math.max(at(state.nightAt), routineTs + 15 * 60000), cutTs = at(state.feedCutoff);
     // actual entries (a resumed entry is replaced by its running timer)
     const running = ['sleep', 'eat'].map(type => state.timers[type]).filter(t => t && t.startedAt);
-    const items = state.archive
+    const items = [];
+    state.archive
       .filter(e => (e.type === 'sleep' || e.type === 'eat') && !e.solid && entryEnd(e) > day0 && e.timestamp < day0 + DAY && !running.some(t => t.resumedId === e.id))
-      .map(e => ({ type: e.type, start: e.timestamp, end: entryEnd(e), pred: false, e }));
+      .forEach(e => {
+        if (phasedEntry(e)) sleepSegs(e).forEach(x => items.push({ type: 'sleep', fall: x.p === 'E', start: x.start, end: x.end, pred: false, e: { mode: x.m } }));
+        else items.push({ type: e.type, start: e.timestamp, end: entryEnd(e), pred: false, e });
+      });
     const runVol = (t) => { if (!sideTimer(t)) return { milk: t.milk, unit: state.unit }; const ln = lineOf(t, t.side), h = handVol(t, t.side), m = lineAutoMl(t, ln); return h ? { milk: h, unit: state.unit } : { milk: m == null ? '' : String(m), unit: 'ml' }; };
-    running.forEach(t => items.push({ type: t.type, start: t.startedAt, end: now, pred: false, e: { breast: t.breast, side: t.side, ...runVol(t), mode: t.mode } }));
+    running.forEach(t => {
+      if (t.type !== 'sleep') return items.push({ type: t.type, start: t.startedAt, end: now, pred: false, e: { breast: t.breast, side: t.side, ...runVol(t), mode: t.mode } });
+      let acc = t.startedAt;
+      const ls = timerSeq(t).length ? timerSeq(t) : [{ m: t.mode, s: 0, p: t.phase || 'D' }];
+      ls.forEach((x, i) => { const a = acc; acc += x.s * 1000; items.push({ type: 'sleep', fall: x.p === 'E', start: a, end: i === ls.length - 1 ? now : acc, pred: false, e: { mode: x.m } }); });
+    });
     // falling asleep: shown in grey in the sleep column, but baby is awake (it is not a sleep)
     state.archive.filter(e => e.type === 'fall' && entryEnd(e) > day0 && e.timestamp < day0 + DAY && !(state.timers.fall && state.timers.fall.resumedId === e.id)).forEach(e => items.push({ type: 'sleep', fall: true, start: e.timestamp, end: entryEnd(e), pred: false, e }));
     if (state.timers.fall && state.timers.fall.startedAt) items.push({ type: 'sleep', fall: true, start: state.timers.fall.startedAt, end: now, pred: false, e: {} });
@@ -1686,7 +1960,12 @@
     const hour = 3600000, axisStart = Math.floor(origin / hour) * hour, axisEnd = Math.ceil((nightTs + hour) / hour) * hour;
     // ---- planned sleeps (only if the sleep bar is on)
     const planned = [];
-    const lastOf = (type) => { const t = state.timers[type]; return t && t.startedAt ? { end: Math.max(now, t.startedAt + avgDuration(type, t.startedAt)), dur: null, from: t.startedAt } : (() => { const l = lastEntry(type); return l ? { end: entryEnd(l), dur: l.duration || 0, morning: type === 'sleep' && isMorningWake(l) } : null; })(); };
+    const lastOf = (type) => {
+      const t = state.timers[type];
+      if (t && t.startedAt) return { end: Math.max(now, t.startedAt + avgDuration(type, t.startedAt)), dur: null, from: t.startedAt };
+      if (type === 'sleep') { const n = napInfo(); return n ? { end: n.end, dur: n.secs, morning: isMorningWake(n.e) } : null; }
+      const l = lastEntry(type); return l ? { end: entryEnd(l), dur: l.duration || 0 } : null;
+    };
     const mid = (c) => ((c.min + c.max) / 2) * 60000;
     const naps = [];
     if (state.useNap) {
@@ -1776,9 +2055,9 @@
       anom = `<span class="pill-mode fall">😪 ${esc(l.fallTitle)}</span>`;
       if (seqOf(e).length) seqLine = seqShort(e);
     } else if (type === 'sleep') {
-      main = durLabel(e.duration); line = `${timeOf(e.timestamp)} → ${end}`; big = true;
+      main = durLabel(sleepSecs(e)); line = `${timeOf(e.timestamp)} → ${end}`; big = true;
       if (e.mode && sleepModeOf(e.mode)) anom = `<span class="pill-mode">${sleepModeOf(e.mode).emoji} ${esc(sleepModeLabel(e.mode))}</span>`;
-      if (hasSeq(e)) seqLine = seqShort(e);
+      if (hasSeq(e) || phasedEntry(e)) seqLine = seqShort(e);
     }
     else if (type === 'eat' && e.solid) { main = `🥄 ${l.solid}`; line = `${timeOf(e.timestamp)} · ${solidNames(e)}`; big = true; }
     else if (type === 'eat') {
@@ -1787,7 +2066,7 @@
     } else if (type === 'poop') {
       main = timeOf(e.timestamp); line = poopDesc(e);
       if (e.anomaly) anom = `<span class="pill-anom">⚠ ${esc(anomalyLabelFor(e))}</span>`;
-    } else { main = timeOf(e.timestamp); line = `${obsEmoji(e.obs)} ${obsLabel(e.obs)}`; }
+    } else { main = timeOf(e.timestamp); line = `${obsEmoji(e.obs)} ${obsLine(e)}`; }
     const resume = canResume(e) ? `<button class="resume-btn" ${attr('resume', e.id)}>${l.resume}</button>` : '';
     return `<div class="row" data-swipe="${esc(e.id)}">
       <div class="row-bin">🗑</div>
@@ -1956,7 +2235,7 @@
       </div>`, 'm370');
     return modal(`${head}
       <div class="fl">${l.startAdjust}</div>${bumps('posBump')}
-      ${cur ? '' : `<div class="fl">${l.posDur}</div>${bumps('posDur')}`}
+      <div class="fl">${l.posDur}</div>${bumps('posDur')}
       <div class="fl">${l.bVolume}</div>
       <div class="line-vol"><div class="milk-main"><input type="number" inputmode="decimal" id="linevol" data-i="lineVol" value="${esc(lineVolValue(a, ln))}" placeholder="0"><span class="unit-tag">${state.unit}</span></div>
       <div class="mbumps two">${(oz ? [-0.5, 0.5] : [-20, 20]).map(v => `<button ${attr('lineVolBump', v)}>${v > 0 ? '+' : '−'}${Math.abs(v)}</button>`).join('')}</div></div>
@@ -1974,7 +2253,7 @@
     const at = a.startedAt + seq.slice(0, pe.idx).reduce((t, q) => t + q.s, 0) * 1000;
     const bumps = (fn) => `<div class="dur-bumps">${[-5, -1, 1, 5].map(v => `<button ${attr(fn, v)}>${v > 0 ? '+' : '−'}${Math.abs(v)} min</button>`).join('')}</div>`;
     const head = `<div class="modal-title">${l.posTitle}</div>
-      <div class="modal-body pos-edit"><span>${m ? m.emoji : ''} ${esc(sleepModeLabel(p.m))}</span><b>${esc(clockTime(at))}</b><span>${mins[pe.idx].min} min</span></div>`;
+      <div class="modal-body pos-edit"><span>${PHASE_PICTO[p.p || 'D']} ${m ? m.emoji : ''} ${esc(sleepModeLabel(p.m))}</span><b>${esc(clockTime(at))}</b><span>${mins[pe.idx].min} min</span></div>`;
     if (pe.del) return modal(`${head}
       <div class="modal-body">${l.posDelTitle}</div>
       <div class="modal-btns stack">
@@ -1985,7 +2264,9 @@
       </div>`, 'm370');
     return modal(`${head}
       <div class="fl">${l.sleepType}</div>
-      <div class="mode-opts pos-modes">${SLEEP_MODES.map(x => `<button class="${p.m === x.key ? 'on' : ''}" ${attr('posType', x.key)}><span>${x.emoji}</span>${esc(fr() ? x.fr : x.en)}</button>`).join('')}</div>
+      <div class="mode-opts pos-modes">${SLEEP_PICK.map(x => `<button class="${p.m === x.key ? 'on' : ''}" ${attr('posType', x.key)}><span>${x.emoji}</span>${esc(fr() ? x.fr : x.en)}</button>`).join('')}</div>
+      <div class="fl">${l.sleepState}</div>
+      <div class="sl-toggle">${['D', 'E'].map(x => `<button class="${(p.p || 'D') === x ? 'on' : ''}" aria-pressed="${(p.p || 'D') === x}" ${attr('posPhase', x)}>${PHASE_PICTO[x]} ${l.phaseName[x]}</button>`).join('')}</div>
       <div class="fl">${l.startAdjust}</div>${bumps('posBump')}
       ${cur ? '' : `<div class="fl">${l.posDur}</div>${bumps('posDur')}`}
       ${seq.length > 1 ? `<button class="pos-del" ${attr('posDelAsk')}>${l.posDelete}</button>` : ''}
@@ -2018,9 +2299,46 @@
         <div class="grabber"></div>
         <div class="modal-title">${l.obsWhat}</div>
         <div class="hint">${l.obsHint}</div>
-        <div class="obs-die">${OBS_KINDS.map(k => `<button class="obs-item" ${attr('obsKind', k.key)}><span class="em">${k.emoji}</span><span class="lb">${esc(fr() ? k.fr : k.en)}</span></button>`).join('')}</div>
+        <div class="obs-die">${OBS_PICK.map(k => `<button class="obs-item" ${attr('obsKind', k.key)}><span class="em">${k.emoji}</span><span class="lb">${esc(fr() ? k.fr : k.en)}</span></button>`).join('')}</div>
         <button class="cancel-wide" ${attr('cancelObs')}>${l.cancel}</button>
       </div></div>`;
+  };
+
+  // the fields of a health kind (new-entry window and edit window)
+  const obsFieldsHtml = (kind, src, sc) => {
+    const l = L();
+    if (kind === 'vaccine') {
+      const vx = vaxOf(src.vax);
+      if (!vx) {
+        const group = (must) => VACCINES.filter(v => !!v.must === must).map(v => `<button class="pick obs-opt" ${attr('obsVax', `${sc}|${v.key}`)}><span>💉</span><span>${esc(fr() ? v.fr : v.en)}</span></button>`).join('');
+        return `<div class="fl">${l.vaxPick}</div><div class="obs-grp">${l.vaxMust}</div><div class="pick-col">${group(true)}</div>
+          <div class="obs-grp">${l.vaxRec}</div><div class="pick-col">${group(false)}</div>`;
+      }
+      return `<div class="fl">${l.vaxPick}</div><div class="vax-sel"><span>💉 ${esc(fr() ? vx.fr : vx.en)}</span><button class="vax-change" ${attr('obsVax', `${sc}|`)}>${l.vaxChange}</button></div>
+        <div class="fl">${l.vaxBrand}</div><div class="obs-chips">${vx.brands.map(b => `<button class="pick${src.vaxBrand === b ? ' on-obs' : ''}" aria-pressed="${src.vaxBrand === b}" ${attr('obsBrand', `${sc}|${b}`)}>${esc(b)}</button>`).join('')}</div>
+        <div class="fl">${l.doseLbl}</div><div class="obs-chips">${DOSES.map(d => `<button class="pick${src.dose === d ? ' on-obs' : ''}" aria-pressed="${src.dose === d}" ${attr('obsDose', `${sc}|${d}`)}>${l.doseName[d]}</button>`).join('')}</div>`;
+    }
+    if (kind === 'med') {
+      const rec = recentMeds();
+      return `${rec.length ? `<div class="fl">${l.medRecent}</div><div class="recent-list">${rec.map((m, i) => `<button type="button" ${attr('useMed', `${sc}|${i}`)}>${esc(m.med)}${m.medQty ? ' · ' + esc(m.medQty) : ''}</button>`).join('')}</div>` : ''}
+        <div class="fl">${l.medLbl}</div>
+        <div class="ing-name"><input type="text" id="obsmed_${sc}" data-i="obs_med" data-scope="${sc}" value="${esc(src.med || '')}" placeholder="${esc(l.medPh)}" autocomplete="off" enterkeyhint="next"><div class="ing-sugg" hidden></div></div>
+        <div class="fl">${l.medQty}</div>
+        <input type="text" class="ing-qty" id="obsqty_${sc}" data-i="obs_medQty" data-scope="${sc}" value="${esc(src.medQty || '')}" placeholder="${esc(l.medQtyPh)}" autocomplete="off" enterkeyhint="done">`;
+    }
+    if (kind === 'fever') return `<div class="fl">${l.tempLbl}</div>
+      <div class="temp-row"><input type="text" inputmode="decimal" class="ing-qty" id="obstemp_${sc}" data-i="obs_temp" data-scope="${sc}" value="${esc(src.temp ? tempText(src.temp) : '')}" placeholder="${esc(l.tempPh)}" autocomplete="off" enterkeyhint="done"><span>°C</span></div>`;
+    if (kind === 'vomit') return `<div class="fl">${l.howBig}</div>
+      <div class="sizes vomit${src.size ? ' has-sel' : ''}">${VOMIT_SIZES.map((k, i) => `<button class="size-btn${src.size === k ? ' on' : ''}" aria-pressed="${src.size === k}" ${attr('obsSize', `${sc}|${k}`)}><span style="font-size:${20 + i * 9}px">🤮</span><span>${l[k]}</span></button>`).join('')}</div>`;
+    return '';
+  };
+  const obsFormHtml = () => {
+    const f = state.obsForm;
+    if (!f) return '';
+    const l = L(), k = obsKindOf(f.kind);
+    return modal(`<div class="modal-title">${k ? k.emoji : ''} ${esc(obsLabel(f.kind))}</div>
+      ${obsFieldsHtml(f.kind, f, 'new')}
+      <div class="modal-btns"><button class="btn-line" ${attr('cancelObsForm')}>${l.cancel}</button><button class="btn-solid obs" ${attr('saveObsForm')}>${l.save}</button></div>`, 'm370');
   };
 
   const deleteHtml = () => {
@@ -2071,10 +2389,11 @@
       <div class="fl">${l.endTime}</div>
       <input class="dt-in" type="datetime-local" data-i="editEndDt" value="${esc(d.endDt)}">
       <div class="fl">${l.sleepType}</div>
-      <div class="seq-edit">${seqMins(d.seq).map((p, i) => `<div class="seq-erow">
-        <select data-i="seqM" data-idx="${i}" aria-label="${esc(l.sleepType)} ${i + 1}">${SLEEP_MODES.map(m => `<option value="${m.key}"${m.key === p.m ? ' selected' : ''}>${m.emoji} ${esc(fr() ? m.fr : m.en)}</option>`).join('')}</select>
-        <input type="number" inputmode="numeric" min="0" id="seqmin_${i}" data-i="seqMin" data-idx="${i}" value="${p.min}"><span>min</span></div>`).join('')}
-        <div class="seq-total" data-seqtotal>${l.seqTotal} : ${esc(durLabel(draftSecs(d)))}</div></div>`;
+      <div class="seq-edit">${seqMins(d.seq).map((p, i) => { const ph = d.seq[i].p; return `<div class="seq-erow${ph ? ' ph' : ''}">
+        ${ph ? `<select data-i="seqP" data-idx="${i}" aria-label="${esc(l.sleepState)} ${i + 1}">${['D', 'E'].map(x => `<option value="${x}"${x === ph ? ' selected' : ''}>${PHASE_PICTO[x]} ${esc(l.phaseName[x])}</option>`).join('')}</select>` : ''}
+        <select data-i="seqM" data-idx="${i}" aria-label="${esc(l.sleepType)} ${i + 1}">${modeChoices(p.m).map(m => `<option value="${m.key}"${m.key === p.m ? ' selected' : ''}>${m.emoji} ${esc(fr() ? m.fr : m.en)}</option>`).join('')}</select>
+        <input type="number" inputmode="numeric" min="0" id="seqmin_${i}" data-i="seqMin" data-idx="${i}" value="${p.min}"><span>min</span></div>`; }).join('')}
+        <div class="seq-total" data-seqtotal>${esc(draftTotalText(d))}</div></div>`;
     else if (hasDur) body += `
       <div class="fl">${l.endTime}</div>
       <input class="dt-in" type="datetime-local" data-i="editEndDt" value="${esc(d.endDt)}">
@@ -2083,8 +2402,9 @@
       <div class="dur-bumps">${[-5, -1, 1, 5].map(v => `<button ${attr('editDur', v)}>${v > 0 ? '+' : '−'}${Math.abs(v)} min</button>`).join('')}</div>`;
     if (d.type === 'poop') body += `<div class="fl">${l.size}</div><div class="pick-row">${POOP_SIZES.map(s => `<button class="pick${d.size === s ? ' on-poop' : ''}" ${attr('editSize', s)}>${l[s]}</button>`).join('')}</div>
       ${state.useCons ? `<div class="fl">${l.consistency}</div><div class="pick-row">${CONSISTENCIES.map(c => `<button class="pick${d.consistency === c.key ? ' on-poop' : ''}" ${attr('editCons', c.key)}>${c.emoji} ${esc(fr() ? c.fr : c.en)}</button>`).join('')}</div>` : ''}`;
-    if ((d.type === 'sleep' || d.type === 'fall') && !d.seq) body += `<div class="fl">${l.sleepType}</div><div class="mode-opts">${SLEEP_MODES.map(m => `<button class="${d.mode === m.key ? 'on' : ''}" ${attr('editMode', d.mode === m.key ? '' : m.key)}><span>${m.emoji}</span>${esc(fr() ? m.fr : m.en)}</button>`).join('')}</div>`;
-    if (d.type === 'obs') body += `<div class="fl">${l.obsKind}</div><div class="pick-col">${OBS_KINDS.map(k => `<button class="pick obs-opt${d.obs === k.key ? ' on-obs' : ''}" ${attr('editObs', k.key)}><span>${k.emoji}</span><span>${esc(fr() ? k.fr : k.en)}</span></button>`).join('')}</div>`;
+    if ((d.type === 'sleep' || d.type === 'fall') && !d.seq) body += `<div class="fl">${l.sleepType}</div><div class="mode-opts">${modeChoices(d.mode).map(m => `<button class="${d.mode === m.key ? 'on' : ''}" ${attr('editMode', d.mode === m.key ? '' : m.key)}><span>${m.emoji}</span>${esc(fr() ? m.fr : m.en)}</button>`).join('')}</div>`;
+    if (d.type === 'obs') body += `<div class="fl">${l.obsKind}</div><div class="pick-col">${OBS_KINDS.filter(k => !k.old || k.key === d.obs).map(k => `<button class="pick obs-opt${d.obs === k.key ? ' on-obs' : ''}" ${attr('editObs', k.key)}><span>${k.emoji}</span><span>${esc(fr() ? k.fr : k.en)}</span></button>`).join('')}</div>`;
+    if (d.type === 'obs') body += obsFieldsHtml(d.obs, d, 'edit');
     if (d.type === 'eat' && d.solid) body += `<div class="fl">${l.ingredients}</div>${ingEditor('edit', d.items || emptyItems())}`;
     else if (d.type === 'eat') body += `<div class="fl">${d.breast ? l.breastVolume : l.milkLabel}</div>
       <div class="milk-row"><input type="number" inputmode="decimal" data-i="editMilk" value="${esc(d.milk)}" placeholder="0">
@@ -2172,9 +2492,58 @@
       <div class="ctas stack"><button class="cta" ${attr('fallBack')}>🌙 ${l.fallBack}</button><button class="cta-ghost" ${attr('wakeFinal')}>☀️ ${l.wakeFinal}</button></div>
     </div></div>`;
   };
+  // the lines of the running sleep: state, type, start (tap to change it), length; the last ones at the bottom
+  const sleepRowsHtml = (a) => {
+    if (!a.mode) return '';
+    const seq = timerSeq(a), mins = seqMins(seq), undo = !!a.canUndo && seq.length > 1;
+    let acc = 0;
+    const rows = seq.map((p, i) => {
+      const at = a.startedAt + acc * 1000, m = sleepModeOf(p.m), cur = i === seq.length - 1;
+      acc += p.s;
+      const btn = cur && undo ? `<button class="seq-undo" aria-label="${esc(L().undoChange)}" title="${esc(L().undoChange)}" ${attr('undoPosition')}>↩</button>` : '<span></span>';
+      return `<div class="seq-row${cur ? ' cur' : ''}"><span>${PHASE_PICTO[p.p || 'D']} ${m ? m.emoji : ''} ${esc(sleepModeLabel(p.m))}</span><button class="seq-time" aria-label="${esc(L().posTitle)} : ${esc(clockTime(at))}" ${attr('posEdit', i)}>${esc(clockTime(at))}</button><b${cur ? ' data-live="seqcur"' : ''}>${mins[i].min} min</b>${btn}</div>`;
+    });
+    return `<div class="seq sl-seq">${rows.reverse().join('')}</div>`;
+  };
+  // sleep page: falling asleep and sleep on one page (state toggle), soft colours for a dark bedroom
+  const sleepPageHtml = () => {
+    const a = state.timers.sleep, l = L(), started = !!a.startedAt, cdLeft = countdownLeft(a), ph = a.phase || 'E';
+    const ot = state.timers.eat;
+    const otherChip = isStarted('eat') ? `<button class="other-chip dimmable" style="--oc:${THEME.eat.c}" ${attr('switchView', 'eat')}><span>${THEME.eat.emoji} ${l.feeding}${ot.running ? '' : ' ❚❚'}</span><b data-live="chip">${clockLabel(elapsedMs(ot))}</b><span>›</span></button>` : '';
+    const status = cdLeft != null ? l.cdStatus : !started ? l.ready : l.phaseRun[ph];
+    const opts = `<div class="mode-opts sl-modes">${SLEEP_PICK.map(m => `<button class="${a.mode === m.key ? 'on' : ''}" ${attr('sleepMode', m.key)}><span>${m.emoji}</span>${esc(fr() ? m.fr : m.en)}</button>`).join('')}</div>`;
+    const toggle = `<div class="sl-toggle">${['D', 'E'].map(p => `<button class="${ph === p ? 'on' : ''}" aria-pressed="${ph === p}" ${attr('sleepPhase', p)}>${PHASE_PICTO[p]} ${l.phaseName[p]}</button>`).join('')}</div>`;
+    const step = (v) => `<button class="sl-step${Math.abs(v) === 1 ? ' small' : ''}" aria-label="${esc(v < 0 ? l.startMinus(-v) : l.startPlus(v))}" ${attr('bumpStart', v)}>${v > 0 ? '+' : '−'}${Math.abs(v)}</button>`;
+    const startRow = started ? `<div class="sl-start dimmable">${step(-1)}${step(-5)}<span class="from-time" data-live="from">${l.startedAt} ${esc(clockTime(curPosStart(a)))}</span>${step(5)}${step(1)}</div>` : '';
+    const totals = started ? `<div class="since dimmable" data-live="dtotal">${esc(dTotalLabel(a))}</div>${seriesLabel(a) ? `<div class="since dimmable" data-live="series">${esc(seriesLabel(a))}</div>` : ''}` : '';
+    let ctas;
+    if (cdLeft != null) ctas = `<button class="cta" ${attr('startTimer')}>${l.startNow}</button><button class="cta-ghost" ${attr('cancelCountdown')}>${l.cancel}</button>`;
+    else if (!started) {
+      ctas = `<button class="cta" ${attr('startTimer')}>${l.start}</button>`;
+      if (state.useCountdown) ctas += `<button class="cta-ghost" aria-label="${esc(l.cdAria(state.cdMinutes))}" ${attr('startCountdown')}>⏳ ${l.countdown} · ${state.cdMinutes} min</button>`;
+    } else ctas = `<button class="cta" ${attr('stopTimer')}>${l.stop}</button>`;
+    return `<div class="full"><div class="full-in sleepn">
+      <div class="bar dimmable">
+        <button class="back" ${attr('goHome')}>‹ ${l.menu}</button>
+        <div class="mid"><span class="em">🌙</span>${l.sleepingNow}</div>
+        <button class="discard" ${attr('cancelTimer')}>${l.discard}</button>
+      </div>
+      ${otherChip}
+      <div class="timer-body sl-body">
+        <div class="t-top">
+          <div class="status dimmable">${status}</div>
+          <div class="clock${cdLeft != null ? ' cd' : ''}" data-live="clock">${clockLabel(cdLeft != null ? cdLeft : started ? curPosMs(a) : 0)}</div>
+          ${startRow}${totals}
+        </div>
+        <div class="t-mid dimmable">${opts}${toggle}${started ? sleepRowsHtml(a) : ''}</div>
+      </div>
+      <div class="ctas stack dimmable">${ctas}</div>
+    </div></div>`;
+  };
   const timerHtml = () => {
     const a = curT();
     if (!a) return '';
+    if (a.type === 'sleep') return sleepPageHtml();
     const l = L(), isEat = a.type === 'eat', isSleep = a.type === 'sleep', th = THEME[a.type];
     const started = !!a.startedAt, running = !!a.running;
     const cdLeft = isSleep ? countdownLeft(a) : null;
@@ -2228,7 +2597,7 @@
         <div class="presets bottle">${(oz ? [3, 4, 5, 6, 7, 8] : [100, 120, 140, 160, 180, 200]).map(presetBtn).join('')}</div>
         <div class="mbumps">${bumps('bumpMilk', oz ? [-1, -0.5, 0.5, 1] : [-10, -5, 5, 10])}</div>`;
       mid += panel('volume', 'volume', volumeTitle(a), body);
-      mid += `<button class="obs-quick dimmable" ${attr('logObs')}>📝 ${l.obsQuick}</button>`;
+      mid += `<button class="obs-quick dimmable" ${attr('logObs')}>🩺 ${l.obsQuick}</button>`;
       // solid food: the save button sits right under the note button, so the phone keyboard does not hide it
       if (solidMode) mid += `<button class="cta solid-save" ${attr('saveSolid')}>${l.solidSave}</button>`;
     }
@@ -2272,7 +2641,7 @@
     for (let i = 6; i >= 0; i--) {
       const start = todayStart - i * DAY;
       const items = state.archive.filter(e => e.type === m && e.timestamp >= start && e.timestamp < start + DAY);
-      const val = m === 'sleep' ? items.reduce((s, e) => s + (e.duration || 0), 0) / 3600
+      const val = m === 'sleep' ? items.reduce((s, e) => s + sleepSecs(e), 0) / 3600
         : m === 'eat' ? items.reduce((s, e) => s + toMl(e.milk, e.unit), 0) : items.length;
       days.push({ start, val, isToday: i === 0, label: i === 0 ? l.today : new Date(start).toLocaleDateString(locale(), { weekday: 'short' }) });
     }
@@ -2372,11 +2741,11 @@
     const l = L(), from = windowStart3w(), weekAgo = Date.now() - 7 * DAY;
     const items = state.archive.filter(e => e.type === 'sleep' && e.timestamp >= from);
     if (!items.length) return '';
-    const maxH = Math.max(...items.map(e => (e.duration || 0) / 3600));
+    const maxH = Math.max(...items.map(e => sleepSecs(e) / 3600));
     const yMax = Math.max(2, Math.ceil(maxH / 2) * 2);
     const pts = items.map(e => {
       const d = new Date(e.timestamp), recent = e.timestamp >= weekAgo;
-      return { min: d.getHours() * 60 + d.getMinutes(), val: (e.duration || 0) / 3600, bg: THEME.sleep.c, op: recent ? .8 : .35, tip: `${timeOf(e.timestamp)} · ${durLabel(e.duration)}` };
+      return { min: d.getHours() * 60 + d.getMinutes(), val: sleepSecs(e) / 3600, bg: THEME.sleep.c, op: recent ? .8 : .35, tip: `${timeOf(e.timestamp)} · ${durLabel(sleepSecs(e))}` };
     });
     return scatterHtml(l.durTitle, l.durDesc,
       [{ label: l.last7, bg: THEME.sleep.c }, { label: l.earlier, bg: 'rgba(139,147,255,.35)' }],
@@ -2404,10 +2773,11 @@
     const pos = (ts) => ((ts - s) / DAY) * 100;
     let total, strip = '', events;
     if (m === 'sleep') {
-      const sec = items.reduce((a, e) => a + (e.duration || 0), 0);
+      const sec = items.reduce((a, e) => a + sleepSecs(e), 0);
       total = l.daySleep((sec / 3600).toFixed(1), items.length);
-      strip = items.map(e => { const left = pos(e.timestamp); return `<div style="position:absolute;top:15px;bottom:15px;left:${left}%;width:${Math.max(Math.min(((e.duration || 0) / 86400) * 100, 100 - left), 1)}%;background:${THEME.sleep.c};border-radius:6px;min-width:3px"></div>`; }).join('');
-      events = items.map(e => [timeOf(e.timestamp), durLabel(e.duration)]);
+      // only the lines asleep are drawn
+      strip = items.flatMap(e => sleepSegs(e).filter(x => x.p === 'D')).map(x => { const left = pos(x.start); return `<div style="position:absolute;top:15px;bottom:15px;left:${left}%;width:${Math.max(Math.min(((x.end - x.start) / DAY) * 100, 100 - left), 1)}%;background:${THEME.sleep.c};border-radius:6px;min-width:3px"></div>`; }).join('');
+      events = items.map(e => [timeOf(e.timestamp), durLabel(sleepSecs(e))]);
     } else if (m === 'eat') {
       const ml = items.reduce((a, e) => a + toMl(e.milk, e.unit), 0), maxMl = Math.max(...items.map(e => toMl(e.milk, e.unit)), 1);
       total = l.dayEat(Math.round(ml), items.length);
@@ -2444,11 +2814,11 @@
     const rows = list.map(e => {
       const icon = e.type === 'sleep' ? '🌙' : e.type === 'fall' ? '😪' : e.type === 'eat' ? (e.breast ? '🤱' : e.solid ? '🥄' : '🍼') : e.type === 'obs' ? obsEmoji(e.obs) : '💩';
       let detail;
-      if (e.type === 'sleep') detail = durLabel(e.duration) + (hasSeq(e) ? ` · ${seqShort(e)}` : e.mode ? ` · ${sleepModeLabel(e.mode)}` : '');
+      if (e.type === 'sleep') detail = durLabel(sleepSecs(e)) + (hasSeq(e) || phasedEntry(e) ? ` · ${seqShort(e)}` : e.mode ? ` · ${sleepModeLabel(e.mode)}` : '');
       else if (e.type === 'fall') detail = `${l.fallTitle} · ${durLabel(e.duration)}${seqOf(e).length ? ` · ${seqShort(e)}` : ''}`;
       else if (e.type === 'eat' && e.solid) detail = solidNames(e);
       else if (e.type === 'eat') detail = e.breast ? [sideLabel(e.side), e.milk ? `${e.milk}${e.unit || 'ml'}` : ''].filter(Boolean).join(' · ') : (e.milk ? `${e.milk}${e.unit || 'ml'}` : durLabel(e.duration));
-      else if (e.type === 'obs') detail = obsLabel(e.obs);
+      else if (e.type === 'obs') detail = obsLine(e);
       else detail = poopDesc(e) + (e.anomaly ? ` • ${l.anomLabel} : ${anomalyLabelFor(e)}` : '');
       return `<div class="all-row"><span class="ic">${icon}</span><span class="tm">${esc(timeOf(e.timestamp))}</span><span class="dt">${esc(dateOf(e.timestamp))}</span><span class="dd">${esc(detail)}</span><button aria-label="Delete" ${attr('removeArchive', e.id)}>×</button></div>`;
     }).join('');
@@ -2549,9 +2919,9 @@
   let navStack = [];          // levels above the home screen: { view, overlay }
   let navPending = [];        // entries to push once a programmatic "back" has finished
   let navPopping = false;     // a programmatic "back" is under way
-  const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen || (state.posEdit && state.view === state.posEdit.type) || state.resumePrompt != null || !!state.fillPrompt);
-  const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null, posEdit: null, resumePrompt: null, fillPrompt: null, fillSide: null });
-  const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan'].includes(v) || ((v === 'sleep' || v === 'eat' || v === 'fall') && !!state.timers[v]);
+  const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.obsForm || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen || (state.posEdit && state.view === state.posEdit.type) || state.resumePrompt != null || !!state.fillPrompt);
+  const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, obsForm: null, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null, posEdit: null, resumePrompt: null, fillPrompt: null, fillSide: null });
+  const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan'].includes(v) || ((v === 'sleep' || v === 'eat') && !!state.timers[v]);
   const sameLevel = (a, b) => a.view === b.view && !!a.overlay === !!b.overlay && !!a.day === !!b.day && !!a.sub === !!b.sub;
   // the history the current screen needs: pages, then the one-day view of the trends, then a popup,
   // then the warning opened from the edit window (back closes only the warning)
@@ -2602,14 +2972,14 @@
     const scrolls = [...root.querySelectorAll('.full, .modal, .sheet')].map(el => el.scrollTop);
     const winY = window.scrollY;
     const v = state.view;
+    document.body.classList.toggle('sleepmode', v === 'sleep');   // soft colours, windows included
     root.innerHTML = homeHtml()
       + (v === 'sleep' || v === 'eat' ? timerHtml() : '')
-      + (v === 'fall' ? fallHtml() : '')
       + (v === 'graphs' ? graphsHtml() : '')
       + (v === 'archive' ? archiveHtml() : '')
       + (v === 'settings' ? settingsHtml() : '')
       + (v === 'plan' ? planHtml() : '')
-      + switchHtml() + resumeHtml() + sideHtml() + fillHtml() + posEditHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + deleteHtml() + editHtml() + mismatchHtml()
+      + switchHtml() + resumeHtml() + sideHtml() + fillHtml() + posEditHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + obsFormHtml() + deleteHtml() + editHtml() + mismatchHtml()
       + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : '');
     window.scrollTo(0, winY);
     [...root.querySelectorAll('.full, .modal, .sheet')].forEach((el, i) => { if (scrolls[i]) el.scrollTop = scrolls[i]; });
@@ -2633,7 +3003,7 @@
   const IDLE_MS = 10000, IDLE_CD_MS = 10000;
   let idleTimer = null;
   const inCountdown = () => state.view === 'sleep' && countdownLeft() != null;
-  const dimWanted = () => (state.view === 'eat' && !!(state.timers.eat && state.timers.eat.running)) || inCountdown();
+  const dimWanted = () => (state.view === 'eat' && !!(state.timers.eat && state.timers.eat.running)) || (state.view === 'sleep' && isStarted('sleep')) || inCountdown();
   function wakeUi() {
     document.body.classList.remove('dimmed');
     clearTimeout(idleTimer);
@@ -2643,7 +3013,17 @@
     if (!dimWanted()) { document.body.classList.remove('dimmed'); clearTimeout(idleTimer); idleTimer = null; }
     else if (idleTimer === null) wakeUi();
   }
-  // a touch or button press anywhere brings everything back (the press still goes through)
+  // sleep page: while it is dark, the first touch only brings the screen back (no button is pressed by mistake).
+  // (window capture runs before the listener below that removes the dark state)
+  let swallowClick = false, swallowTimer = null;
+  window.addEventListener('pointerdown', (ev) => {
+    if (state.view !== 'sleep' || !document.body.classList.contains('dimmed')) return;
+    ev.preventDefault(); ev.stopPropagation();
+    wakeUi();
+    swallowClick = true; clearTimeout(swallowTimer); swallowTimer = setTimeout(() => { swallowClick = false; }, 1000);
+  }, { capture: true });
+  window.addEventListener('click', (ev) => { if (swallowClick) { swallowClick = false; ev.preventDefault(); ev.stopPropagation(); } }, { capture: true });
+  // a touch or button press anywhere brings everything back (the press still goes through, except on the sleep page)
   ['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, wakeUi, { capture: true, passive: true }));
 
   // Keep the screen on while a feed or sleep timer is running (Screen Wake Lock API).
@@ -2691,7 +3071,7 @@
       if (state.view === type) {
         live('clock', clockLabel(type === 'sleep' ? curPosMs(a) : sideTimer(a) ? curLineMs(a) : elapsedMs(a)));
         live('since', sinceStartLabel(a));
-        if (type === 'sleep') { live('seqcur', seqCurLabel(a)); live('series', seriesLabel(a)); }
+        if (type === 'sleep') { live('seqcur', seqCurLabel(a)); live('series', seriesLabel(a)); live('dtotal', dTotalLabel(a)); }
         if (sideTimer(a)) {
           const ln = lineOf(a, a.side);
           live('bmin', `${Math.floor(ln.s / 60)} min`); live('bvol', lineVolText(a, ln));
