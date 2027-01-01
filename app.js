@@ -3,7 +3,7 @@
 
   // ---------- constants ----------
   // state keys saved to localStorage (prefixed "ict_")
-  const KEYS = ['logs', 'archive', 'timers', 'view', 'unit', 'lang', 'durLink', 'useCons', 'useCountdown', 'cdMinutes', 'feedDefault', 'useNap', 'napMin', 'napMax', 'napLimit', 'napMorning', 'useFeedBar', 'feedMin', 'feedMax', 'feedLimit', 'routineAt', 'nightAt', 'feedCutoff', 'useRgo', 'guidesSeen', 'guidesAgain', 'children', 'child', 'profileAsked'];
+  const KEYS = ['logs', 'archive', 'timers', 'view', 'unit', 'lang', 'durLink', 'useCons', 'useCountdown', 'cdMinutes', 'feedDefault', 'useNap', 'napMin', 'napMax', 'napLimit', 'napMorning', 'useFeedBar', 'feedMin', 'feedMax', 'feedLimit', 'routineAt', 'nightAt', 'feedCutoff', 'useRgo', 'remVitD', 'remVitDAt', 'remPara', 'remLate', 'remHide', 'guidesSeen', 'guidesAgain', 'children', 'child', 'profileAsked'];
   const THEME = {
     sleep: { c: '#8b93ff', ink: '#16122a', tx: '#aab1ff', shadow: '#4f55b8', dim: 'rgba(139,147,255,.4)', emoji: '🌙' },
     eat: { c: '#ffb14e', ink: '#2e1c08', tx: '#ffc06a', shadow: '#b87a2b', dim: 'rgba(255,177,78,.42)', emoji: '🍼' },
@@ -164,12 +164,48 @@
     ["herbes de Provence", "herbes de Provence"], ["eau", "water"], ["bouillon de légumes", "vegetable stock"], ["soupe", "soup"],
     ["purée", "mash"], ["cacao", "cocoa"], ["miel", "honey"]
   ];
+  // the 14 major allergens (EU list), recognised from words in the food's name (no accents, œ = oe).
+  // w: words (a final s or x is allowed), x: phrases that do not count for this allergen, no: phrases that rule it out
+  const ALLERGENS = [
+    { k: 'gluten', emoji: '🌾', fr: 'Gluten (blé, seigle, orge, avoine…)', en: 'Gluten (wheat, rye, barley, oats…)', sf: 'Gluten', se: 'Gluten',
+      w: ['ble', 'froment', 'seigle', 'orge', 'avoine', 'epeautre', 'kamut', 'pain', 'pates', 'semoule', 'boulgour', 'biscuit', 'biscotte', 'couscous', 'vermicelle', 'brioche', 'crepe', 'gateau', 'farine', 'gluten',
+        'wheat', 'rye', 'barley', 'oat', 'spelt', 'bread', 'pasta', 'semolina', 'bulgur', 'vermicelli', 'cracker', 'rusk', 'flour'],
+      x: ['ble noir', 'farine de riz', 'farine de mais', 'farine de sarrasin', 'farine de pois chiche', 'rice flour', 'corn flour', 'buckwheat flour', 'chickpea flour'], no: ['sans gluten', 'gluten free'] },
+    { k: 'crust', emoji: '🦐', fr: 'Crustacés', en: 'Crustaceans', sf: 'Crustacés', se: 'Crustaceans',
+      w: ['crevette', 'crabe', 'homard', 'langouste', 'langoustine', 'ecrevisse', 'gambas', 'shrimp', 'prawn', 'crab', 'lobster', 'crayfish'] },
+    { k: 'egg', emoji: '🥚', fr: 'Œuf', en: 'Egg', sf: 'Œuf', se: 'Egg', w: ['oeuf', 'omelette', 'mayonnaise', 'egg', 'omelet'] },
+    { k: 'fish', emoji: '🐟', fr: 'Poisson', en: 'Fish', sf: 'Poisson', se: 'Fish',
+      w: ['poisson', 'saumon', 'cabillaud', 'colin', 'lieu', 'merlu', 'sole', 'truite', 'thon', 'sardine', 'maquereau', 'dorade', 'daurade', 'bar', 'anchois', 'hareng', 'merlan', 'lotte', 'fletan', 'limande', 'eglefin', 'haddock',
+        'fish', 'salmon', 'cod', 'hake', 'coley', 'pollock', 'whiting', 'trout', 'tuna', 'mackerel', 'bream', 'bass', 'anchovy', 'anchovies', 'herring', 'halibut', 'plaice'] },
+    { k: 'peanut', emoji: '🥜', fr: 'Arachide (cacahuète)', en: 'Peanut', sf: 'Arachide', se: 'Peanut', w: ['arachide', 'cacahuete', 'cacahouete', 'peanut'] },
+    { k: 'soy', emoji: '🫘', fr: 'Soja', en: 'Soy', sf: 'Soja', se: 'Soy', w: ['soja', 'tofu', 'edamame', 'tempeh', 'miso', 'soy', 'soya', 'soybean'] },
+    { k: 'milk', emoji: '🥛', fr: 'Lait (vache, chèvre, brebis…)', en: 'Milk (cow, goat, sheep…)', sf: 'Lait', se: 'Milk',
+      w: ['lait', 'yaourt', 'yogourt', 'fromage', 'beurre', 'creme', 'petit suisse', 'emmental', 'comte', 'gruyere', 'parmesan', 'mozzarella', 'ricotta', 'chevre', 'brebis', 'kiri', 'vache qui rit', 'feta', 'camembert', 'brie', 'roquefort', 'mascarpone',
+        'milk', 'yogurt', 'yoghurt', 'cheese', 'butter', 'cream', 'laughing cow'],
+      x: ['lait de coco', 'lait d amande', 'lait d avoine', 'lait de riz', 'lait de soja', 'lait maternel', 'lait de noisette', 'creme de riz', 'creme de marrons', 'creme de marron', 'beurre de cacahuete', 'beurre de cacahouete', 'beurre d amande', 'beurre de cacao',
+        'coconut milk', 'almond milk', 'oat milk', 'rice milk', 'soy milk', 'breast milk', 'peanut butter', 'almond butter', 'hazelnut butter', 'cocoa butter', 'rice cream', 'cream of rice'] },
+    { k: 'nuts', emoji: '🌰', fr: 'Fruits à coque (amande, noisette, noix…)', en: 'Tree nuts (almond, hazelnut, walnut…)', sf: 'Fruits à coque', se: 'Tree nuts',
+      w: ['amande', 'noisette', 'noix', 'cajou', 'pistache', 'pecan', 'macadamia', 'almond', 'hazelnut', 'walnut', 'cashew', 'pistachio', 'brazil nut'],
+      x: ['noix de coco', 'noix de muscade', 'noix de saint jacques', 'coconut', 'nutmeg'] },
+    { k: 'celery', emoji: '🥬', fr: 'Céleri', en: 'Celery', sf: 'Céleri', se: 'Celery', w: ['celeri', 'celery', 'celeriac'] },
+    { k: 'mustard', emoji: '🟡', fr: 'Moutarde', en: 'Mustard', sf: 'Moutarde', se: 'Mustard', w: ['moutarde', 'mustard'] },
+    { k: 'sesame', emoji: '⚪', fr: 'Sésame', en: 'Sesame', sf: 'Sésame', se: 'Sesame', w: ['sesame', 'tahini', 'tahin', 'houmous', 'hummus', 'gomasio'] },
+    { k: 'sulphite', emoji: '🍇', fr: 'Sulfites', en: 'Sulphites', sf: 'Sulfites', se: 'Sulphites', w: ['sulfite', 'sulphite', 'anhydride sulfureux'] },
+    { k: 'lupin', emoji: '🌼', fr: 'Lupin', en: 'Lupin', sf: 'Lupin', se: 'Lupin', w: ['lupin'] },
+    { k: 'mollusc', emoji: '🐚', fr: 'Mollusques (moule, calamar…)', en: 'Molluscs (mussel, squid…)', sf: 'Mollusques', se: 'Molluscs',
+      w: ['moule', 'huitre', 'calamar', 'calmar', 'encornet', 'seiche', 'poulpe', 'saint jacques', 'bulot', 'palourde', 'escargot', 'mussel', 'oyster', 'squid', 'octopus', 'scallop', 'clam', 'snail', 'cuttlefish'] }
+  ];
+  const ALG_BY = Object.fromEntries(ALLERGENS.map(a => [a.k, a]));
+  // reactions that can be ticked on a solid-food meal (several at once)
+  const REACTIONS = [['redness', 'Rougeurs', 'Redness'], ['spots', 'Boutons', 'Spots'], ['vomit', 'Vomi', 'Vomiting'], ['diarrhea', 'Diarrhée', 'Diarrhoea'], ['swelling', 'Gonflement', 'Swelling'], ['other', 'Autre', 'Other']];
+  const REACT_KEYS = REACTIONS.map(r => r[0]);
   const POOP_SIZES = ['small', 'medium', 'large', 'xl'];
   // times of day typed in Settings (minutes after midnight)
   const TIME_FIELDS = {
     routineAt: { def: 18 * 60 },    // evening routine starts
     nightAt: { def: 19 * 60 },      // night sleep starts
-    feedCutoff: { def: 17 * 60 }    // no planned feed from this time on (the routine includes it)
+    feedCutoff: { def: 17 * 60 },   // no planned feed from this time on (the routine includes it)
+    remVitDAt: { def: 10 * 60 }     // vitamin D reminder shows from this time if none is logged today
   };
   const DAY = 86400000;
   const RGO_MIN = 50;         // reflux (RGO) milestone on the feed bar: minutes after the end of a feed
@@ -271,6 +307,18 @@
       mWt: 'Poids', mLen: 'Taille', mHc: 'Tour de tête', wtPh: 'ex. 6,2', lenPh: 'ex. 62', hcPh: 'ex. 41',
       measHint: 'Remplissez une, deux ou trois mesures. Enregistré à l’heure actuelle ; la date se change ensuite avec ✎.',
       needMeasure: 'Notez au moins une mesure', badWt: 'Poids entre 0,5 et 30 kg', badLen: 'Taille entre 30 et 130 cm', badHc: 'Tour de tête entre 20 et 60 cm',
+      remTitle: 'Rappels', remVitDTitle: 'Rappel vitamine D', remVitDHelp: 'Un bandeau sur l’accueil à partir de l’heure choisie, tant qu’aucune vitamine D (Vitamine D, ZymaD, Adrigyl…) n’est notée ce jour-là. « Noter » ouvre la fenêtre Médicament déjà remplie.', remVitDAt: 'À partir de',
+      remParaTitle: 'Rappel paracétamol', remParaHelp: 'Après une prise de paracétamol, un bandeau indique l’heure de la prochaine prise possible (6 h après, pas plus de 4 prises en 24 h), jusqu’à cette heure.',
+      remLateTitle: 'Rappel repas ou dodo en retard', remLateHelp: 'Un bandeau quand la barre « moment idéal » du dodo ou du repas dépasse la limite (zone rouge). Utilise les durées des réglages Dodo et Repas.',
+      remVitD: 'Vitamine D : pas encore donnée aujourd’hui.', remNote: 'Noter', remClose: 'Fermer le rappel',
+      remPara: (t) => `Paracétamol : prochaine prise possible à partir de ${t}.`, remNap: (a, b) => `Dodo en retard : éveillé depuis ${a} (limite ${b}).`, remFeed: (a, b) => `Repas en retard : dernier repas il y a ${a} (limite ${b}).`,
+      algOpen: '🥚 Allergènes', algTitle: 'Allergènes', algTag: 'allergène', algFirstTag: 'allergène, 1re fois', algFirstRow: (list) => `1re fois : ${list}`,
+      algCount: (n) => `${n} allergène${n > 1 ? 's' : ''} sur 14 déjà donné${n > 1 ? 's' : ''}`, algFirstOn: (d, food) => `1re fois le ${d} (${food})`, algNotYet: 'Pas encore donné',
+      algReacted: (dates) => `Réaction notée après un repas qui en contenait : ${dates}`, algReactTitle: 'Réactions notées', algNoReact: 'Aucune réaction notée.',
+      algReactHint: 'Une réaction se note sur le repas : ✎ puis « Réaction ».',
+      algNote: 'Les 14 allergènes à déclarer en Europe. Ils sont reconnus d’après le nom de l’aliment tapé : un plat préparé (« purée », « soupe »…) peut en contenir sans être reconnu. Ce n’est pas un avis médical : en cas de réaction, demandez conseil au médecin.',
+      reactLbl: 'Réaction après ce repas (facultatif)', reactNotePh: 'Laquelle ?', reactRow: (r) => `Réaction : ${r}`,
+      smAlgFirst: 'Allergènes donnés pour la 1re fois', smReacts: 'Réactions après un repas',
       grTitle: 'Croissance', grOpen: '📏 Croissance (courbes OMS)', grLast: 'Dernière mesure', grNoneTab: 'Pas encore de mesure.',
       grNone: 'Aucune mesure notée. Ajoutez-en avec 📏 Mesure dans la fenêtre Santé.', grList: 'Toutes les mesures',
       grNoBirth: (n) => `Ajoutez la date de naissance de ${n} pour placer les mesures sur les courbes.`,
@@ -444,6 +492,18 @@
       mWt: 'Weight', mLen: 'Length', mHc: 'Head circumference', wtPh: 'e.g. 6.2', lenPh: 'e.g. 62', hcPh: 'e.g. 41',
       measHint: 'Fill in one, two or three measurements. Saved at the current time; change the date afterwards with ✎.',
       needMeasure: 'Enter at least one measurement', badWt: 'Weight between 0.5 and 30 kg', badLen: 'Length between 30 and 130 cm', badHc: 'Head circumference between 20 and 60 cm',
+      remTitle: 'Reminders', remVitDTitle: 'Vitamin D reminder', remVitDHelp: 'A banner on the home screen from the chosen time, as long as no vitamin D (Vitamin D, ZymaD, Adrigyl…) is logged that day. “Log” opens the Medicine window already filled in.', remVitDAt: 'From',
+      remParaTitle: 'Paracetamol reminder', remParaHelp: 'After a paracetamol dose, a banner shows the time of the next possible dose (6 h later, no more than 4 doses in 24 h), until that time.',
+      remLateTitle: 'Late feed or sleep reminder', remLateHelp: 'A banner when the sleep or feed “best time” bar goes past the limit (red zone). Uses the durations of the Sleep and Feeds settings.',
+      remVitD: 'Vitamin D: not given yet today.', remNote: 'Log', remClose: 'Close the reminder',
+      remPara: (t) => `Paracetamol: next dose possible from ${t}.`, remNap: (a, b) => `Sleep is late: awake for ${a} (limit ${b}).`, remFeed: (a, b) => `Feed is late: last feed ${a} ago (limit ${b}).`,
+      algOpen: '🥚 Allergens', algTitle: 'Allergens', algTag: 'allergen', algFirstTag: 'allergen, first time', algFirstRow: (list) => `First time: ${list}`,
+      algCount: (n) => `${n} of 14 allergens already given`, algFirstOn: (d, food) => `First time on ${d} (${food})`, algNotYet: 'Not given yet',
+      algReacted: (dates) => `Reaction noted after a meal that contained it: ${dates}`, algReactTitle: 'Reactions noted', algNoReact: 'No reaction noted.',
+      algReactHint: 'A reaction is noted on the meal: ✎ then “Reaction”.',
+      algNote: 'The 14 allergens that must be declared in Europe. They are recognised from the name of the food typed: a ready-made dish (“mash”, “soup”…) may contain some without being recognised. This is not medical advice: after a reaction, ask the doctor.',
+      reactLbl: 'Reaction after this meal (optional)', reactNotePh: 'Which one?', reactRow: (r) => `Reaction: ${r}`,
+      smAlgFirst: 'Allergens given for the first time', smReacts: 'Reactions after a meal',
       grTitle: 'Growth', grOpen: '📏 Growth (WHO charts)', grLast: 'Last measurement', grNoneTab: 'No measurement yet.',
       grNone: 'No measurement logged. Add some with 📏 Measurement in the Health window.', grList: 'All measurements',
       grNoBirth: (n) => `Add ${n}’s date of birth to place the measurements on the charts.`,
@@ -597,6 +657,10 @@
     routineAt: loadJson('routineAt', TIME_FIELDS.routineAt.def),
     nightAt: loadJson('nightAt', TIME_FIELDS.nightAt.def),
     feedCutoff: loadJson('feedCutoff', TIME_FIELDS.feedCutoff.def),
+    // reminders (banners on the home screen), all off by default
+    remVitD: loadJson('remVitD', false), remVitDAt: loadJson('remVitDAt', TIME_FIELDS.remVitDAt.def),
+    remPara: loadJson('remPara', false), remLate: loadJson('remLate', false),
+    remHide: loadJson('remHide', {}),   // reminder closed with × : { kind: the occurrence closed }
     feedDefault: load('feedDefault', 'bottle')    // what a new feed timer starts on: 'bottle' or 'breast'
   });
 
@@ -644,9 +708,11 @@
     state.timers.fall = null;
     if (state.view === 'fall') state.view = 'sleep';
     if ((state.view === 'sleep' || state.view === 'eat' || state.view === 'fall') && !state.timers[state.view]) state.view = 'home';
-    if (!['home', 'sleep', 'eat', 'fall', 'graphs', 'archive', 'settings', 'plan', 'vax', 'growth', 'summary'].includes(state.view)) state.view = 'home';
+    if (!['home', 'sleep', 'eat', 'fall', 'graphs', 'archive', 'settings', 'plan', 'vax', 'growth', 'summary', 'allergy'].includes(state.view)) state.view = 'home';
     ['durLink', 'useCons', 'useCountdown', 'useNap', 'useFeedBar'].forEach(k => { if (typeof state[k] !== 'boolean') state[k] = true; });
     if (typeof state.useRgo !== 'boolean') state.useRgo = false;
+    ['remVitD', 'remPara', 'remLate'].forEach(k => { if (typeof state[k] !== 'boolean') state[k] = false; });
+    if (!state.remHide || typeof state.remHide !== 'object' || Array.isArray(state.remHide)) state.remHide = {};
     if (!['bottle', 'breast'].includes(state.feedDefault)) state.feedDefault = 'bottle';
     if (!['ml', 'oz'].includes(state.unit)) state.unit = 'ml';
     Object.entries(TIME_FIELDS).forEach(([k, f]) => { if (!Number.isInteger(state[k]) || state[k] < 0 || state[k] > 1439) state[k] = f.def; });
@@ -779,6 +845,51 @@
   const emptyItems = () => [{ name: '', qty: '' }, { name: '', qty: '' }];
   const ingText = (it) => (it.qty ? `${it.name} (${it.qty})` : it.name);
   const solidNames = (e) => (e.items || []).map(ingText).join(', ');
+  // ----- allergens in solid-food meals -----
+  const algNorm = (x) => ' ' + norm(x).replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  const algHas = (str, w) => [w, w + 's', w + 'x'].some(v => str.includes(` ${v} `));
+  const algMemo = new Map();
+  const allergensOf = (name) => {
+    const key = String(name || '');
+    if (algMemo.has(key)) return algMemo.get(key);
+    const s0 = algNorm(key), out = !s0.trim() ? [] : ALLERGENS.filter(a => {
+      if ((a.no || []).some(p => s0.includes(` ${p} `))) return false;
+      let str = s0;
+      (a.x || []).forEach(p => { str = str.split(` ${p} `).join(' '); });
+      return a.w.some(w => algHas(str, w));
+    }).map(a => a.k);
+    if (algMemo.size > 2000) algMemo.clear();
+    algMemo.set(key, out);
+    return out;
+  };
+  const algShort = (k) => (fr() ? ALG_BY[k].sf : ALG_BY[k].se);
+  const mealAlgs = (e) => [...new Set((e.items || []).flatMap(it => allergensOf(it.name)))];
+  // every solid-food meal (home screen and archive, each once), oldest first, and the first meal of each allergen
+  let algCache = null;
+  const algData = () => {
+    if (algCache && algCache.a === state.archive && algCache.l === state.logs) return algCache;
+    const m = new Map();
+    [...state.archive, ...state.logs].forEach(e => { if (e && e.id && e.type === 'eat' && e.solid) m.set(e.id, e); });
+    const meals = [...m.values()].sort((a, b) => a.timestamp - b.timestamp), firsts = new Map();
+    meals.forEach(e => (e.items || []).forEach(it => allergensOf(it.name).forEach(k => { if (!firsts.has(k)) firsts.set(k, { e, food: it.name }); })));
+    algCache = { a: state.archive, l: state.logs, meals, firsts };
+    return algCache;
+  };
+  // allergens this meal gave for the first time
+  const mealFirsts = (e) => ALLERGENS.map(a => a.k).filter(k => { const f = algData().firsts.get(k); return f && f.e.id === e.id; });
+  const algGivenBefore = (k, ts, selfId) => algData().meals.some(e => e.id !== selfId && e.timestamp < ts && mealAlgs(e).includes(k));
+  // under a food line while typing: "🥚 Œuf · allergène, 1re fois"
+  const ingAlgHtml = (scope, name) => {
+    const ks = allergensOf(name);
+    if (!ks.length) return '';
+    const d = scope === 'edit' ? state.editDraft : null;
+    const ref = d ? (state.logs.find(x => x.id === d.id) || state.archive.find(x => x.id === d.id)) : null;
+    const ts = ref ? ref.timestamp : Date.now(), id = ref ? ref.id : null;
+    return ks.map(k => { const first = !algGivenBefore(k, ts, id); return `<span class="alg-tag${first ? ' first' : ''}">${ALG_BY[k].emoji} ${esc(algShort(k))} · ${esc(first ? L().algFirstTag : L().algTag)}</span>`; }).join('');
+  };
+  const reactKeys = (e) => String(e.reaction || '').split(',').filter(k => REACT_KEYS.includes(k));
+  const reactionLabel = (e) => reactKeys(e).map(k => { const r = REACTIONS.find(x => x[0] === k), lb = fr() ? r[1] : r[2]; return k === 'other' && e.reactionNote ? `${lb} (${e.reactionNote})` : lb; }).join(', ');
+  const firstsLabel = (e) => mealFirsts(e).map(k => algShort(k).toLowerCase()).join(', ');
   const consLabel = (key) => { const c = CONSISTENCIES.find(x => x.key === key); return c ? (fr() ? c.fr : c.en) : ''; };
   // "Gros · Purée" for the size and consistency of a poop entry
   const poopDesc = (e) => [e.size ? (L()[e.size] || e.size) : '', consLabel(e.consistency)].filter(Boolean).join(' · ');
@@ -1500,7 +1611,7 @@
     } catch (e) { return false; }
   };
   // keep only the fields an entry can have, with the right kinds of values
-  const ENTRY_STR = ['id', 'type', 'mode', 'unit', 'side', 'size', 'consistency', 'anomaly', 'anomalyNote', 'diaper', 'obs', 'milk', 'vax', 'vaxBrand', 'dose', 'med', 'medQty', 'temp', 'wt', 'len', 'hc'];
+  const ENTRY_STR = ['id', 'type', 'mode', 'unit', 'side', 'size', 'consistency', 'anomaly', 'anomalyNote', 'diaper', 'obs', 'milk', 'vax', 'vaxBrand', 'dose', 'med', 'medQty', 'temp', 'wt', 'len', 'hc', 'reaction', 'reactionNote'];
   const ENTRY_NUM = ['timestamp', 'trueStartedAt', 'duration', 'endTimestamp'];
   const cleanEntry = (x) => {
     if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id || x.id.length > 60 || !ENTRY_TYPES.includes(x.type) || !Number.isFinite(x.timestamp)) return null;
@@ -1623,6 +1734,7 @@
       size: e.size || '', consistency: e.consistency || '', diaper: e.type === 'poop' ? dKind(e) : '', obs: e.obs || '', breast: !!e.breast, side: e.side || '',
       vax: e.vax || '', vaxBrand: e.vaxBrand || '', dose: e.dose || '', med: e.med || '', medQty: e.medQty || '', temp: e.temp || '', wt: e.wt || '', len: e.len || '', hc: e.hc || '',
       autoMilk: !!e.breast && (!!e.milkAuto || !String(e.milk || '').trim()), milkGap: e.milkGap || '', origSide: e.side || '',
+      reaction: reactKeys(e), reactionNote: e.reactionNote || '',
       solid: !!e.solid, items: e.solid ? [...(e.items || []).map(it => ({ name: it.name, qty: it.qty || '' })), ...emptyItems()].slice(0, Math.max(2, (e.items || []).length)) : null,
       ...durParts(dur)
     } });
@@ -1672,7 +1784,12 @@
         if (d.seq) { next.seq = d.seq.map(p => ({ m: p.m, s: p.s, ...(p.p ? { p: p.p } : {}) })); next.mode = d.seq[d.seq.length - 1].m; }
         else if (d.mode) next.mode = d.mode; else delete next.mode;
       }
-      if (l.type === 'eat' && l.solid) { next.items = cleanItems(d.items); next.endTimestamp = ts; next.trueStartedAt = ts; }
+      if (l.type === 'eat' && l.solid) {
+        next.items = cleanItems(d.items); next.endTimestamp = ts; next.trueStartedAt = ts;
+        const r = REACT_KEYS.filter(k => (d.reaction || []).includes(k)), note = r.includes('other') ? String(d.reactionNote || '').trim().slice(0, 100) : '';
+        if (r.length) next.reaction = r.join(','); else delete next.reaction;
+        if (note) next.reactionNote = note; else delete next.reactionNote;
+      }
       else if (l.type === 'eat') {
         const milk = (d.milk || '').toString().trim();
         if (d.breast) {
@@ -1721,6 +1838,11 @@
     toggleNap: () => set({ useNap: !state.useNap }),
     toggleFeedBar: () => set({ useFeedBar: !state.useFeedBar }),
     toggleRgo: () => set({ useRgo: !state.useRgo }),
+    toggleRemVitD: () => set({ remVitD: !state.remVitD }),
+    toggleRemPara: () => set({ remPara: !state.remPara }),
+    toggleRemLate: () => set({ remLate: !state.remLate }),
+    remHide: (k) => { const r = remindList().find(x => x.k === k); if (r) set({ remHide: { ...state.remHide, [k]: r.inst } }); },
+    remVitDNote: () => { const last = medEntries().find(e => isVitD(e.med)); upd({ obsPicker: false, obsForm: { ...emptyObsForm('med'), med: last ? last.med : (fr() ? 'Vitamine D' : 'Vitamin D'), medQty: last ? last.medQty || '' : '' } }); },
     toggleCountdown: () => set({ useCountdown: !state.useCountdown }),
     // collapsible timer panels: toggled in place (no re-render) so the CSS transition can animate
     panel: (v) => {
@@ -1973,6 +2095,7 @@
       setIngList(scope, list); render();
       const el = document.getElementById(`ingn_${scope}_${list.length - 1}`); if (el) el.focus();
     },
+    toggleReact: (k) => { const r = state.editDraft.reaction || []; patchDraft({ reaction: r.includes(k) ? r.filter(x => x !== k) : [...r, k] }); render(); },
     pickIng: (v) => {
       const [scope, idx, ...rest] = v.split('|');
       setIngList(scope, ingList(scope).map((it, i) => (i === +idx ? { ...it, name: rest.join('|') } : it))); render();
@@ -2009,6 +2132,7 @@
     openGrowth: () => upd({ view: 'growth', selectedDay: null }),
     closeGrowth: () => upd({ view: 'graphs', selectedDay: null }),
     openSummary: () => upd({ view: 'summary', selectedDay: null }),
+    openAllergy: () => upd({ view: 'allergy', selectedDay: null }),
     sumDays: (v) => upd({ sumDays: +v }),
     copySummary: () => copy(summaryText(), L().smCopied),
     growthTab: (v) => upd({ growthTab: v }),
@@ -2083,6 +2207,7 @@
     importText: (v) => { state.importText = v; checkImport(); },
     ing_name: (v, root, el) => {
       setIngField(el, 'name', v);
+      const alg = root.querySelector(`#inga_${el.dataset.scope}_${el.dataset.idx}`); if (alg) alg.innerHTML = ingAlgHtml(el.dataset.scope, v);
       const box = el.parentElement.querySelector('.ing-sugg'), m = foodMatches(v);
       box.innerHTML = m.map(name => `<button type="button" ${attr('pickIng', `${el.dataset.scope}|${el.dataset.idx}|${name}`)}>${esc(name)}</button>`).join('');
       box.hidden = !m.length;
@@ -2092,6 +2217,7 @@
       }
     },
     ing_qty: (v, root, el) => setIngField(el, 'qty', v),
+    reactNote: (v) => { if (state.editDraft) patchDraft({ reactionNote: v }); },
     setSearch: (v) => upd({ setQuery: v }),
     prof_name: (v) => { if (state.profileForm) state.profileForm.name = v; },
     prof_birth: (v) => { if (state.profileForm) state.profileForm.birth = v; },
@@ -2408,7 +2534,12 @@
       if (e.mode && sleepModeOf(e.mode)) anom = `<span class="pill-mode">${sleepModeOf(e.mode).emoji} ${esc(sleepModeLabel(e.mode))}</span>`;
       if (hasSeq(e) || phasedEntry(e)) seqLine = seqShort(e);
     }
-    else if (type === 'eat' && e.solid) { main = `🥄 ${l.solid}`; line = `${timeOf(e.timestamp)} · ${solidNames(e)}`; big = true; }
+    else if (type === 'eat' && e.solid) {
+      main = `🥄 ${l.solid}`; line = `${timeOf(e.timestamp)} · ${solidNames(e)}`; big = true;
+      const fl = firstsLabel(e);
+      if (fl) anom = `<span class="pill-first">✨ ${esc(l.algFirstRow(fl))}</span>`;
+      if (reactKeys(e).length) anom += `<span class="pill-anom">⚠ ${esc(l.reactRow(reactionLabel(e)))}</span>`;
+    }
     else if (type === 'eat') {
       main = e.breast ? `🤱 ${e.milk ? `${e.milk} ${e.unit || 'ml'}` : (sideLabel(e.side) || l.breastfeeding)}` : (e.milk ? `${e.milk} ${e.unit || 'ml'}` : durLabel(e.duration));
       line = `${timeOf(e.timestamp)} → ${end} · ${durLabel(e.duration)}${e.breast && e.milk && e.side ? ' · ' + sideLabel(e.side) : ''}`; big = true;
@@ -2480,6 +2611,45 @@
     gear: svg(`<defs><linearGradient id="metal" x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e3e6eb"/><stop offset=".55" stop-color="#9aa1ac"/><stop offset="1" stop-color="#6b7280"/></linearGradient></defs><path fill="url(#metal)" fill-rule="evenodd" d="${gearPath}"/><circle cx="12" cy="12" r="3" fill="none" stroke="#5b616b" stroke-width=".8"/>`)
   };
 
+  // ---- reminders: banners at the top of the home screen (only while the app is open) ----
+  const VITD_WORDS = ['vitamine d', 'vitamin d', 'zymad', 'zyma d', 'adrigyl', 'uvesterol', 'sterogyl'];
+  const isVitD = (name) => { const n = normTxt(name || ''); return VITD_WORDS.some(w => n.includes(w)); };
+  // each reminder due now: { k, inst (the occurrence, for ×), icon, text, act }
+  const remindList = () => {
+    const l = L(), out = [], now = Date.now(), d = new Date();
+    if (state.remVitD && d.getHours() * 60 + d.getMinutes() >= state.remVitDAt) {
+      const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+      if (!medEntries().some(e => e.timestamp >= t0.getTime() && isVitD(e.med))) out.push({ k: 'vitd', inst: todayIso(), icon: '💊', text: l.remVitD, act: 'remVitDNote' });
+    }
+    if (state.remPara) {
+      const p = paraCheck();
+      if (p && now < p.next) out.push({ k: 'para', inst: p.last.id, icon: '🌡️', text: l.remPara(whenText(p.next)) });
+    }
+    if (state.remLate) {
+      [['nap', 'remNap', '🌙'], ['feed', 'remFeed', '🍼']].forEach(([kind, key, icon]) => {
+        const st = gaugeStatus(kind);
+        if (st.busy || st.none || st.zone !== 'over') return;
+        const inst = kind === 'nap' ? String(napInfo().end) : String(entryEnd(lastEntry('eat')));
+        out.push({ k: kind, inst, icon, text: l[key](gaugeDur(st.mins), gaugeDur(st.c.limit)) });
+      });
+    }
+    return out.filter(r => state.remHide[r.k] !== r.inst);
+  };
+  let remSig = '';
+  const remindHtml = () => {
+    const list = remindList(), l = L();
+    remSig = list.map(r => r.k + r.inst).join('|');
+    if (!list.length) return '';
+    return `<div class="reminds">${list.map(r => `<div class="remind rem-${r.k}"><span class="rem-ic">${r.icon}</span><span class="rem-tx" data-rem="${r.k}">${esc(r.text)}</span>
+      ${r.act ? `<button class="rem-go" ${attr(r.act)}>${esc(l.remNote)}</button>` : ''}<button class="rem-x" aria-label="${esc(l.remClose)}" ${attr('remHide', r.k)}>×</button></div>`).join('')}</div>`;
+  };
+  // every second: redraw the home screen when a reminder comes or goes, otherwise refresh its text
+  const updateReminds = () => {
+    if (state.view !== 'home' || overlayOpen() || state.tour) return;
+    const list = remindList();
+    if (list.map(r => r.k + r.inst).join('|') !== remSig) return render();
+    list.forEach(r => { const el = root.querySelector(`[data-rem="${r.k}"]`); if (el && el.textContent !== r.text) el.textContent = r.text; });
+  };
   const homeHtml = () => {
     const l = L();
     const counts = TYPES.map(t => `<span>${THEME[t].emoji} ${rowsFor(t).length}</span>`).join('');
@@ -2500,6 +2670,7 @@
           <button class="icon-btn" aria-label="${esc(l.settings)}" ${attr('openSettings')}>${ICON.gear}</button>
         </div>
       </div>
+      ${remindHtml()}
       ${gaugesHtml()}
       <div class="grid${TYPES.some(t => state.expanded[t] && rowsFor(t).length) ? ' has-open' : ''}">${TYPES.map(cardHtml).join('')}</div>
       <div class="bottom">
@@ -2766,7 +2937,13 @@
     if ((d.type === 'sleep' || d.type === 'fall') && !d.seq) body += `<div class="fl">${l.sleepType}</div><div class="mode-opts">${modeChoices(d.mode).map(m => `<button class="${d.mode === m.key ? 'on' : ''}" ${attr('editMode', d.mode === m.key ? '' : m.key)}><span>${m.emoji}</span>${esc(fr() ? m.fr : m.en)}</button>`).join('')}</div>`;
     if (d.type === 'obs') body += `<div class="fl">${l.obsKind}</div><div class="pick-col">${OBS_KINDS.filter(k => !k.old || k.key === d.obs).map(k => `<button class="pick obs-opt${d.obs === k.key ? ' on-obs' : ''}" ${attr('editObs', k.key)}><span>${k.emoji}</span><span>${esc(fr() ? k.fr : k.en)}</span></button>`).join('')}</div>`;
     if (d.type === 'obs') body += obsFieldsHtml(d.obs, d, 'edit');
-    if (d.type === 'eat' && d.solid) body += `<div class="fl">${l.ingredients}</div>${ingEditor('edit', d.items || emptyItems())}`;
+    if (d.type === 'eat' && d.solid) {
+      const rs = d.reaction || [];
+      body += `<div class="fl">${l.ingredients}</div>${ingEditor('edit', d.items || emptyItems())}
+        <div class="fl">${l.reactLbl}</div>
+        <div class="react-btns">${REACTIONS.map(([k, f, en]) => `<button type="button" class="${rs.includes(k) ? 'on' : ''}" aria-pressed="${rs.includes(k)}" ${attr('toggleReact', k)}>${esc(fr() ? f : en)}</button>`).join('')}</div>
+        ${rs.includes('other') ? `<input class="text-in react-note" data-i="reactNote" id="reactNote" value="${esc(d.reactionNote || '')}" placeholder="${esc(l.reactNotePh)}" maxlength="100">` : ''}`;
+    }
     else if (d.type === 'eat') body += `<div class="fl">${d.breast ? l.breastVolume : l.milkLabel}</div>
       <div class="milk-row"><input type="number" inputmode="decimal" data-i="editMilk" value="${esc(d.milk)}" placeholder="0">
       <button class="pick unit${d.unit === 'ml' ? ' on-unit' : ''}" ${attr('editUnit', 'ml')}>ml</button><button class="pick unit${d.unit === 'oz' ? ' on-unit' : ''}" ${attr('editUnit', 'oz')}>oz</button></div>`;
@@ -2786,7 +2963,7 @@
   const ingEditor = (scope, items) => `<div class="ing-list">${items.map((it, i) => `<div class="ing-row">
       <div class="ing-name"><input type="text" id="ingn_${scope}_${i}" data-i="ing_name" data-scope="${scope}" data-idx="${i}" value="${esc(it.name || '')}" placeholder="${esc(L().ingPh(i + 1))}" autocomplete="off" enterkeyhint="next"><div class="ing-sugg" hidden></div></div>
       <input type="text" class="ing-qty" id="ingq_${scope}_${i}" data-i="ing_qty" data-scope="${scope}" data-idx="${i}" value="${esc(it.qty || '')}" placeholder="${esc(L().qtyPh)}" autocomplete="off" enterkeyhint="next">
-    </div>`).join('')}</div>
+    </div><div class="ing-alg" id="inga_${scope}_${i}">${ingAlgHtml(scope, it.name)}</div>`).join('')}</div>
     <button type="button" class="ing-add" ${attr('addIng', scope)}>${L().addIng}</button>`;
   const recentHtml = (items) => {
     const meals = recentSolidMeals();
@@ -3183,7 +3360,7 @@
       let detail;
       if (e.type === 'sleep') detail = durLabel(sleepSecs(e)) + (hasSeq(e) || phasedEntry(e) ? ` · ${seqShort(e)}` : e.mode ? ` · ${sleepModeLabel(e.mode)}` : '');
       else if (e.type === 'fall') detail = `${l.fallTitle} · ${durLabel(e.duration)}${seqOf(e).length ? ` · ${seqShort(e)}` : ''}`;
-      else if (e.type === 'eat' && e.solid) detail = solidNames(e);
+      else if (e.type === 'eat' && e.solid) detail = solidNames(e) + (firstsLabel(e) ? ` • ✨ ${l.algFirstRow(firstsLabel(e))}` : '') + (reactKeys(e).length ? ` • ⚠ ${l.reactRow(reactionLabel(e))}` : '');
       else if (e.type === 'eat') detail = e.breast ? [sideLabel(e.side), e.milk ? `${e.milk}${e.unit || 'ml'}` : ''].filter(Boolean).join(' · ') : (e.milk ? `${e.milk}${e.unit || 'ml'}` : durLabel(e.duration));
       else if (e.type === 'obs') detail = obsLine(e);
       else detail = diaperDesc(e) + (e.anomaly ? ` • ${l.anomLabel} : ${anomalyLabelFor(e)}` : '');
@@ -3209,7 +3386,7 @@
     return `<div class="full graphs"><div class="full-in">
       <div class="bar"><button class="back" ${attr('closeGraphs')}>‹ ${l.back}</button><div class="mid">${l.trends}${helpBtn('graphs')}</div><span style="width:54px"></span></div>
       <div class="tabs">${tab('sleep', l.mSleep)}${tab('eat', l.mEat)}${tab('poop', l.mPoop)}</div>
-      ${zoom ? '' : `<button class="rules-link gr-link" ${attr('openGrowth')}>${l.grOpen}</button><button class="rules-link gr-link" ${attr('openSummary')}>${l.smOpen}</button>`}
+      ${zoom ? '' : `<button class="rules-link gr-link" ${attr('openGrowth')}>${l.grOpen}</button><button class="rules-link gr-link" ${attr('openSummary')}>${l.smOpen}</button><button class="rules-link gr-link" ${attr('openAllergy')}>${l.algOpen}</button>`}
       <div class="panel summary"><div class="ph">${c.heading}</div>
         <div class="big-row" style="--c:${th.c}"><span class="big">${c.big}</span><span class="big-unit">${c.unit}</span></div>
         <div class="big-sub">${c.sub}</div></div>
@@ -3233,7 +3410,7 @@
   };
 
   // settings page: settings sorted in categories that open with a tap, and a search field
-  const SET_CATS = [['child', '👶'], ['general', '⚙️'], ['sleep', '🌙'], ['feed', '🍼'], ['poop', '🧷'], ['day', '🌆'], ['data', '✎']];
+  const SET_CATS = [['child', '👶'], ['general', '⚙️'], ['sleep', '🌙'], ['feed', '🍼'], ['poop', '🧷'], ['day', '🌆'], ['remind', '🔔'], ['data', '✎']];
   const normTxt = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const settingsHtml = () => {
     const l = L(), g = gt();
@@ -3283,6 +3460,12 @@
         html: () => toggleCard('cons', l.consTitle, 'useCons', 'toggleCons', l.consHelp) },
       { id: 'routine', cat: 'day', words: [l.routineSetTitle, l.routineHelp, l.routineAt, l.nightAt, l.feedCutoff],
         html: () => plainCard('routine', l.routineSetTitle, `<div class="set-help">${l.routineHelp}</div>${timeRow('routineAt', l.routineAt)}${timeRow('nightAt', l.nightAt)}${timeRow('feedCutoff', l.feedCutoff)}`) },
+      { id: 'remVitD', cat: 'remind', words: [l.remTitle, l.remVitDTitle, l.remVitDHelp, l.remVitDAt],
+        html: () => toggleCard('remVitD', l.remVitDTitle, 'remVitD', 'toggleRemVitD', l.remVitDHelp, state.remVitD ? timeRow('remVitDAt', l.remVitDAt) : '') },
+      { id: 'remPara', cat: 'remind', words: [l.remTitle, l.remParaTitle, l.remParaHelp],
+        html: () => toggleCard('remPara', l.remParaTitle, 'remPara', 'toggleRemPara', l.remParaHelp) },
+      { id: 'remLate', cat: 'remind', words: [l.remTitle, l.remLateTitle, l.remLateHelp],
+        html: () => toggleCard('remLate', l.remLateTitle, 'remLate', 'toggleRemLate', l.remLateHelp) },
       { id: 'durLink', cat: 'data', words: [l.durLink, l.durLinkHelp],
         html: () => toggleCard('durLink', l.durLink, 'durLink', 'toggleDurLink', l.durLinkHelp) },
       { id: 'backup', cat: 'data', words: [l.bkTitle, l.bkHelp, l.bkSave, l.bkLoad],
@@ -3489,7 +3672,11 @@
     const byDay = new Map();
     [...firstSeen.values()].filter(f => f.ts >= from && f.ts <= now).forEach(f => { const d = dateOf(f.ts); byDay.set(d, [...(byDay.get(d) || []), f.name]); });
     const foods = [...byDay.entries()].map(([d, names]) => `${d}${colon()}${names.join(', ')}`);
-    secs.push({ key: 'feed', title: l.smFeed, rows: fRows, items: foods.length ? [[l.smNewFoods, foods]] : [] });
+    // allergens given for the first time, reactions after a meal
+    const algF = [...algData().firsts.entries()].filter(([, f]) => f.e.timestamp >= from && f.e.timestamp <= now).sort((a, b) => a[1].e.timestamp - b[1].e.timestamp)
+      .map(([k, f]) => `${dateOf(f.e.timestamp)}${colon()}${algShort(k)} (${f.food})`);
+    const reacts = solids.filter(e => reactKeys(e).length).map(e => `${at(e)}${colon()}${solidNames(e)} — ${reactionLabel(e)}`);
+    secs.push({ key: 'feed', title: l.smFeed, rows: fRows, items: [...(foods.length ? [[l.smNewFoods, foods]] : []), ...(algF.length ? [[l.smAlgFirst, algF]] : []), ...(reacts.length ? [[l.smReacts, reacts]] : [])] });
     // diapers
     const diapers = inP.filter(e => e.type === 'poop'), anoms = diapers.filter(e => e.anomaly && hasPoop(e)).map(e => `${at(e)}${colon()}${anomalyLabelFor(e)}`);
     secs.push({ key: 'diaper', title: l.smDiaper, rows: diapers.length ? [[l.smPees, perDay(diapers.filter(hasPee).length)], [l.smPoos, perDay(diapers.filter(hasPoop).length)]] : [], items: anoms.length ? [[l.smAnoms, anoms]] : [] });
@@ -3532,6 +3719,25 @@
       <button class="btn-solid obs sm-copy" ${attr('copySummary')}>${l.smCopy}</button>
       ${d.empty ? `<div class="panel plain"><div class="no-data s">${esc(l.smNone)}</div></div>` : d.secs.map(card).join('')}
       ${!d.empty && d.days < d.n ? `<div class="vx-note">${esc(l.smAvgOn(d.days))}</div>` : ''}
+    </div></div>`;
+  };
+
+  // ---- allergens page: the 14 allergens, first time given, reactions ----
+  const allergyHtml = () => {
+    const l = L(), { meals, firsts } = algData(), reacted = meals.filter(e => reactKeys(e).length);
+    const rows = ALLERGENS.map(a => {
+      const f = firsts.get(a.k), re = reacted.filter(e => mealAlgs(e).includes(a.k));
+      return `<div class="alg-row${f ? ' done' : ''}"><span class="alg-em">${a.emoji}</span><span class="alg-txt"><b>${esc(fr() ? a.fr : a.en)}</b>
+        <small>${esc(f ? l.algFirstOn(dateOf(f.e.timestamp), f.food) : l.algNotYet)}</small>
+        ${re.length ? `<small class="alg-re">⚠ ${esc(l.algReacted(re.map(e => dateOf(e.timestamp)).join(', ')))}</small>` : ''}</span><span class="alg-ok">${f ? '✓' : ''}</span></div>`;
+    }).join('');
+    const reacts = [...reacted].reverse().map(e => `<div class="sm-item">${esc(`${dateOf(e.timestamp)} ${timeOf(e.timestamp)}${colon()}${solidNames(e)} — ${reactionLabel(e)}`)}</div>`).join('');
+    return `<div class="full graphs"><div class="full-in">
+      <div class="bar"><button class="back" ${attr('closeGrowth')}>‹ ${l.back}</button><div class="mid">${l.algTitle}${helpBtn('allergy')}</div><span style="width:54px"></span></div>
+      <div class="vx-kid"><b>${esc(kidName(curKid()))}</b><br>${esc(l.algCount(firsts.size))}</div>
+      <div class="panel plain alg-list">${rows}</div>
+      <div class="panel plain alg-reacts"><div class="vx-head">${esc(l.algReactTitle)}</div>${reacts || `<div class="no-data s">${esc(l.algNoReact)}</div>`}<div class="alg-hint">${esc(l.algReactHint)}</div></div>
+      <div class="vx-note">${esc(l.algNote)}</div>
     </div></div>`;
   };
 
@@ -3672,7 +3878,7 @@
   let navPopping = false;     // a programmatic "back" is under way
   const overlayOpen = () => !!(state.restoreAsk || state.poopPicker || state.obsPicker || state.obsForm || state.rulesOpen || state.childPicker || state.profileForm || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen || (state.posEdit && state.view === state.posEdit.type) || state.resumePrompt != null || !!state.fillPrompt);
   const closeOverlays = () => Object.assign(state, { restoreAsk: null, poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, obsForm: null, rulesOpen: false, childPicker: false, profileForm: null, deleteChildAsk: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null, posEdit: null, resumePrompt: null, fillPrompt: null, fillSide: null });
-  const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan', 'vax', 'growth', 'summary'].includes(v) || ((v === 'sleep' || v === 'eat') && !!state.timers[v]);
+  const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan', 'vax', 'growth', 'summary', 'allergy'].includes(v) || ((v === 'sleep' || v === 'eat') && !!state.timers[v]);
   const sameLevel = (a, b) => a.view === b.view && !!a.overlay === !!b.overlay && !!a.day === !!b.day && !!a.sub === !!b.sub && !!a.tour === !!b.tour;
   // the history the current screen needs: pages, then the one-day view of the trends, then a popup,
   // then the warning opened from the edit window (back closes only the warning)
@@ -3728,13 +3934,13 @@
       setTitle: 'Guides d’utilisation', setHelp: 'Activé : chaque guide se relance à la prochaine ouverture de son écran, une fois. L’interrupteur se désactive tout seul quand tous les guides ont été revus. Le bouton ? de chaque écran relance son guide à tout moment.',
       rulesLink: '📖 Toutes les règles de l’application', rulesTitle: 'Règles de l’application', rulesSub: 'Touchez une catégorie pour la déplier.', close: 'Fermer',
       setSearch: 'Rechercher un paramètre', setNone: 'Aucun paramètre trouvé.', setClear: 'Effacer la recherche',
-      setCats: { child: 'Enfant', general: 'Général', sleep: 'Dodo', feed: 'Repas', poop: 'Couches', day: 'Journée', data: 'Saisie et données' },
+      setCats: { child: 'Enfant', general: 'Général', sleep: 'Dodo', feed: 'Repas', poop: 'Couches', day: 'Journée', remind: 'Rappels', data: 'Saisie et données' },
       importHelp: 'Ajouter les entrées envoyées par un autre téléphone (« Copier les données » › « Un autre téléphone »). Aussi accessible par l’icône en haut à droite.', importGo: '📥 Importer' },
     en: { next: 'Next', prev: 'Back', skip: 'Skip', done: 'Done', remember: 'Good to know', help: 'Replay this screen’s guide',
       setTitle: 'User guides', setHelp: 'On: each guide plays again the next time its screen opens, once. The switch turns itself off when every guide has been seen again. The ? button of each screen replays its guide at any time.',
       rulesLink: '📖 All the rules of the app', rulesTitle: 'Rules of the app', rulesSub: 'Tap a category to open it.', close: 'Close',
       setSearch: 'Search settings', setNone: 'No setting found.', setClear: 'Clear the search',
-      setCats: { child: 'Child', general: 'General', sleep: 'Sleep', feed: 'Feeds', poop: 'Diapers', day: 'Day', data: 'Entries and data' },
+      setCats: { child: 'Child', general: 'General', sleep: 'Sleep', feed: 'Feeds', poop: 'Diapers', day: 'Day', remind: 'Reminders', data: 'Entries and data' },
       importHelp: 'Add the entries sent from another phone (“Copy all data” › “Another phone”). Also available with the icon at the top right.', importGo: '📥 Import' }
   };
   const gt = () => GT[state.lang] || GT.en;
@@ -3862,9 +4068,23 @@
     ] },
     { key: 'summary', t: ['Résumé pour le médecin', 'Summary for the doctor'], r: [
       ['S’ouvre avec « 🩺 Résumé pour le médecin » dans les statistiques. Il concerne l’enfant affiché, sur les 7, 14 ou 30 derniers jours (aujourd’hui compris).', 'Opens with “🩺 Summary for the doctor” in the statistics. It covers the child shown, over the last 7, 14 or 30 days (today included).'],
-      ['Sommeil : heures de dodo par jour, dodos par jour, plus long dodo. Repas : biberons et lait par jour, tétées par jour et leur durée moyenne, repas de diversification et aliments mangés pour la première fois. Couches : pipis et cacas par jour, anomalies avec leur date. Santé : nombre de régurgitations et de toux, puis fièvres, vomis, médicaments et vaccins avec leur date.', 'Sleep: hours asleep per day, sleeps per day, longest sleep. Feeds: bottles and milk per day, breastfeeds per day and their average length, solid food meals and foods eaten for the first time. Diapers: pees and poops per day, anomalies with their date. Health: number of spit-ups and coughs, then fevers, vomits, medicines and vaccines with their date.'],
+      ['Sommeil : heures de dodo par jour, dodos par jour, plus long dodo. Repas : biberons et lait par jour, tétées par jour et leur durée moyenne, repas de diversification, aliments mangés pour la première fois, allergènes donnés pour la 1re fois et réactions après un repas. Couches : pipis et cacas par jour, anomalies avec leur date. Santé : nombre de régurgitations et de toux, puis fièvres, vomis, médicaments et vaccins avec leur date.', 'Sleep: hours asleep per day, sleeps per day, longest sleep. Feeds: bottles and milk per day, breastfeeds per day and their average length, solid food meals, foods eaten for the first time, allergens given for the first time and reactions after a meal. Diapers: pees and poops per day, anomalies with their date. Health: number of spit-ups and coughs, then fevers, vomits, medicines and vaccines with their date.'],
       ['Les moyennes par jour sont calculées sur les jours de la période depuis la toute première entrée (un nouveau-né a moins de jours) ; la page le précise alors.', 'Daily averages are worked out over the days of the period since the very first entry (a newborn has fewer days); the page then says so.'],
       ['« Copier le résumé » copie le même contenu en texte simple, à coller dans un message.', '“Copy the summary” copies the same content as plain text, to paste into a message.']
+    ] },
+    { key: 'remind', t: ['Rappels', 'Reminders'], r: [
+      ['Les rappels s’affichent en bandeau en haut de l’accueil, seulement quand l’appli est ouverte (pas de sonnerie ni de notification appli fermée). Tous sont désactivés par défaut : Réglages › 🔔 Rappels. Ils sont propres à chaque enfant.', 'Reminders show as banners at the top of the home screen, only while the app is open (no sound or notification when it is closed). All are off by default: Settings › 🔔 Reminders. They belong to each child.'],
+      ['Vitamine D : à partir de l’heure choisie (10:00 par défaut), tant qu’aucun médicament « vitamine D » (Vitamine D, ZymaD, Adrigyl, Uvestérol D, Stérogyl) n’est noté ce jour-là. « Noter » ouvre la fenêtre Médicament remplie avec la dernière vitamine D donnée (nom et quantité).', 'Vitamin D: from the chosen time (10:00 by default), as long as no “vitamin D” medicine (Vitamin D, ZymaD, Adrigyl, Uvestérol D, Stérogyl) is logged that day. “Log” opens the Medicine window filled in with the last vitamin D given (name and amount).'],
+      ['Paracétamol : après une prise, « prochaine prise possible à 21:55 » jusqu’à cette heure (6 h après la dernière prise, et pas avant que la plus ancienne de 4 prises en 24 h sorte des 24 h).', 'Paracetamol: after a dose, “next dose possible at 9:55 PM” until that time (6 h after the last dose, and not before the oldest of 4 doses in 24 h leaves the 24 h).'],
+      ['Repas ou dodo en retard : quand la barre « moment idéal » correspondante passe la limite (zone rouge), même si la barre est masquée. Rien pendant un chrono dodo ou repas.', 'Late feed or sleep: when the matching “best time” bar goes past the limit (red zone), even if the bar is hidden. Nothing while a sleep or feed timer runs.'],
+      ['× ferme un rappel jusqu’à ce qu’il change : vitamine D jusqu’au lendemain, paracétamol jusqu’à la prise suivante, retard jusqu’au prochain dodo ou repas.', '× closes a reminder until it changes: vitamin D until the next day, paracetamol until the next dose, late until the next sleep or feed.']
+    ] },
+    { key: 'allergy', t: ['Allergènes', 'Allergens'], r: [
+      ['Les 14 allergènes à déclarer en Europe (gluten, crustacés, œuf, poisson, arachide, soja, lait, fruits à coque, céleri, moutarde, sésame, sulfites, lupin, mollusques) sont reconnus d’après le nom de chaque aliment d’un repas de diversification (ex. « yaourt » = lait, « flocons d’avoine » = gluten, « houmous » = sésame). Un plat préparé peut en contenir sans être reconnu.', 'The 14 allergens that must be declared in Europe (gluten, crustaceans, egg, fish, peanut, soy, milk, tree nuts, celery, mustard, sesame, sulphites, lupin, molluscs) are recognised from the name of each food of a solid-food meal (e.g. “yogurt” = milk, “oats” = gluten, “hummus” = sesame). A ready-made dish may contain some without being recognised.'],
+      ['En tapant un aliment, la ligne en dessous indique l’allergène (« 🥚 Œuf · allergène »), avec « 1re fois » s’il n’a jamais été donné. Le repas enregistré porte le badge « ✨ 1re fois : œuf » (accueil et archives).', 'While typing a food, the line below shows the allergen (“🥚 Egg · allergen”), with “first time” if it was never given. The saved meal carries the badge “✨ First time: egg” (home screen and archive).'],
+      ['Réaction : après le repas, ✎ sur le repas puis « Réaction » : rougeurs, boutons, vomi, diarrhée, gonflement, autre (avec un petit texte) ; plusieurs choix possibles. Elle s’affiche en rouge sur la ligne du repas.', 'Reaction: after the meal, ✎ on the meal then “Reaction”: redness, spots, vomiting, diarrhoea, swelling, other (with a short text); several choices possible. It shows in red on the meal’s line.'],
+      ['La page « 🥚 Allergènes » (dans les statistiques) liste les 14 allergènes : date de la 1re fois et aliment, ou « Pas encore donné », et les réactions notées après un repas qui en contenait. Le résumé pour le médecin reprend les allergènes donnés pour la 1re fois et les réactions de la période.', 'The “🥚 Allergens” page (in the statistics) lists the 14 allergens: date of the first time and food, or “Not given yet”, and the reactions noted after a meal that contained it. The summary for the doctor shows the allergens given for the first time and the reactions in the period.'],
+      ['Ce n’est pas un avis médical : en cas de réaction, demandez conseil au médecin.', 'This is not medical advice: after a reaction, ask the doctor.']
     ] },
     { key: 'growth', t: ['Croissance', 'Growth'], r: [
       ['S’ouvre avec « 📏 Croissance » dans les statistiques. Elle utilise les mesures notées dans Santé (accueil et archives) de l’enfant affiché.', 'Opens with “📏 Growth” in the statistics. It uses the measurements logged in Health (home screen and archive) of the child shown.'],
@@ -3933,7 +4153,7 @@
       ['Réimporter ne crée pas de doublon ; une entrée modifiée sur l’autre téléphone remplace l’ancienne. Les suppressions ne sont pas transmises.', 'Importing again adds no duplicate; an entry edited on the other phone replaces the old one. Deletions are not sent.']
     ] },
     { key: 'settings', t: ['Réglages', 'Settings'], r: [
-      ['Les paramètres sont classés en 7 catégories qui se déplient d’un toucher : Enfant, Général, Dodo, Repas, Couches, Journée, Saisie et données. Tous sont propres à l’enfant affiché, sauf la langue et les guides. Le nombre à côté d’une catégorie est son nombre de paramètres.', 'Settings are sorted in 7 categories that open with a tap: Child, General, Sleep, Feeds, Diapers, Day, Entries and data. All belong to the child shown, except the language and the guides. The number next to a category is its number of settings.'],
+      ['Les paramètres sont classés en 8 catégories qui se déplient d’un toucher : Enfant, Général, Dodo, Repas, Couches, Journée, Rappels, Saisie et données. Tous sont propres à l’enfant affiché, sauf la langue et les guides. Le nombre à côté d’une catégorie est son nombre de paramètres.', 'Settings are sorted in 8 categories that open with a tap: Child, General, Sleep, Feeds, Diapers, Day, Reminders, Entries and data. All belong to the child shown, except the language and the guides. The number next to a category is its number of settings.'],
       ['La recherche n’affiche que les paramètres dont le titre, l’explication, un champ ou la catégorie contient le texte tapé (accents et majuscules ignorés) ; leurs catégories s’ouvrent toutes seules. × efface la recherche, qui est aussi vidée à chaque ouverture des réglages.', 'The search shows only the settings whose title, explanation, a field or the category contains the text typed (accents and capitals ignored); their categories open by themselves. × clears the search, which is also emptied each time the settings open.'],
       ['Langue, unité (ml / oz) et type de repas par défaut.', 'Language, unit (ml / oz) and default feed type.'],
       ['Barres « moment idéal » : min, max et limite réglables ; les valeurs par défaut sont arbitraires, à adapter à bébé.', '“Best time” bars: min, max and limit can be set; the default values are arbitrary, adjust them to your baby.'],
@@ -3964,6 +4184,7 @@
       { t: ['Bienvenue dans Little Tracker ! Ce guide présente l’écran d’accueil. « Suivant » pour continuer, « Passer » pour le fermer.', 'Welcome to Little Tracker! This guide shows the home screen. “Next” to go on, “Skip” to close it.'] },
       { s: '.child-chip', t: ['Le profil de l’enfant : prénom et âge. Un toucher ouvre la liste des enfants : changer d’enfant, modifier le profil, ajouter un enfant.', 'The child’s profile: name and age. A tap opens the list of children: switch child, edit the profile, add a child.'] },
       { s: '.counts', t: ['Les compteurs : le nombre d’entrées de chaque carte sur l’accueil.', 'The counters: the number of entries of each card on the home screen.'] },
+      { s: '.reminds', t: ['Les rappels (à activer dans les réglages) : vitamine D, paracétamol, repas ou dodo en retard. × ferme un rappel jusqu’à ce qu’il change.', 'Reminders (turned on in the settings): vitamin D, paracetamol, late feed or sleep. × closes a reminder until it changes.'] },
       { s: '.gauges', t: ['Le cadre « moment idéal » : le temps depuis le dernier dodo et le dernier repas. Zone verte = c’est le moment. Un toucher ouvre le scénario de la journée.', 'The “best time” frame: time since the last sleep and the last feed. Green zone = right time. A tap opens the day plan.'] },
       { s: '.card [data-a="openSleep"]', t: ['Carte Dodo : ouvre la page du dodo et de l’endormissement.', 'Sleep card: opens the sleep and falling-asleep page.'] },
       { s: '.card [data-a="openEat"]', t: ['Carte Repas : biberon, allaitement ou diversification.', 'Feed card: bottle, breastfeed or solid food.'] },
@@ -4015,9 +4236,10 @@
       { t: ['La diversification : pas de chrono, l’heure est celle de la validation.', 'Solid food: no timer, the time is when you save.'] },
       { s: '.recent', t: ['Les 3 derniers repas différents : un toucher remplit les lignes.', 'The last 3 different meals: a tap fills the lines.'] },
       { s: '.ing-list', t: ['Une ligne par aliment, avec une quantité facultative. Des propositions s’affichent en tapant ; un aliment absent se tape librement.', 'One line per food, with an optional amount. Suggestions show while typing; a food not in the list can be typed freely.'] },
+      { s: '.ing-list', t: ['Sous un aliment, l’allergène reconnu s’affiche (« 🥚 Œuf · allergène »), avec « 1re fois » s’il n’a jamais été donné. Une réaction se note ensuite sur le repas avec ✎.', 'Under a food, the allergen recognised shows (“🥚 Egg · allergen”), with “first time” if it was never given. A reaction is noted afterwards on the meal with ✎.'] },
       { s: '.ing-add', t: ['Ajouter une ligne.', 'Add a line.'] },
       { s: '.solid-save', t: ['Valider le repas (au moins un aliment).', 'Save the meal (at least one food).'] }
-    ], rules: ['solid'] },
+    ], rules: ['solid', 'allergy'] },
     poop: { steps: [
       { s: '.modal .dk-row', t: ['D’abord : Pipi, Caca ou Pipi + caca (obligatoire). Avec un caca, la taille, la consistance et l’anomalie apparaissent.', 'First: Pee, Poop or Pee + poop (required). With a poop, size, consistency and anomaly show up.'] },
       { s: '.modal .sizes', t: ['La taille du caca (facultative ; un second toucher la retire).', 'The size (optional; a second tap removes it).'] },
@@ -4035,6 +4257,11 @@
       { s: '[data-a="obsKind"][data-v="measure"]', t: ['Mesure : poids, taille et tour de tête, pour les courbes de croissance.', 'Measurement: weight, length and head circumference, for the growth charts.'] },
       { s: '[data-a="openVaxBook"]', t: ['Le carnet de vaccins : doses faites, à faire, en retard et à venir, d’après la date de naissance.', 'The vaccine book: doses done, due, overdue and to come, from the date of birth.'] }
     ], rules: ['health'] },
+    allergy: { steps: [
+      { t: ['Les 14 allergènes majeurs pour l’enfant affiché, d’après les repas de diversification (accueil et archives).', 'The 14 major allergens for the child shown, from the solid-food meals (home screen and archive).'] },
+      { s: '.alg-list', t: ['Pour chacun : la date de la 1re fois et l’aliment, ou « Pas encore donné ». ✓ = déjà donné.', 'For each: the date of the first time and the food, or “Not given yet”. ✓ = already given.'] },
+      { s: '.alg-reacts', t: ['Les réactions notées sur les repas (✎ sur le repas, puis « Réaction »).', 'The reactions noted on meals (✎ on the meal, then “Reaction”).'] }
+    ], rules: ['allergy'] },
     summary: { steps: [
       { t: ['Le résumé de l’enfant affiché, à montrer ou envoyer au médecin.', 'The summary of the child shown, to show or send to the doctor.'] },
       { s: '.sm-days', t: ['Choisissez la période : 7, 14 ou 30 derniers jours.', 'Pick the period: last 7, 14 or 30 days.'] },
@@ -4059,6 +4286,7 @@
     graphs: { steps: [
       { s: '.graphs .tabs', t: ['Choisissez : sommeil, repas ou couches (pipis et cacas).', 'Pick: sleep, feeds or diapers (pees and poops).'] },
       { s: '[data-a="openSummary"]', t: ['Le résumé pour le médecin : sommeil, repas, couches et santé sur 7, 14 ou 30 jours, à copier.', 'The summary for the doctor: sleep, feeds, diapers and health over 7, 14 or 30 days, to copy.'] },
+      { s: '[data-a="openAllergy"]', t: ['Les allergènes : les 14 allergènes majeurs, déjà donnés ou pas, et les réactions notées.', 'Allergens: the 14 major allergens, already given or not, and the reactions noted.'] },
       { s: '[data-a="openGrowth"]', t: ['La page Croissance : poids, taille et tour de tête sur les courbes OMS.', 'The Growth page: weight, length and head circumference on the WHO charts.'] },
       { s: '.graphs .summary', t: ['Le résumé des 7 derniers jours.', 'The summary of the last 7 days.'] },
       { s: '.graphs .bars', t: ['Un jour par barre : toucher une barre affiche le détail de ce jour sur 24 h.', 'One day per bar: tap a bar to see that day over 24 hours.'] },
@@ -4094,6 +4322,9 @@
       { s: '[data-set="rgo"]', open: 'feed', t: ['RGO (reflux) : ajoute un repère 50 min après le repas sur la barre des repas (« Tenir bébé droit » puis « TummyTime OK »). Par défaut : désactivé.', 'Reflux: adds a mark 50 min after the feed on the feed bar (“Keep baby upright” then “Tummy time OK”). Default: off.'] },
       { s: '[data-set="cons"]', open: 'poop', t: ['🧷 Couches › Consistance des cacas : propose liquide, purée ou solide dans la fenêtre Couche (avec un caca). Désactivée, celles déjà saisies sont gardées. Par défaut : activé.', '🧷 Diapers › Poop consistency: offers liquid, mushy or solid in the Diaper window (with a poop). When off, those already saved are kept. Default: on.'] },
       { s: '[data-set="routine"]', open: 'day', t: ['🌆 Journée › Routine du soir et dodo de nuit : début de la routine, heure du dodo de nuit et dernier repas hors routine. Utilisés par la frise et l’allongement du matin. Par défaut : 18:00 / 19:00 / 17:00.', '🌆 Day › Evening routine and night sleep: routine start, night sleep time and last feed outside the routine. Used by the day plan and the morning extra. Default: 6:00 PM / 7:00 PM / 5:00 PM.'] },
+      { s: '[data-set="remVitD"]', open: 'remind', t: ['🔔 Rappels › Rappel vitamine D : un bandeau sur l’accueil à partir de l’heure choisie si aucune vitamine D n’est notée ce jour-là ; « Noter » ouvre la fenêtre Médicament remplie. Par défaut : désactivé, 10:00.', '🔔 Reminders › Vitamin D reminder: a banner on the home screen from the chosen time if no vitamin D is logged that day; “Log” opens the Medicine window filled in. Default: off, 10:00.'] },
+      { s: '[data-set="remPara"]', open: 'remind', t: ['Rappel paracétamol : après une prise, l’heure de la prochaine prise possible, jusqu’à cette heure. Par défaut : désactivé.', 'Paracetamol reminder: after a dose, the time of the next possible dose, until that time. Default: off.'] },
+      { s: '[data-set="remLate"]', open: 'remind', t: ['Rappel repas ou dodo en retard : quand une barre « moment idéal » passe en zone rouge. Par défaut : désactivé.', 'Late feed or sleep reminder: when a “best time” bar goes into the red zone. Default: off.'] },
       { s: '[data-set="durLink"]', open: 'data', t: ['✎ Saisie et données › La durée modifie l’heure de fin : activé, changer la durée dans ✎ déplace l’heure de fin ; désactivé, seule la durée change et une alerte prévient si les heures ne correspondent plus. Par défaut : activé.', '✎ Entries and data › Length changes the end time: on, changing the length in ✎ moves the end time; off, only the length changes and a warning shows if the times no longer match. Default: on.'] },
       { s: '[data-set="backup"]', open: 'data', t: ['Sauvegarde : enregistrer tout le contenu de l’appli dans un fichier (Téléchargements), ou restaurer un fichier, ce qui remplace tout après confirmation. Aucun rappel automatique.', 'Backup: save everything in the app to a file (Downloads), or restore a file, which replaces everything after confirmation. No automatic reminder.'] },
       { s: '[data-set="import"]', open: 'data', t: ['Importer des données : coller le message envoyé par un autre téléphone (« Copier les données » › « Un autre téléphone »). Réimporter ne crée pas de doublon.', 'Import data: paste the message sent from another phone (“Copy all data” › “Another phone”). Importing again adds no duplicate.'] }
@@ -4249,6 +4480,7 @@
       + (v === 'vax' ? vaxBookHtml() : '')
       + (v === 'growth' ? growthHtml() : '')
       + (v === 'summary' ? summaryHtml() : '')
+      + (v === 'allergy' ? allergyHtml() : '')
       + switchHtml() + resumeHtml() + sideHtml() + fillHtml() + posEditHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + obsFormHtml() + deleteHtml() + editHtml() + mismatchHtml() + rulesHtml() + childPickerHtml() + profileFormHtml() + deleteChildHtml() + restoreHtml()
       + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : '');
     window.scrollTo(0, winY);
@@ -4343,6 +4575,7 @@
     const live = (k, v) => root.querySelectorAll(`[data-live="${k}"]`).forEach(el => { if (el.textContent !== v) el.textContent = v; });
     checkCountdown();
     updateGauges();
+    updateReminds();
     const cdl = countdownLeft();
     if (cdl != null) {
       live('sleep', cdSub(state.timers.sleep));

@@ -127,12 +127,27 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - En haut : « Résumé de Léa (3 mois et 13 jours) » et la période (« Du 26 déc. au 1 janv. (7 jours) »). Choix de la période : **7, 14 ou 30 derniers jours** (aujourd'hui compris).
 - Quatre cartes :
   - **🌙 Sommeil** : sommeil par jour, dodos par jour, plus long dodo (avec sa date).
-  - **🍼 Repas** : biberons par jour, lait au biberon par jour, quantité moyenne par biberon, tétées par jour, durée moyenne d'une tétée, nombre de repas de diversification, **nouveaux aliments** (mangés pour la toute première fois pendant la période, avec leur date).
+  - **🍼 Repas** : biberons par jour, lait au biberon par jour, quantité moyenne par biberon, tétées par jour, durée moyenne d'une tétée, nombre de repas de diversification, **nouveaux aliments** (mangés pour la toute première fois pendant la période, avec leur date). Puis **allergènes donnés pour la 1re fois** sur la période (« 12 déc. : Gluten (flocons d'avoine) ») et **réactions après un repas** (« 1 janv. 20:37 : crevettes, yaourt — Rougeurs »).
   - **🧷 Couches** : pipis par jour, cacas par jour (une couche pipi + caca compte dans les deux), anomalies avec date et heure.
   - **🩺 Santé** : nombre de régurgitations et de toux, puis les autres événements avec date et heure (fièvres, vomis, médicaments, vaccins). Les mesures de croissance n'y sont pas.
 - Une carte sans rien sur la période affiche « Rien de noté sur cette période ». Sans aucune entrée : « Aucune entrée sur cette période ».
 - **Moyennes par jour** : calculées sur les jours de la période depuis la toute première entrée de l'enfant (un nouveau-né a moins de jours) ; la page le précise alors (« Moyennes par jour calculées sur 10 jours »).
 - **📋 Copier le résumé** copie le même contenu en texte simple (titres, lignes « - … : … », listes « • … »), terminé par « Résumé fait avec Little Tracker. », à coller dans un message.
+
+### Rappels
+- **Bandeaux en haut de l'accueil** (au-dessus du cadre « moment idéal »), un par rappel. **Seulement quand l'appli est ouverte** : pas de sonnerie ni de notification appli fermée. Ils apparaissent et disparaissent d'eux-mêmes (vérification chaque seconde), sans recharger.
+- **Tous désactivés par défaut** : Réglages › 🔔 Rappels (propres à chaque enfant).
+- **💊 Vitamine D** : « Vitamine D : pas encore donnée aujourd'hui. », à partir de l'heure choisie (10:00 par défaut), tant qu'aucun médicament dont le nom contient « vitamine D », « ZymaD », « Adrigyl », « Uvestérol » ou « Stérogyl » n'est noté ce jour-là. Bouton **Noter** : ouvre la fenêtre Médicament remplie avec le nom et la quantité de la dernière vitamine D donnée (« Vitamine D » s'il n'y en a jamais eu) ; il reste à toucher « Enregistrer ».
+- **🌡️ Paracétamol** : après une prise de paracétamol, « Paracétamol : prochaine prise possible à partir de 21:55. » (ou « demain 3:45 »), jusqu'à cette heure. Même calcul que l'alerte de la fenêtre Médicament (6 h après la dernière prise ; avec 4 prises en 24 h, pas avant que la plus ancienne sorte des 24 h).
+- **🌙 / 🍼 En retard** (bandeau rouge) : « Dodo en retard : éveillé depuis 4h00 (limite 2h30). » ou « Repas en retard : dernier repas il y a 4h50 (limite 3h30). », quand la barre « moment idéal » correspondante dépasse la limite (zone rouge), même si cette barre est masquée dans les réglages. Rien pendant un chrono dodo ou repas, ni sans aucun dodo / repas enregistré.
+- **×** ferme un rappel jusqu'à ce qu'il change : la vitamine D jusqu'au lendemain, le paracétamol jusqu'à la prise suivante, le retard jusqu'au prochain dodo ou repas. C'est gardé après fermeture de l'appli.
+
+### Allergènes
+- Bouton **🥚 Allergènes** sous les onglets des statistiques (après « Résumé pour le médecin »). Page propre à l'enfant affiché ; le bouton précédent ou « ‹ Retour » ramène aux statistiques.
+- En haut : le prénom et « 7 allergènes sur 14 déjà donnés ».
+- **Les 14 allergènes à déclarer en Europe**, dans l'ordre officiel : gluten, crustacés, œuf, poisson, arachide, soja, lait, fruits à coque, céleri, moutarde, sésame, sulfites, lupin, mollusques. Pour chacun : « 1re fois le 12 déc. (flocons d'avoine) » et ✓, ou « Pas encore donné » (pastille grisée). En rouge : « Réaction notée après un repas qui en contenait : 1 janv. ».
+- **Réactions notées** : la liste des repas avec une réaction (date, heure, aliments — réaction), du plus récent au plus ancien ; sinon « Aucune réaction notée. ».
+- Note en bas : reconnaissance d'après le nom de l'aliment, un plat préparé peut en contenir sans être reconnu ; pas un avis médical.
 
 ### Croissance (courbes OMS)
 - Bouton **📏 Croissance (courbes OMS)** sous les onglets des statistiques. Page propre à l'enfant affiché ; le bouton précédent ou « ‹ Retour » ramène aux statistiques.
@@ -283,6 +298,12 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - **Derniers repas** : les 3 derniers repas **différents** (mêmes aliments dans le même ordre = même repas) sont proposés en tête ; un toucher remplit les lignes (aliments et quantités). Dès qu'un aliment est saisi, ils se replient en une ligne « Derniers repas ▸ » qu'on peut rouvrir.
 - **À part** : un repas de diversification n'entre ni dans la barre des repas, ni dans la frise du jour, ni dans le jalon RGO, ni dans les graphiques de repas (il apparaît dans la carte Repas, l'archive et le texte copié). Il ne peut pas être « repris ».
 - **Texte copié** : `Diversification · date · heure · aliment (quantité), aliment, …`.
+- **Allergènes** : chaque aliment est comparé aux **14 allergènes majeurs** d'après des mots de son nom, sans tenir compte des accents ni des majuscules (« œ » = « oe »), au singulier ou au pluriel. Exemples : gluten = blé, froment, seigle, orge, avoine, épeautre, kamut, pain, pâtes, semoule, boulgour, biscuit, biscotte, couscous, vermicelle, brioche, crêpe, gâteau, farine ; lait = lait, yaourt, fromage, beurre, crème, petit-suisse, emmental, comté, gruyère, parmesan, mozzarella, ricotta, chèvre, brebis, kiri, vache qui rit, feta, camembert, brie, roquefort, mascarpone ; œuf = œuf, omelette, mayonnaise ; poisson = poisson et les noms de poissons courants (saumon, cabillaud, colin, lieu, merlu, sole, truite, thon, sardine, maquereau, dorade, bar, anchois, hareng…) ; fruits à coque = amande, noisette, noix, cajou, pistache, pécan, macadamia ; sésame = sésame, tahini, houmous ; arachide = arachide, cacahuète ; soja = soja, tofu, edamame, tempeh, miso ; crustacés = crevette, crabe, homard, langoustine, écrevisse, gambas ; mollusques = moule, huître, calamar, encornet, seiche, poulpe, saint-jacques, bulot, palourde, escargot ; céleri ; moutarde ; sulfites ; lupin (et les mêmes mots en anglais).
+  - **Ne comptent pas** : « lait de coco / d'amande / d'avoine / de riz / de soja / de noisette », « lait maternel », « crème de riz », « crème de marrons », « beurre de cacahuète / d'amande / de cacao » pour le lait (le beurre de cacahuète compte pour l'arachide, le lait d'avoine pour le gluten) ; « noix de coco », « noix de muscade », « noix de Saint-Jacques » pour les fruits à coque ; « blé noir » et les farines de riz, maïs, sarrasin ou pois chiche pour le gluten ; tout aliment « sans gluten » pour le gluten.
+  - Un plat préparé (« purée », « soupe », « céréales bébé »…) n'est pas reconnu : seul le nom tapé compte.
+- **Pendant la saisie** (écran du repas et fenêtre de modification) : sous chaque aliment reconnu, une étiquette « 🥚 Œuf · allergène » ; « allergène, 1re fois » (en jaune) s'il n'a jamais été donné dans un repas plus ancien. Elle se met à jour à chaque lettre tapée.
+- **Badge** sur la ligne du repas (accueil) et dans les archives : « ✨ 1re fois : œuf, lait » pour les allergènes donnés pour la toute première fois dans ce repas (le plus ancien repas qui les contient, accueil et archives confondus).
+- **Réaction** (facultatif), seulement dans la **fenêtre de modification** (✎ sur le repas) : Rougeurs, Boutons, Vomi, Diarrhée, Gonflement, Autre ; plusieurs choix possibles ; « Autre » ouvre un petit champ (« Laquelle ? », 100 caractères). Sur la ligne du repas : pastille rouge « ⚠ Réaction : Rougeurs, Autre (toux) » ; dans les archives : « • ⚠ Réaction : … ». Tout décocher retire la réaction. Elle est gardée par le transfert entre téléphones et la sauvegarde ; elle n'apparaît pas dans les textes copiés ni dans l'export Excel.
 - Changer de mode (biberon / allaitement / diversification) avant le lancement garde les saisies de chaque mode.
 
 ### Couches
@@ -379,7 +400,7 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 
 ## 5. Réglages (valeurs par défaut)
 
-La page des réglages est classée en **7 catégories repliables** (toucher une catégorie la déplie ou la replie ; le nombre à côté donne son nombre de paramètres). Les catégories sont toutes repliées à l'ouverture de l'appli et restent comme on les a laissées tant que l'appli est ouverte.
+La page des réglages est classée en **8 catégories repliables** (toucher une catégorie la déplie ou la replie ; le nombre à côté donne son nombre de paramètres). Les catégories sont toutes repliées à l'ouverture de l'appli et restent comme on les a laissées tant que l'appli est ouverte.
 
 **Barre de recherche** en haut de la page : en tapant, seuls les paramètres dont le titre, l'explication, un champ ou la catégorie contient le texte restent affichés (accents et majuscules ignorés), et leurs catégories s'ouvrent toutes seules. × efface la recherche ; « Aucun paramètre trouvé. » si rien ne correspond. La recherche est vidée à chaque ouverture des réglages.
 
@@ -399,6 +420,9 @@ Tous les réglages sont **propres à l'enfant affiché**, sauf la langue et les 
 | 🍼 Repas | RGO (reflux) | Désactivé | jalon à 50 min sur la barre des repas |
 | 🧷 Couches | Consistance des cacas | Activé | liquide / purée / solide (proposée avec Caca ou Pipi + caca) |
 | 🌆 Journée | Routine du soir et dodo de nuit | 18h00 / 19h00 / 17h00 | début de la routine / dodo de nuit / dernier repas hors routine |
+| 🔔 Rappels | Rappel vitamine D | Désactivé, à partir de 10:00 | heure à partir de laquelle le bandeau s'affiche si aucune vitamine D n'est notée ce jour-là |
+| 🔔 Rappels | Rappel paracétamol | Désactivé | heure de la prochaine prise possible, après une prise |
+| 🔔 Rappels | Rappel repas ou dodo en retard | Désactivé | quand une barre « moment idéal » passe en zone rouge |
 | ✎ Saisie et données | La durée modifie l'heure de fin | Activé | voir « Modifier une entrée » |
 | ✎ Saisie et données | Sauvegarde | — | boutons « 💾 Enregistrer une sauvegarde » et « 📂 Restaurer une sauvegarde » (voir « Données et vie privée ») |
 | ✎ Saisie et données | Importer des données | — | bouton qui ouvre l'import (même chose que l'icône en haut à droite) |
@@ -442,7 +466,7 @@ Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routin
 | `manifest.webmanifest` | nom, icônes, couleurs de l'appli |
 | `icons/` | `icon-180.png`, `icon-192.png`, `icon-512.png` |
 
-Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) `v27 - 2026-12-17` (avant les positions et l'endormissement), `v33 - 2026-12-29` (avant les modifications du 29/12), `v34 - 2026-12-30` (avant le changement de sein), `v35 - 2026-12-30` (avant le recalcul du volume dans la modification), `v36 - 2026-12-31` (avant la durée du sein en cours) `v37 - 2026-12-31` (avant la durée jusqu'à 0 min) `v38 - 2027-01-01` (avant la page unique Dodo / Endormissement), `v39 - 2027-01-01` (avant la carte Santé), `v40 - 2027-01-01` (avant les guides d'utilisation), `v41 - 2027-01-01` (avant le classement des réglages) `v42 - 2027-01-01` (avant le tri des vaccins par date), `v43 - 2027-01-01` (avant la correction de la hiérarchie du dodo et le plein écran), `v44 - 2027-01-01` (avant les profils et plusieurs enfants), `v45 - 2027-01-01` (avant le carnet de vaccins), `v46 - 2027-01-01` (avant les couches pipi / caca), `v47 - 2027-01-01` (avant la croissance), `v48 - 2027-01-01` (avant la sauvegarde en fichier), `v49 - 2027-01-01` (avant le résumé pour le médecin), `v50 - 2027-01-01` (avant la dernière prise et l'alerte paracétamol) et `v51 - 2027-01-01` (avant la copie par type avec les archives). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
+Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) `v27 - 2026-12-17` (avant les positions et l'endormissement), `v33 - 2026-12-29` (avant les modifications du 29/12), `v34 - 2026-12-30` (avant le changement de sein), `v35 - 2026-12-30` (avant le recalcul du volume dans la modification), `v36 - 2026-12-31` (avant la durée du sein en cours) `v37 - 2026-12-31` (avant la durée jusqu'à 0 min) `v38 - 2027-01-01` (avant la page unique Dodo / Endormissement), `v39 - 2027-01-01` (avant la carte Santé), `v40 - 2027-01-01` (avant les guides d'utilisation), `v41 - 2027-01-01` (avant le classement des réglages) `v42 - 2027-01-01` (avant le tri des vaccins par date), `v43 - 2027-01-01` (avant la correction de la hiérarchie du dodo et le plein écran), `v44 - 2027-01-01` (avant les profils et plusieurs enfants), `v45 - 2027-01-01` (avant le carnet de vaccins), `v46 - 2027-01-01` (avant les couches pipi / caca), `v47 - 2027-01-01` (avant la croissance), `v48 - 2027-01-01` (avant la sauvegarde en fichier), `v49 - 2027-01-01` (avant le résumé pour le médecin), `v50 - 2027-01-01` (avant la dernière prise et l'alerte paracétamol), `v51 - 2027-01-01` (avant la copie par type avec les archives), `v52 - 2027-01-01` (avant les allergènes) et `v53 - 2027-01-01` (avant les rappels). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
 
 ### Principes du code
 - Rendu par `innerHTML`, actions par attributs `data-a` / `data-v`, champs par `data-i`.
@@ -460,6 +484,10 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 ## 9. Journal des modifications
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
+
+- **2027-01-01** — **Rappels** : bandeaux en haut de l'accueil (appli ouverte seulement), tous désactivés par défaut, dans la nouvelle catégorie de réglages 🔔 Rappels : vitamine D du jour (heure réglable, bouton « Noter »), prochaine prise possible de paracétamol, repas ou dodo en retard (barre rouge) ; × ferme un rappel jusqu'à ce qu'il change. Guides (accueil, réglages) et règles mis à jour. Version v53 gardée dans « Versions précédentes ».
+
+- **2027-01-01** — **Allergènes** : les aliments des repas de diversification sont rattachés aux 14 allergènes majeurs (d'après leur nom) ; étiquette « allergène, 1re fois » pendant la saisie ; badge « ✨ 1re fois : … » sur le repas (accueil et archives) ; **réaction** facultative dans la fenêtre de modification (rougeurs, boutons, vomi, diarrhée, gonflement, autre) ; page **🥚 Allergènes** depuis les statistiques ; le résumé pour le médecin liste les allergènes donnés pour la 1re fois et les réactions. Guides (diversification, statistiques, nouvelle page) et règles mis à jour. Version v52 gardée dans « Versions précédentes ».
 
 - **2027-01-01** — **Copie par type** : « Copier les dodos », « Copier les repas », « Copier les couches » et « Copier la santé » copient maintenant toutes les entrées du type, archives comprises (sans doublon), et plus seulement celles de l'accueil. Règle ajoutée dans les guides. Version v51 gardée dans « Versions précédentes ».
 
