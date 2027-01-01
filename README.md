@@ -1,6 +1,6 @@
 # Little Tracker
 
-Application de suivi de bébé : **dodo, repas, cacas, santé**, avec chronos, statistiques, archives et un scénario de la journée.
+Application de suivi de bébé : **dodo, repas, couches (pipis et cacas), santé**, avec chronos, statistiques, archives et un scénario de la journée.
 C'est une appli web installable (PWA) en HTML / CSS / JavaScript pur, sans serveur : **toutes les données restent sur le téléphone**.
 
 > Ce fichier est tenu à jour à chaque modification de l'appli (voir « Journal des modifications » en bas).
@@ -49,9 +49,20 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 
 ## 3. Fonctions principales
 
+### Profils et plusieurs enfants
+- Sous le titre de l'accueil : **le prénom et l'âge de l'enfant affiché** (👧 / 👦 / 👶). Un toucher ouvre la **liste des enfants** : toucher un prénom pour l'afficher, **✎ Modifier le profil**, **+ Ajouter un enfant**.
+- Profil : **prénom** (obligatoire), **date de naissance** (facultative, pas dans le futur), **sexe** (facultatif, servira aux courbes de croissance).
+- **Tout est propre à chaque enfant** : entrées, archives, chronos et tous les réglages. Seuls la langue et les guides sont communs.
+- Un chrono lancé pour un enfant continue pendant qu'on regarde un autre enfant ; la liste l'indique (« ● chrono en cours »).
+- Un nouvel enfant démarre sans entrée et avec les réglages par défaut.
+- L'âge s'affiche en jours le premier mois (« 12 jours »), puis en mois et jours jusqu'à 2 ans (« 3 mois et 13 jours »), puis en ans et mois (« 2 ans et 2 mois »).
+- **Mise à jour v45** : les données déjà saisies sont rattachées automatiquement au premier enfant (rien n'est perdu), puis une fenêtre « Bienvenue ! Le profil de bébé » propose de remplir son profil ; **Plus tard** la ferme pour de bon (le profil reste modifiable dans les réglages). Sans prénom, l'enfant s'appelle « Bébé ».
+- **Supprimer un profil** : dans sa fenêtre de profil, seulement s'il reste un autre enfant ; après confirmation, ses entrées, archives, chronos et réglages sont effacés définitivement.
+- Copier les données, l'export Excel et le transfert concernent l'enfant affiché ; un import va dans l'enfant affiché.
+
 ### Écran d'accueil
 - **Cadre « moment idéal »** : deux barres (dodo, repas) dans un seul cadre cliquable ; un toucher ouvre le scénario de la journée (§ 5).
-- **Quatre cartes** : Dodo, Repas, Caca, Santé. Chaque carte montre la dernière entrée ; « +N entrées » déplie la liste de la carte (les autres cartes gardent leur taille).
+- **Quatre cartes** : Dodo, Repas, Couche, Santé. Chaque carte montre la dernière entrée ; « +N entrées » déplie la liste de la carte (les autres cartes gardent leur taille).
 - **Compteurs du jour** en haut, boutons Statistiques, Archives (disquette) et Paramètres (engrenage).
 - **Copier les données** : demande d'abord à quoi sert la copie : **« Les lire »** (texte lisible, comme avant) **« Un autre téléphone »** (texte codé avec les entrées de l'accueil, à coller dans Little Tracker sur l'autre téléphone, voir « Transfert entre téléphones ») ou **« Pour un tableur (Excel) »** (voir « Export pour tableur »). **Tout archiver** : retire toutes les entrées de l'accueil (elles restent dans les Archives).
 - Sur chaque entrée : ✎ pour modifier, **glisser vers la droite** pour la retirer de l'accueil, **Reprendre** pour relancer un chrono (voir règles).
@@ -71,7 +82,8 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
   - pendant le chrono, les **lignes d'événements** : pictogramme de l'état (💤 endormi / 👀 réveillé), pictogramme et nom du type, heure de départ (soulignée : un toucher ouvre la fenêtre de la ligne), durée. La liste défile, la ligne en cours est en bas, surlignée, et avance en direct ;
   - les boutons : avant le lancement, **Lancer le chrono** et **⏳ Compte à rebours** ; pendant le chrono, **Stop** (« Arrêter et enregistrer ») seulement. Il n'y a plus de Réveil, Se rendort, Réveil définitif ni de bouton 😪 Endormissement.
 - **Couleurs douces** (l'écran est allumé dans la chambre) : fond noir, textes et boutons en **ambre / rouge très sombre** (les fenêtres ouvertes depuis cette page aussi). Le compte à rebours est en rouge sombre.
-- **Écran qui s'assombrit** : après **10 s** sans toucher pendant le chrono, l'écran devient noir, seul le chrono reste visible, très pâle. **Le premier toucher rallume seulement l'écran** (aucun bouton n'est appuyé, même si le doigt est sur un bouton) ; on peut ensuite appuyer sur un bouton.
+- **Plein écran** : sur la page Dodo, la barre du haut (heure, batterie) et les boutons Android sont cachés. Le navigateur ne l'autorise qu'après un toucher : il est demandé au toucher qui ouvre la page, et de nouveau au toucher suivant si on en est sorti (le bouton précédent d'Android sort d'abord du plein écran). Quitter la page Dodo rend les barres.
+- **Écran qui s'assombrit** : après **10 s** sans toucher pendant le chrono, l'écran devient noir, seul le chrono reste visible, pâle (un peu plus lisible depuis la v44). **Le premier toucher rallume seulement l'écran** (aucun bouton n'est appuyé, même si le doigt est sur un bouton) ; on peut ensuite appuyer sur un bouton.
 - Règles détaillées au § 4 « Dodo et endormissement ».
 - **Compte à rebours** optionnel avant le lancement du chrono (§ 4).
 
@@ -84,16 +96,22 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - Accès rapide **« 🩺 Santé »** sans quitter le chrono.
 - Panneaux rétractables (un seul ouvert à la fois) : Timer (biberon seulement), Heure de départ, Volume.
 
-### Caca
-- Choix de la **taille** (petit, moyen, gros, très gros) et, si le réglage est actif, de la **consistance** (liquide, purée, solide), puis bouton **Valider**. Possibilité de signaler une **anomalie** (couleur, sang, autre avec précision).
+### Couche (anciennement « Caca »)
+- Carte **🧷 Couche**. La fenêtre demande d'abord **ce qu'il y a dans la couche** : 💧 **Pipi**, 💩 **Caca** ou 💧💩 **Pipi + caca**. **Rien n'est choisi à l'ouverture** : Valider sans choix affiche « Choisissez pipi, caca ou pipi + caca ».
+- Avec **Caca** ou **Pipi + caca** : choix de la **taille** (petit, moyen, gros, très gros) et, si le réglage est actif, de la **consistance** (liquide, purée, solide), et possibilité de signaler une **anomalie** (couleur, sang, autre avec précision). Avec **Pipi** : rien d'autre, il suffit de valider.
+- Message après l'enregistrement : « Pipi enregistré 💧 », « Caca enregistré 💩 » ou « Pipi + caca enregistré 💧💩 ». Dans la carte et les archives : « 💧 Pipi », « 💩 Caca · Gros · Purée », « 💧💩 Pipi + caca · Petit ».
+- Une couche **Pipi + caca** compte à la fois comme un pipi et comme un caca. Les cacas enregistrés avant la v47 restent des cacas.
+- Le contenu se change dans la fenêtre de modification (✎) ; passer à Pipi retire la taille, la consistance et l'anomalie.
 
 ### Santé (anciennement « Remarques »)
 - Six boutons, deux par ligne : 💧 **Régurgitation**, 😷 **Toux**, 💉 **Vaccin**, 💊 **Médicament**, 🌡️ **Fièvre**, 🤮 **Vomi**.
 - **Régurgitation** et **Toux** : un appui enregistre à l'heure actuelle (la régurgitation concerne le lait, bébé RGO).
 - Les quatre autres ouvrent une petite fenêtre, avec **Annuler** / **Enregistrer** (enregistré à l'heure actuelle) :
-  - **Vaccin** : choix dans la liste du calendrier vaccinal français (2026), en deux groupes.
-    - **Obligatoires** : Hexavalent (diphtérie, tétanos, polio, coqueluche, Hib, hépatite B), Pneumocoque, Méningocoque B, Méningocoques ACWY, ROR (rougeole, oreillons, rubéole), Méningocoque C (ancien calendrier).
-    - **Recommandés ou selon la situation** : Rotavirus, VRS / bronchiolite (anticorps Beyfortus), Grippe, Rappel DTCaP (6 ans), Hépatite B seule (naissance, selon situation), BCG (tuberculose), Hépatite A, Varicelle, Covid-19.
+  - **Vaccin** : choix dans la liste du calendrier vaccinal français (2026), en trois groupes, chacun **trié par l'âge de la 1re dose**. Sous chaque vaccin, **en petit** : un ou deux noms commerciaux (les premiers de la petite fenêtre qui suit) et les âges des doses.
+    - **Obligatoires** : Hexavalent (diphtérie, tétanos, polio, coqueluche, Hib, hépatite B) — 2, 4 et 11 mois ; Pneumocoque — 2, 4 et 11 mois ; Méningocoque B — 3, 5 et 12 mois ; Méningocoques ACWY — 6 et 12 mois ; ROR (rougeole, oreillons, rubéole) — 12 mois et 16-18 mois.
+    - **Recommandés ou selon la situation** : VRS / bronchiolite (anticorps Beyfortus) — naissance ou avant le 1er hiver ; Hépatite B seule — dès la naissance ; BCG (tuberculose) — dès 1 mois, selon situation ; Rotavirus — 2 à 4 mois (2 ou 3 doses) ; Grippe — dès 6 mois, chaque automne ; Covid-19 — dès 6 mois, selon situation ; Hépatite A et Varicelle — dès 12 mois, selon situation ; Rappel DTCaP — 6 ans.
+    - **Ancien calendrier** (tout en bas) : Méningocoque C — 5 et 12 mois, enfants nés avant 2025 (remplacé par les méningocoques ACWY depuis 2025).
+    - Le vaccin choisi rappelle en petit les âges de ses doses.
     - Une fois le vaccin choisi (bouton **Changer** pour en prendre un autre) : le **nom du vaccin** (nom commercial, facultatif, ex. Infanrix Hexa, Vaxelis, Hexyon ; Prevenar 20 ; Bexsero ; Nimenrix, MenQuadfi ; Priorix, M-M-RvaxPro ; Rotarix, RotaTeq…) et la **dose** (1re dose, 2e dose, 3e dose, Rappel ; facultative). Un second appui sur un choix le retire. Le vaccin est obligatoire pour enregistrer.
   - **Médicament** : un champ avec une liste de propositions sous le champ (médicaments usuels : Doliprane, Efferalgan, Dafalgan, Paracétamol, Advil, Nurofen, Ibuprofène, Vitamine D, ZymaD, Adrigyl, Vitamine K, Gaviscon nourrisson, Gélopectose, Inexium, Oméprazole, Mopral, Smecta, SRO, Adiaril, Sérum physiologique, Amoxicilline, Clamoxyl, Augmentin, Ventoline, Célestène, probiotique, Calmosine, Dexeryl, Bepanthen, Mitosyl, Fer, Fluor, plus ceux déjà saisis). On peut taper n'importe quel autre nom. Une **quantité** libre facultative (ex. « 2,5 ml »). Les **3 derniers médicaments** différents (nom et quantité) sont proposés en tête, comme pour la diversification. Le nom est obligatoire.
   - **Fièvre** : la **température** en °C, au clavier, facultative (entre 34 et 43 °C ; virgule ou point acceptés, arrondie au dixième).
@@ -101,19 +119,33 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - **Anciennes remarques** (pleurs pendant le repas, grimaces ou dos cambré, hoquet, réveil en pleurs) : elles ne sont plus proposées, mais celles déjà enregistrées restent affichées avec leur nom.
 - L'entrée affiche son détail : `🌡️ Fièvre · 38,6 °C`, `💉 Vaccin · Pneumocoque · Prevenar 20 · 2e dose`, `💊 Médicament · Doliprane · 2,5 ml`.
 
+### Carnet de vaccins
+- S'ouvre avec le bouton **📒 Carnet de vaccins** en bas de la fenêtre Santé (la fenêtre Vaccin ne change pas). Page propre à l'enfant affiché (prénom et âge en haut).
+- Calculé d'après la **date de naissance** et les **vaccins notés dans Santé** (accueil et archives), selon le calendrier vaccinal français 2026.
+- Doses planifiées : **VRS** (dose unique, avant le 1er hiver, selon la saison) ; **hexavalent** et **pneumocoque** à 2, 4 et 11 mois ; **rotavirus** à 2 et 3 mois (3e dose à 4 mois si RotaTeq a été noté) ; **méningocoque B** à 3, 5 et 12 mois ; **méningocoques ACWY** à 6 et 12 mois ; **ROR** à 12 mois et entre 16 et 18 mois ; **rappel DTCaP** à 6 ans.
+- Rangement : **En retard** (cadre rouge), **À faire** (cadre orange), **Bientôt (30 jours)**, **À venir**, **Fait**, puis **Plus à faire** (grisé). Chaque dose prévue affiche sa date prévue et l'âge (« prévu vers le 19/01/2027 (4 mois) ») ; chaque dose faite, sa date, sa dose et le nom du vaccin.
+- **Bientôt** : dans les 30 jours avant l'âge prévu. **À faire** : de l'âge prévu à 1 mois après (pour le ROR 16-18 mois : jusqu'à 1 mois après 18 mois). **En retard** : au-delà.
+- Une dose notée **avec son numéro** compte pour ce numéro ; **sans numéro**, elle compte pour la première dose pas encore faite.
+- **Plus à faire** : rotavirus non fait après 6 mois, VRS non fait après 1 an (« âge limite dépassé, voir avec le médecin »).
+- Les vaccins **selon la situation** (BCG, hépatite B seule, grippe, Covid, hépatite A, varicelle, méningocoque C) apparaissent seulement dans « Fait » quand ils sont notés, avec « selon la situation, voir avec le médecin ».
+- Sans date de naissance : seules les doses faites sont listées, avec un bouton pour ajouter la date de naissance.
+- Note en bas de page : repère, pas un avis médical ; le médecin peut adapter les dates ; enfant né avant 2025 : calendrier différent (méningocoque C), vérifier avec le carnet de santé.
+
 ### Statistiques
-- Barres des 7 derniers jours (sommeil, lait, cacas) ; toucher un jour affiche le détail sur 24 h.
+- Barres des 7 derniers jours (sommeil, lait, couches) ; toucher un jour affiche le détail sur 24 h.
+- Onglet **🧷 Couches** : pour chaque jour, **deux barres côte à côte**, jaune pour les pipis et orange pour les cacas (légende dessous) ; résumé « N couches » et « moy X pipis et Y cacas par jour ». Le détail du jour affiche « 3 pipis · 1 caca », des points jaunes (pipi), orange (caca) ou moitié-moitié (les deux). La répartition sur la journée ne compte que les cacas.
 - Répartition par heure sur 3 semaines, durée / volume selon l'heure de début.
 
 ### Archives
 - Toutes les entrées, filtrables par type et triables (récentes ou anciennes d'abord). Chaque entrée peut être supprimée définitivement ici.
 
 ### Guides d'utilisation
-- **Un guide animé par écran**, affiché tout seul à la **première ouverture** : Accueil, Dodo, Repas (un guide par mode : biberon, allaitement, diversification), Caca, Santé, Statistiques, Archives, Scénario de la journée, Réglages.
+- **Un guide animé par écran**, affiché tout seul à la **première ouverture** : Accueil, Dodo, Repas (un guide par mode : biberon, allaitement, diversification), Couche, Santé, Statistiques, Archives, Scénario de la journée, Réglages.
 - L'écran s'assombrit sauf l'élément expliqué, entouré d'un halo qui pulse ; une bulle donne l'explication. Boutons **Suivant**, **Précédent**, **Passer** (ferme le guide) et **Terminer** à la dernière étape ; des points montrent la progression.
 - À la fin de chaque guide, un **rappel des règles** du module (les mêmes que dans la fenêtre « Toutes les règles »).
-- Bouton **?** dans chaque écran (en haut, ou en coin pour les fenêtres Caca et Santé) : relance le guide de cet écran à tout moment.
+- Bouton **?** dans chaque écran (en haut, ou en coin pour les fenêtres Couche et Santé) : relance le guide de cet écran à tout moment.
 - Une étape dont l'élément n'est pas affiché (ex. pas encore d'entrée, chrono pas lancé) est sautée, ou montrée au centre si elle est utile quand même.
+- Le guide des **Réglages** passe en revue **chaque paramètre** (une étape par paramètre, avec sa valeur par défaut et ses limites) : il ouvre tout seul la catégorie concernée et vide la recherche si besoin.
 - Paramètre **Guides d'utilisation** : voir § 4 « Guides ». Lien **📖 Toutes les règles de l'application** : petite fenêtre avec toutes les règles, triées par catégorie (toucher une catégorie la déplie).
 
 ### Autres
@@ -146,7 +178,7 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 ### Dodo et endormissement
 - **Lignes d'événements** : chaque ligne a un **état** (💤 **Dodo** = bébé dort, 👀 **Endormissement** = bébé est réveillé), un **type** et une heure de départ. La première ligne part du type et de l'état choisis avant le lancement.
 - **Changer de type** pendant le chrono crée une nouvelle ligne à l'heure du toucher. Toucher le type en cours ne fait rien.
-- **Hiérarchie des types** : **Au sein > Bras = Portage > Couché**. Quand une nouvelle ligne **descend** la hiérarchie (ex. Bras → Couché), bébé dort : elle est en **💤 Dodo**. Quand elle **remonte** (ex. Couché → Bras), bébé se réveille : elle est en **👀 Endormissement**. Au même niveau (Bras ↔ Portage), l'état ne change pas.
+- **Hiérarchie des types** : **Au sein > Bras = Portage > Couché**. Quand une nouvelle ligne **remonte** la hiérarchie (ex. Couché → Bras), bébé se réveille : elle passe en **👀 Endormissement**. Quand elle **descend** (ex. Bras → Couché) ou reste au même niveau (Bras ↔ Portage), **l'état ne change pas** : on peut poser bébé encore en Endormissement pour qu'il finisse de s'endormir seul, puis basculer l'interrupteur sur 💤 Dodo quand il dort.
 - **Interrupteur Dodo / Endormissement** pendant le chrono : crée une nouvelle ligne à l'heure du toucher, même type, autre état. Avant le lancement, il choisit seulement l'état de la première ligne.
 - **Correction (10 s)** : un changement (type ou interrupteur) fait moins de 10 secondes après le lancement ou après le changement précédent **remplace** ce changement au lieu d'en ajouter un (l'état est recalculé par rapport à la ligne d'avant). S'il revient à la ligne d'avant (même type, même état), les deux se rejoignent.
 - **Bouton ↩ « Annuler le dernier changement »** : petit bouton au bout de la ligne en cours. Il apparaît après un changement et reste visible jusqu'au changement suivant (sans limite de temps). Un appui retire le dernier changement : la ligne d'avant (type et état) revient et continue jusqu'à maintenant. On n'annule qu'un changement à la fois. Il n'apparaît pas sur un dodo repris.
@@ -227,8 +259,8 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - **Texte copié** : `Diversification · date · heure · aliment (quantité), aliment, …`.
 - Changer de mode (biberon / allaitement / diversification) avant le lancement garde les saisies de chaque mode.
 
-### Cacas
-- La taille et la consistance se choisissent **avant** de valider ; toucher une seconde fois un choix le retire. Taille et consistance sont facultatives.
+### Couches
+- Pipi, Caca ou Pipi + caca est **obligatoire**. La taille et la consistance (seulement avec un caca) se choisissent **avant** de valider ; toucher une seconde fois un choix le retire. Taille et consistance sont facultatives.
 - La consistance peut être désactivée (réglage) : les consistances déjà saisies sont conservées.
 
 ### Modifier une entrée
@@ -272,7 +304,7 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 
 ### Export pour tableur (Excel)
 - Troisième choix de « Copier les données ». Il copie les mêmes entrées (celles de l'accueil), dans le même ordre que « Les lire ». Pas de ligne d'en-tête.
-- **Ordre de toutes les copies** (« Les lire », Excel) : dodos, endormissements, repas (biberons et allaitements mélangés), diversifications, cacas, santé ; chaque groupe du plus ancien au plus récent. « Copier les dodos » donne les dodos puis les endormissements ; « Copier les repas » les repas puis les diversifications.
+- **Ordre de toutes les copies** (« Les lire », Excel) : dodos, endormissements, repas (biberons et allaitements mélangés), diversifications, couches, santé ; chaque groupe du plus ancien au plus récent. « Copier les dodos » donne les dodos puis les endormissements ; « Copier les repas » les repas puis les diversifications.
 - Une ligne par entrée, champs séparés par « ; », **sans unités** : date jour/mois, heures H:MM sur 24 h, durées en minutes entières.
 - Un champ vide est gardé pour que les colonnes restent alignées.
 - Les décimales prennent une virgule en français (`3,5`). Le volume est copié sans son unité : ml ou oz selon la saisie.
@@ -286,7 +318,7 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
   - `Allaitement;15/12;21:58;22:11;9;120;droit` (début ; fin ; durée ; volume ; sein)
   - `Biberon;15/12;21:58;22:11;9;120`
   - `Diversification;15/12;13:15;Œuf + riz + patate douce (30 g)` (aliments reliés par « + », quantité entre parenthèses)
-  - `Caca;15/12;12:25;Très gros;Liquide;Sang` (taille ; consistance ; anomalie si elle existe)
+  - `Caca;15/12;12:25;Très gros;Liquide;Sang` (taille ; consistance ; anomalie si elle existe), `Pipi + caca;15/12;8:00;Petit;` et `Pipi;15/12;11:00;;` (la première case dit le contenu de la couche)
   - Santé : `Santé;15/12;1:20;Toux` · `Santé;15/12;1:20;Fièvre;38,5` · `Santé;15/12;1:20;Vomi;Gros` · `Santé;15/12;1:20;Vaccin;Pneumocoque;Prevenar 20;Rappel` (vaccin ; nom commercial ; dose) · `Santé;15/12;1:20;Médicament;Doliprane;2,5 ml` (médicament ; quantité). Les cases vides sont gardées.
 
 ### Transfert entre téléphones
@@ -307,7 +339,7 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 
 ### Bouton « précédent » d'Android
 - **Pendant un guide**, précédent ferme seulement le guide (il est compté comme vu) ; un second appui revient à la page d'avant. La fenêtre « Toutes les règles » se ferme aussi avec précédent.
-- Chaque page (statistiques, archives, réglages, frise, chrono) et chaque fenêtre (caca, santé et ses fenêtres vaccin / médicament / fièvre / vomi, modification, copie, import, confirmations, alertes) ajoute une étape à l'historique : **précédent** ferme d'abord la fenêtre ouverte, puis revient à la page d'avant ; il ne quitte l'appli que depuis l'accueil. Les boutons « ‹ Menu » / « Retour » de l'appli ne laissent pas d'étapes en trop.
+- Chaque page (statistiques, archives, réglages, frise, chrono) et chaque fenêtre (couche, santé et ses fenêtres vaccin / médicament / fièvre / vomi, modification, copie, import, confirmations, alertes) ajoute une étape à l'historique : **précédent** ferme d'abord la fenêtre ouverte, puis revient à la page d'avant ; il ne quitte l'appli que depuis l'accueil. Les boutons « ‹ Menu » / « Retour » de l'appli ne laissent pas d'étapes en trop.
 - **Vue d'un jour** (Tendances) : précédent revient aux 7 jours, puis à l'accueil.
 - **Fenêtre « Reprendre »** : précédent la ferme sans rien reprendre.
 - **Fenêtre « Dernier allaitement au sein … ? »** : précédent la ferme et revient au chrono, qui continue.
@@ -320,19 +352,28 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 
 ## 5. Réglages (valeurs par défaut)
 
-| Réglage | Défaut | Détail |
-|---|---|---|
-| Langue | English | English / Français |
-| Unité de volume | ml | ml / oz |
-| Type de repas par défaut | Biberon | Biberon / Allaitement |
-| La durée modifie l'heure de fin | Activé | voir « Modifier une entrée » |
-| Consistance des cacas | Activé | liquide / purée / solide |
-| Compte à rebours avant le dodo | Activé, 15 min | de 1 à 180 min |
-| Temps optimal avant la sieste | Activé : 90 / 120 / 150 min, allongement du matin 0 min | optimale min / optimale max / limite max (1 à 600), allongement du matin (0 à 240) |
-| Temps optimal avant le repas | Activé : 120 / 180 / 210 min | mêmes champs |
-| Routine du soir et dodo de nuit | 18h00 / 19h00 / 17h00 | début de la routine / dodo de nuit / dernier repas hors routine |
-| RGO (reflux) | Désactivé | jalon à 50 min sur la barre des repas |
-| Guides d'utilisation | Désactivé (chaque guide s'affiche quand même une fois) | activé = relancer chaque guide à la prochaine ouverture de son écran ; lien vers « Toutes les règles » |
+La page des réglages est classée en **7 catégories repliables** (toucher une catégorie la déplie ou la replie ; le nombre à côté donne son nombre de paramètres). Les catégories sont toutes repliées à l'ouverture de l'appli et restent comme on les a laissées tant que l'appli est ouverte.
+
+**Barre de recherche** en haut de la page : en tapant, seuls les paramètres dont le titre, l'explication, un champ ou la catégorie contient le texte restent affichés (accents et majuscules ignorés), et leurs catégories s'ouvrent toutes seules. × efface la recherche ; « Aucun paramètre trouvé. » si rien ne correspond. La recherche est vidée à chaque ouverture des réglages.
+
+Tous les réglages sont **propres à l'enfant affiché**, sauf la langue et les guides.
+
+| Catégorie | Réglage | Défaut | Détail |
+|---|---|---|---|
+| 👶 Enfant | Profil de l'enfant | — | prénom, date de naissance, sexe ; bouton « Modifier le profil » |
+| 👶 Enfant | Enfants | — | liste des enfants (toucher pour afficher) et « + Ajouter un enfant » |
+| ⚙️ Général | Langue | English | English / Français (commune à tous les enfants) |
+| ⚙️ Général | Unité de volume | ml | ml / oz |
+| ⚙️ Général | Guides d'utilisation | Désactivé (chaque guide s'affiche quand même une fois) | activé = relancer chaque guide à la prochaine ouverture de son écran ; lien vers « Toutes les règles » |
+| 🌙 Dodo | Compte à rebours avant le dodo | Activé, 15 min | de 1 à 180 min |
+| 🌙 Dodo | Temps optimal avant la sieste | Activé : 90 / 120 / 150 min, allongement du matin 0 min | optimale min / optimale max / limite max (1 à 600), allongement du matin (0 à 240) |
+| 🍼 Repas | Type de repas par défaut | Biberon | Biberon / Allaitement |
+| 🍼 Repas | Temps optimal avant le repas | Activé : 120 / 180 / 210 min | mêmes champs |
+| 🍼 Repas | RGO (reflux) | Désactivé | jalon à 50 min sur la barre des repas |
+| 🧷 Couches | Consistance des cacas | Activé | liquide / purée / solide (proposée avec Caca ou Pipi + caca) |
+| 🌆 Journée | Routine du soir et dodo de nuit | 18h00 / 19h00 / 17h00 | début de la routine / dodo de nuit / dernier repas hors routine |
+| ✎ Saisie et données | La durée modifie l'heure de fin | Activé | voir « Modifier une entrée » |
+| ✎ Saisie et données | Importer des données | — | bouton qui ouvre l'import (même chose que l'icône en haut à droite) |
 
 Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routine sont **arbitraires** : à régler selon l'âge et le rythme de bébé.
 
@@ -340,7 +381,7 @@ Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routin
 
 ## 6. Données et vie privée
 
-- Les données sont dans le **stockage local de l'appli** (clés commençant par `ict_`) : `ict_logs` (accueil), `ict_archive` (archives), `ict_timers` (chronos en cours) et les réglages. Rien n'est envoyé sur Internet.
+- Les données sont dans le **stockage local de l'appli** (clés commençant par `ict_`). Depuis la v45, chaque enfant a ses clés `ict_<id>_…` : `ict_<id>_logs` (accueil), `ict_<id>_archive` (archives), `ict_<id>_timers` (chronos en cours) et ses réglages. Communs : `ict_children` (liste des enfants), `ict_child` (enfant affiché), `ict_lang`, `ict_view`, `ict_guidesSeen`, `ict_guidesAgain`, `ict_profileAsked`. Rien n'est envoyé sur Internet.
 - **Pas de synchronisation automatique** entre deux téléphones, pas de sauvegarde automatique. Transfert manuel possible : « Copier les données » › « Un autre téléphone », puis l'icône d'import des Paramètres sur l'autre. Pour sauvegarder : copier puis coller dans un message ou un document.
 - Vider le **cache** ne touche pas aux données ; **effacer les données de l'appli** (ou désinstaller) les supprime.
 - Le site GitHub Pages est public (le code), mais il ne contient aucune donnée de bébé.
@@ -370,7 +411,7 @@ Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routin
 | `manifest.webmanifest` | nom, icônes, couleurs de l'appli |
 | `icons/` | `icon-180.png`, `icon-192.png`, `icon-512.png` |
 
-Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) `v27 - 2026-12-17` (avant les positions et l'endormissement), `v33 - 2026-12-29` (avant les modifications du 29/12), `v34 - 2026-12-30` (avant le changement de sein), `v35 - 2026-12-30` (avant le recalcul du volume dans la modification), `v36 - 2026-12-31` (avant la durée du sein en cours) `v37 - 2026-12-31` (avant la durée jusqu'à 0 min) `v38 - 2027-01-01` (avant la page unique Dodo / Endormissement), `v39 - 2027-01-01` (avant la carte Santé) et `v40 - 2027-01-01` (avant les guides d'utilisation). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
+Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) `v27 - 2026-12-17` (avant les positions et l'endormissement), `v33 - 2026-12-29` (avant les modifications du 29/12), `v34 - 2026-12-30` (avant le changement de sein), `v35 - 2026-12-30` (avant le recalcul du volume dans la modification), `v36 - 2026-12-31` (avant la durée du sein en cours) `v37 - 2026-12-31` (avant la durée jusqu'à 0 min) `v38 - 2027-01-01` (avant la page unique Dodo / Endormissement), `v39 - 2027-01-01` (avant la carte Santé), `v40 - 2027-01-01` (avant les guides d'utilisation), `v41 - 2027-01-01` (avant le classement des réglages) `v42 - 2027-01-01` (avant le tri des vaccins par date), `v43 - 2027-01-01` (avant la correction de la hiérarchie du dodo et le plein écran), `v44 - 2027-01-01` (avant les profils et plusieurs enfants), `v45 - 2027-01-01` (avant le carnet de vaccins) et `v46 - 2027-01-01` (avant les couches pipi / caca). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
 
 ### Principes du code
 - Rendu par `innerHTML`, actions par attributs `data-a` / `data-v`, champs par `data-i`.
@@ -388,6 +429,18 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 ## 9. Journal des modifications
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
+
+- **2027-01-01** — **Couches** : la carte Caca devient **🧷 Couche** avec le choix obligatoire **Pipi / Caca / Pipi + caca** (taille, consistance et anomalie seulement avec un caca) ; le contenu se change dans la modification. Statistiques : onglet **Couches** avec deux barres par jour (pipis en jaune, cacas en orange) et moyennes séparées ; détail du jour avec pipis et cacas. Copies, Excel, transfert et archives indiquent le contenu. Les anciens cacas restent des cacas. Catégorie des réglages renommée **🧷 Couches**. Guides et règles mis à jour. Version v46 gardée dans « Versions précédentes ».
+
+- **2027-01-01** — **Carnet de vaccins** (bouton 📒 dans la fenêtre Santé) : doses du calendrier 2026 calculées d'après la date de naissance et les vaccins notés, rangées en retard / à faire / bientôt / à venir / fait / plus à faire ; retard à 1 mois après l'âge prévu ; vaccins selon la situation seulement s'ils sont faits. Nouveau guide « Carnet de vaccins », guide Santé et règles mis à jour. Version v45 gardée dans « Versions précédentes ».
+
+- **2027-01-01** — **Profils et plusieurs enfants** : prénom, date de naissance et sexe ; âge affiché sous le titre ; liste des enfants pour changer, modifier ou ajouter ; **tout est propre à chaque enfant** (entrées, archives, chronos, réglages), sauf la langue et les guides. Les données existantes vont au premier enfant, avec une fenêtre de profil à la première ouverture (« Plus tard » possible). Nouvelle catégorie **👶 Enfant** dans les réglages. Guides (accueil, réglages) et règles mis à jour. Version v44 gardée dans « Versions précédentes ».
+
+- **2027-01-01** — Page Dodo : **descendre dans la hiérarchie ne passe plus en Dodo** (seul remonter change l'état, vers Endormissement) ; **chrono un peu plus lumineux** quand l'écran est noir, le reste inchangé ; **plein écran** qui cache la barre du haut et les boutons Android. Guide Dodo et règles mis à jour. Version v43 gardée dans « Versions précédentes ».
+
+- **2027-01-01** — **Vaccins triés par date** selon le calendrier 2026 : groupes Obligatoires et Recommandés gardés, chacun trié par l'âge de la 1re dose ; le Méningocoque C (ancien calendrier) passe tout en bas, à part. Sous chaque vaccin, en petit : un ou deux noms commerciaux et les âges des doses (ex. « Infanrix Hexa, Vaxelis · 2, 4 et 11 mois ») ; ces noms se retrouvent ensuite dans le choix du nom commercial. Guide Santé et règles mis à jour. Version v42 gardée dans « Versions précédentes ».
+
+- **2027-01-01** — **Réglages classés en 6 catégories repliables** (Général, Dodo, Repas, Cacas, Journée, Saisie et données), **barre de recherche** qui filtre les paramètres en tapant, nouvelle carte **Importer des données** dans « Saisie et données ». Le **guide des réglages** présente maintenant chaque paramètre, un par un, avec sa valeur par défaut. Règles des réglages mises à jour. Version v41 gardée dans « Versions précédentes ».
 
 - **2027-01-01** — **Guides d'utilisation animés** pour chaque écran (Accueil, Dodo, Repas biberon / allaitement / diversification, Caca, Santé, Statistiques, Archives, Frise, Réglages), en français et en anglais : écran assombri sauf l'élément expliqué, halo animé, bulle, Suivant / Précédent / Passer, puis rappel des règles du module. Affichés une fois à la première ouverture (tout le monde les voit une fois après cette mise à jour). Bouton **?** dans chaque écran pour les revoir. Réglage **Guides d'utilisation** (relancer les guides à la prochaine ouverture, se désactive seul) avec un lien vers la fenêtre **Toutes les règles de l'application**, triées par catégorie. Version v40 gardée dans « Versions précédentes ».
 

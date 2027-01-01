@@ -3,11 +3,11 @@
 
   // ---------- constants ----------
   // state keys saved to localStorage (prefixed "ict_")
-  const KEYS = ['logs', 'archive', 'timers', 'view', 'unit', 'lang', 'durLink', 'useCons', 'useCountdown', 'cdMinutes', 'feedDefault', 'useNap', 'napMin', 'napMax', 'napLimit', 'napMorning', 'useFeedBar', 'feedMin', 'feedMax', 'feedLimit', 'routineAt', 'nightAt', 'feedCutoff', 'useRgo', 'guidesSeen', 'guidesAgain'];
+  const KEYS = ['logs', 'archive', 'timers', 'view', 'unit', 'lang', 'durLink', 'useCons', 'useCountdown', 'cdMinutes', 'feedDefault', 'useNap', 'napMin', 'napMax', 'napLimit', 'napMorning', 'useFeedBar', 'feedMin', 'feedMax', 'feedLimit', 'routineAt', 'nightAt', 'feedCutoff', 'useRgo', 'guidesSeen', 'guidesAgain', 'children', 'child', 'profileAsked'];
   const THEME = {
     sleep: { c: '#8b93ff', ink: '#16122a', tx: '#aab1ff', shadow: '#4f55b8', dim: 'rgba(139,147,255,.4)', emoji: '🌙' },
     eat: { c: '#ffb14e', ink: '#2e1c08', tx: '#ffc06a', shadow: '#b87a2b', dim: 'rgba(255,177,78,.42)', emoji: '🍼' },
-    poop: { c: '#e7895c', ink: '#2e1408', tx: '#f0a07a', shadow: '#a85c38', dim: 'rgba(231,137,92,.44)', emoji: '💩' },
+    poop: { c: '#e7895c', ink: '#2e1408', tx: '#f0a07a', shadow: '#a85c38', dim: 'rgba(231,137,92,.44)', emoji: '🧷' },
     obs: { c: '#c792ea', ink: '#2a1236', tx: '#d9b3f2', shadow: '#8a5aa8', emoji: '🩺' },
     fall: { c: '#9c98a8', ink: '#16141c', tx: '#b9b5c4', shadow: '#5e5a6b', emoji: '😪' }   // falling asleep again after a wake-up
   };
@@ -45,26 +45,41 @@
   const OBS_PICK = OBS_KINDS.filter(k => !k.old);
   const obsKindOf = (key) => OBS_KINDS.find(k => k.key === key);
   const VOMIT_SIZES = ['small', 'medium', 'large'];
-  // French vaccination schedule (2026): mandatory first, then recommended or depending on the situation;
-  // brands: optional second choice
+  // French vaccination schedule (2026): mandatory, then recommended or depending on the situation, then the
+  // former schedule; each group sorted by the age of the first dose (age: months). when: ages of the doses,
+  // shown small under the name with the first two brands; brands: optional second choice
   const VACCINES = [
-    { key: 'hexa', must: true, fr: 'Hexavalent (diphtérie, tétanos, polio, coqueluche, Hib, hépatite B)', en: 'Hexavalent (diphtheria, tetanus, polio, whooping cough, Hib, hepatitis B)', brands: ['Infanrix Hexa', 'Vaxelis', 'Hexyon'] },
-    { key: 'pneumo', must: true, fr: 'Pneumocoque', en: 'Pneumococcal', brands: ['Prevenar 20', 'Vaxneuvance', 'Prevenar 13'] },
-    { key: 'menb', must: true, fr: 'Méningocoque B', en: 'Meningococcal B', brands: ['Bexsero'] },
-    { key: 'menacwy', must: true, fr: 'Méningocoques ACWY', en: 'Meningococcal ACWY', brands: ['Nimenrix', 'MenQuadfi'] },
-    { key: 'ror', must: true, fr: 'ROR (rougeole, oreillons, rubéole)', en: 'MMR (measles, mumps, rubella)', brands: ['M-M-RvaxPro', 'Priorix'] },
-    { key: 'menc', must: true, fr: 'Méningocoque C (ancien calendrier)', en: 'Meningococcal C (former schedule)', brands: ['Neisvac', 'Menjugate'] },
-    { key: 'rota', fr: 'Rotavirus', en: 'Rotavirus', brands: ['Rotarix', 'RotaTeq'] },
-    { key: 'rsv', fr: 'VRS / bronchiolite (anticorps)', en: 'RSV / bronchiolitis (antibody)', brands: ['Beyfortus'] },
-    { key: 'flu', fr: 'Grippe', en: 'Flu', brands: ['Vaxigrip', 'Influvac', 'Fluenz'] },
-    { key: 'dtcap', fr: 'Rappel DTCaP (6 ans)', en: 'DTaP-IPV booster (6 years)', brands: ['Tetravac', 'Infanrix Tetra'] },
-    { key: 'hepb', fr: 'Hépatite B seule (naissance, selon situation)', en: 'Hepatitis B alone (birth, depending on situation)', brands: ['Engerix B10', 'HBVaxPro 5'] },
-    { key: 'bcg', fr: 'BCG (tuberculose)', en: 'BCG (tuberculosis)', brands: ['BCG AJVaccines'] },
-    { key: 'hepa', fr: 'Hépatite A', en: 'Hepatitis A', brands: ['Havrix 720', 'Avaxim 80'] },
-    { key: 'varicella', fr: 'Varicelle', en: 'Chickenpox', brands: ['Varivax', 'Varilrix'] },
-    { key: 'covid', fr: 'Covid-19', en: 'Covid-19', brands: ['Comirnaty'] }
+    { key: 'hexa', must: true, age: 2, fr: 'Hexavalent (diphtérie, tétanos, polio, coqueluche, Hib, hépatite B)', en: 'Hexavalent (diphtheria, tetanus, polio, whooping cough, Hib, hepatitis B)', when: ['2, 4 et 11 mois', '2, 4 and 11 months'], brands: ['Infanrix Hexa', 'Vaxelis', 'Hexyon'] },
+    { key: 'pneumo', must: true, age: 2, fr: 'Pneumocoque', en: 'Pneumococcal', when: ['2, 4 et 11 mois', '2, 4 and 11 months'], brands: ['Prevenar 20', 'Vaxneuvance', 'Prevenar 13'] },
+    { key: 'menb', must: true, age: 3, fr: 'Méningocoque B', en: 'Meningococcal B', when: ['3, 5 et 12 mois', '3, 5 and 12 months'], brands: ['Bexsero'] },
+    { key: 'menacwy', must: true, age: 6, fr: 'Méningocoques ACWY', en: 'Meningococcal ACWY', when: ['6 et 12 mois', '6 and 12 months'], brands: ['Nimenrix', 'MenQuadfi'] },
+    { key: 'ror', must: true, age: 12, fr: 'ROR (rougeole, oreillons, rubéole)', en: 'MMR (measles, mumps, rubella)', when: ['12 mois et 16-18 mois', '12 months and 16-18 months'], brands: ['M-M-RvaxPro', 'Priorix'] },
+    { key: 'rsv', age: 0, fr: 'VRS / bronchiolite (anticorps)', en: 'RSV / bronchiolitis (antibody)', when: ['naissance ou avant le 1er hiver', 'birth or before the first winter'], brands: ['Beyfortus'] },
+    { key: 'hepb', age: 0, fr: 'Hépatite B seule (naissance, selon situation)', en: 'Hepatitis B alone (birth, depending on situation)', when: ['dès la naissance', 'from birth'], brands: ['Engerix B10', 'HBVaxPro 5'] },
+    { key: 'bcg', age: 1, fr: 'BCG (tuberculose)', en: 'BCG (tuberculosis)', when: ['dès 1 mois, selon situation', 'from 1 month, depending on situation'], brands: ['BCG AJVaccines'] },
+    { key: 'rota', age: 2, fr: 'Rotavirus', en: 'Rotavirus', when: ['2 à 4 mois (2 ou 3 doses)', '2 to 4 months (2 or 3 doses)'], brands: ['Rotarix', 'RotaTeq'] },
+    { key: 'flu', age: 6, fr: 'Grippe', en: 'Flu', when: ['dès 6 mois, chaque automne', 'from 6 months, each autumn'], brands: ['Vaxigrip', 'Influvac', 'Fluenz'] },
+    { key: 'covid', age: 6, fr: 'Covid-19', en: 'Covid-19', when: ['dès 6 mois, selon situation', 'from 6 months, depending on situation'], brands: ['Comirnaty'] },
+    { key: 'hepa', age: 12, fr: 'Hépatite A', en: 'Hepatitis A', when: ['dès 12 mois, selon situation', 'from 12 months, depending on situation'], brands: ['Havrix 720', 'Avaxim 80'] },
+    { key: 'varicella', age: 12, fr: 'Varicelle', en: 'Chickenpox', when: ['dès 12 mois, selon situation', 'from 12 months, depending on situation'], brands: ['Varivax', 'Varilrix'] },
+    { key: 'dtcap', age: 72, fr: 'Rappel DTCaP (6 ans)', en: 'DTaP-IPV booster (6 years)', when: ['6 ans', '6 years'], brands: ['Tetravac', 'Infanrix Tetra'] },
+    { key: 'menc', must: true, old: true, age: 5, fr: 'Méningocoque C (ancien calendrier)', en: 'Meningococcal C (former schedule)', when: ['5 et 12 mois, enfants nés avant 2025', '5 and 12 months, children born before 2025'], brands: ['Neisvac', 'Menjugate'] }
   ];
+  const vaxGroup = (g) => VACCINES.filter(v => (g === 'old' ? !!v.old : !v.old && !!v.must === (g === 'must'))).sort((a, b) => a.age - b.age);
+  const vaxWhen = (v) => (fr() ? v.when[0] : v.when[1]);
   const DOSES = ['1', '2', '3', 'r'];
+  // Vaccine book: the doses planned by the 2026 French schedule, as [dose, age in months, end of the planned age].
+  // limit: age (months) after which a dose not done is no longer due (rotavirus, RSV antibody).
+  const VAX_PLAN = [
+    { vax: 'rsv', doses: [['1', 0, 0]], limit: 12, season: true },
+    { vax: 'hexa', doses: [['1', 2], ['2', 4], ['r', 11]] },
+    { vax: 'pneumo', doses: [['1', 2], ['2', 4], ['r', 11]] },
+    { vax: 'rota', doses: [['1', 2], ['2', 3]], limit: 6 },   // + a 3rd dose at 4 months with RotaTeq
+    { vax: 'menb', doses: [['1', 3], ['2', 5], ['r', 12]] },
+    { vax: 'menacwy', doses: [['1', 6], ['r', 12]] },
+    { vax: 'ror', doses: [['1', 12], ['2', 16, 18]] },
+    { vax: 'dtcap', doses: [['r', 72]] }
+  ];
   // medicines proposed while typing (French, English); anything else can be typed
   const MEDS = [
     ['Doliprane', 'Doliprane'], ['Efferalgan', 'Efferalgan'], ['Dafalgan', 'Dafalgan'], ['Paracétamol', 'Paracetamol'],
@@ -162,10 +177,10 @@
 
   const STR = {
     fr: {
-      sleeping: 'Dodo', eating: 'Repas', pooping: 'Caca',
+      sleeping: 'Dodo', eating: 'Repas', pooping: 'Couche',
       tapStart: 'Lancer le chrono', tapPoop: 'Enregistrer',
-      noSleep: 'Aucun dodo enregistré.', noEat: 'Aucun repas enregistré.', noPoop: 'Aucun caca enregistré.', noObs: 'Aucun événement de santé noté.',
-      copySleep: 'Copier les dodos', copyEat: 'Copier les repas', copyPoop: 'Copier les cacas', copyObs: 'Copier la santé', clear: 'Effacer',
+      noSleep: 'Aucun dodo enregistré.', noEat: 'Aucun repas enregistré.', noPoop: 'Aucune couche enregistrée.', noObs: 'Aucun événement de santé noté.',
+      copySleep: 'Copier les dodos', copyEat: 'Copier les repas', copyPoop: 'Copier les couches', copyObs: 'Copier la santé', clear: 'Effacer',
       copyAll: 'Copier les données', deleteAll: 'Tout archiver',
       cancel: 'Annuler', save: 'Enregistrer', edit: 'Modifier',
       dateTime: 'Date et heure', duration: 'Durée', size: 'Taille', milkLabel: 'Lait dans le biberon',
@@ -183,30 +198,47 @@
       mismatchContinue: 'Continuer la modification', mismatchSave: 'Enregistrer tel quel',
       snack: 'En-cas', fullBottle: 'Biberon',
       startedSince: { sleep: 'Dodo commencé depuis', fall: 'Endormissement commencé depuis', bottle: 'Biberon commencé depuis', breast: 'Allaitement commencé depuis' }, ago: '',
-      trends: 'Tendances', back: 'Retour', mSleep: 'Dodo', mEat: 'Repas', mPoop: 'Cacas',
+      trends: 'Tendances', back: 'Retour', mSleep: 'Dodo', mEat: 'Repas', mPoop: 'Couches',
       no7: 'Aucune donnée sur les 7 derniers jours.', tapDay: 'Appuyez sur un jour pour voir le détail sur 24 h',
       d7: '7 jours', noDay: 'Aucune entrée ce jour pour cette vue.', today: 'Auj.',
-      hSleep: 'Sommeil · 7 derniers jours', hMilk: 'Lait · 7 derniers jours', hPoop: 'Cacas · 7 derniers jours',
+      hSleep: 'Sommeil · 7 derniers jours', hMilk: 'Lait · 7 derniers jours', hPoop: 'Couches · 7 derniers jours',
       wSleep: 'Dodo', wPoop: 'Caca', wObs: 'Santé',
       anomaly: 'Anomalie', anomalyKind: 'Type d’anomalie', anomalyPlaceholder: 'Précisez l’anomalie',
       anomLabel: 'Anomalie', anomColor: 'couleur', anomBlood: 'sang', anomOther: 'autre', anomOtherBtn: 'Autre', anomColorBtn: 'Couleur', anomBloodBtn: 'Sang',
-      delAllTitle: 'Tout archiver ?', delAllBody: 'Toutes les entrées (dodos, repas, cacas, santé) quittent l’accueil. Elles restent consultables dans les Archives.',
-      clearTitle: { sleep: 'Effacer les dodos ?', eat: 'Effacer les repas ?', poop: 'Effacer les cacas ?', obs: 'Effacer la santé ?' },
+      delAllTitle: 'Tout archiver ?', delAllBody: 'Toutes les entrées (dodos, repas, couches, santé) quittent l’accueil. Elles restent consultables dans les Archives.',
+      clearTitle: { sleep: 'Effacer les dodos ?', eat: 'Effacer les repas ?', poop: 'Effacer les couches ?', obs: 'Effacer la santé ?' },
       clearBody: 'Ces entrées seront définitivement supprimées. Action irréversible.',
       delAllCta: 'Tout archiver', clearCta: 'Effacer',
-      kind: { sleep: 'dodo', eat: 'repas', poop: 'caca', obs: 'santé', fall: 'endormissement' },
+      kind: { sleep: 'dodo', eat: 'repas', poop: 'couche', obs: 'santé', fall: 'endormissement' },
       copied: 'Copié dans le presse-papiers', copyFail: 'Accès au presse-papiers impossible',
       nothingCopy: 'Rien à copier', entryUpdated: 'Entrée mise à jour', badDate: 'Entrez une date et heure valides',
       allDeleted: 'Toutes les données archivées', cleared: 'Effacé',
       obs: 'Santé', obsSub: 'Noter un événement de santé',
       obsWhat: 'Que se passe-t-il ?', obsHint: 'Régurgitation et Toux : un appui enregistre à l’heure actuelle', obsKind: 'Type',
       obsLogged: 'Santé : noté ✓',
-      vaxPick: 'Quel vaccin ?', vaxMust: 'Obligatoires', vaxRec: 'Recommandés ou selon la situation', vaxChange: 'Changer',
+      kidPerChild: 'Les entrées, les chronos et tous les réglages (sauf la langue) sont propres à chaque enfant.',
+      vbTitle: 'Carnet de vaccins', vbOpen: '📒 Carnet de vaccins', vbLate: 'En retard', vbNow: 'À faire', vbSoon: 'Bientôt (30 jours)', vbLater: 'À venir', vbDone: 'Fait', vbGone: 'Plus à faire',
+      vbDue: (d, a) => `prévu vers le ${d} (${a})`, vbDueRange: (d, m1, a2) => `prévu entre ${m1} et ${a2} (dès le ${d})`, vbSingle: 'Dose unique', vbDoneOn: (d) => `fait le ${d}`, vbSeason: 'avant le 1er hiver, selon la saison',
+      vbGoneTxt: 'âge limite dépassé, voir avec le médecin', vbNone: 'Aucun vaccin noté pour l’instant.', vbNoBirth: (n) => `Ajoutez la date de naissance de ${n} pour calculer les dates prévues.`, vbAddBirth: '✎ Ajouter la date de naissance',
+      vbSituation: 'selon la situation, voir avec le médecin',
+      vbNote: 'D’après le calendrier vaccinal français 2026. Ce carnet est un repère, pas un avis médical : le médecin peut adapter les dates. Une dose notée sans numéro compte pour la première dose pas encore faite. Enfant né avant 2025 : le calendrier de l’époque différait (méningocoque C), vérifiez avec le carnet de santé.',
+      ageM: (m) => (m >= 24 && m % 12 === 0 ? `${m / 12} ans` : `${m} mois`), atBirth: 'naissance',
+      kidNoName: 'Bébé', kidChip: 'Profil de l’enfant', kidsTitle: 'Enfants', kidEdit: (n) => `✎ Modifier le profil de ${n}`, kidAdd: '+ Ajouter un enfant', kidBusy: '● chrono en cours',
+      profFirstTitle: 'Bienvenue ! Le profil de bébé', profFirstBody: 'Les entrées déjà enregistrées seront rattachées à ce profil. Tout reste modifiable dans les réglages.',
+      profNewTitle: 'Nouvel enfant', profNewBody: 'Il démarre avec ses propres entrées et les réglages par défaut.', profEditTitle: (n) => `Profil de ${n}`,
+      profName: 'Prénom', profNamePh: 'Ex. Léa', profBirth: 'Date de naissance', profSex: 'Sexe', profSexHelp: 'Utile pour les courbes de croissance.', sexF: 'Fille', sexM: 'Garçon',
+      profSave: 'Enregistrer', profLater: 'Plus tard', profDel: 'Supprimer ce profil', needName: 'Indiquez un prénom', badBirth: 'La date de naissance ne peut pas être dans le futur',
+      kidDelTitle: (n) => `Supprimer le profil de ${n} ?`, kidDelBody: 'Toutes ses entrées, ses archives, ses chronos et ses réglages seront effacés définitivement de ce téléphone.', kidDelCta: 'Supprimer', kidSaved: 'Profil enregistré ✓', kidDeleted: 'Profil supprimé',
+      vaxPick: 'Quel vaccin ?', vaxMust: 'Obligatoires', vaxRec: 'Recommandés ou selon la situation', vaxOld: 'Ancien calendrier', vaxChange: 'Changer',
       vaxBrand: 'Nom du vaccin (facultatif)', doseLbl: 'Dose (facultatif)', doseName: { 1: '1re dose', 2: '2e dose', 3: '3e dose', r: 'Rappel' },
       medLbl: 'Médicament', medPh: 'Nom du médicament', medQty: 'Quantité (facultatif)', medQtyPh: 'ex. 2,5 ml ou 4 gouttes', medRecent: 'Derniers médicaments',
       tempLbl: 'Température (facultatif)', tempPh: 'ex. 38,5',
       needVax: 'Choisissez un vaccin', needMed: 'Indiquez le nom du médicament', badTemp: 'Température entre 34 et 43 °C',
       poopLogged: 'Caca enregistré 💩',
+      diaperKind: { pee: 'Pipi', poop: 'Caca', both: 'Pipi + caca' }, diaperTitle: 'Couche', diaperWhat: 'Qu’y a-t-il dans la couche ?', diaperPick: 'Choisissez pipi, caca ou pipi + caca',
+      diaperLogged: { pee: 'Pipi enregistré 💧', poop: 'Caca enregistré 💩', both: 'Pipi + caca enregistré 💧💩' }, diaperType: 'Contenu',
+      peeN: (n) => `${n} pipi${n > 1 ? 's' : ''}`, pooN: (n) => `${n} caca${n > 1 ? 's' : ''}`, peesLbl: 'Pipis', poosLbl: 'Cacas',
+      avgDiaper: (p, c) => `moy ${p} pipis et ${c} cacas par jour`,
       allEntries: 'Toutes les entrées', actions: 'Actions', less: 'Réduire', showActions: 'Afficher les actions',
       feedDefault: 'Type de repas par défaut', feedDefaultHelp: 'Choix présélectionné à l’ouverture d’un nouveau repas ; modifiable à tout moment dans le chrono.',
       breastVolume: 'Volume bu au sein', sideRequired: 'Indiquez le sein pour enregistrer l’allaitement.',
@@ -277,7 +309,7 @@
       avgSleep: (v) => `moy ${v} h par jour`, avgPoop: (v) => `moy ${v} par jour`,
       sumEat: (feeds, ml) => `${feeds} repas · moy ${ml} ml par jour`,
       last3w: '3 dernières semaines', daysWithData: (d) => `${d} jour${d > 1 ? 's' : ''} avec données`, peakAt: (h) => `pic vers ${h}h`,
-      eatDistTitle: 'Répartition des repas sur la journée', poopDistTitle: 'Répartition moyenne sur la journée', noData: 'Aucune donnée',
+      eatDistTitle: 'Répartition des repas sur la journée', poopDistTitle: 'Cacas : répartition moyenne sur la journée', noData: 'Aucune donnée',
       sleepFreqTitle: 'Fréquence par heure de début', sleepFreqSub: (n) => `${n} dodos sur 3 semaines`, sleepsStarted: 'Dodos commencés',
       durTitle: 'Durée selon l’heure de début', durDesc: 'Chaque point est un dodo : plus il est haut, plus il a duré. Les points qui s’empilent montrent les horaires habituels.',
       last7: '7 derniers jours', earlier: 'Avant',
@@ -286,10 +318,10 @@
       ax: ['0h', '6h', '12h', '18h', '24h']
     },
     en: {
-      sleeping: 'Sleeping', eating: 'Eating', pooping: 'Pooping',
+      sleeping: 'Sleeping', eating: 'Eating', pooping: 'Diaper',
       tapStart: 'Start the timer', tapPoop: 'Log it now',
-      noSleep: 'No sleeps logged yet.', noEat: 'No feeds logged yet.', noPoop: 'No poops logged yet.', noObs: 'No health events logged yet.',
-      copySleep: 'Copy sleep data', copyEat: 'Copy feed data', copyPoop: 'Copy poop data', copyObs: 'Copy health data', clear: 'Clear',
+      noSleep: 'No sleeps logged yet.', noEat: 'No feeds logged yet.', noPoop: 'No diapers logged yet.', noObs: 'No health events logged yet.',
+      copySleep: 'Copy sleep data', copyEat: 'Copy feed data', copyPoop: 'Copy diaper data', copyObs: 'Copy health data', clear: 'Clear',
       copyAll: 'Copy all data', deleteAll: 'Archive all',
       cancel: 'Cancel', save: 'Save', edit: 'Edit',
       dateTime: 'Date & time', duration: 'Duration', size: 'Size', milkLabel: 'Milk in the bottle',
@@ -307,30 +339,47 @@
       mismatchContinue: 'Keep editing', mismatchSave: 'Save as is',
       snack: 'Snack', fullBottle: 'Bottle',
       startedSince: { sleep: 'Sleep started', fall: 'Falling asleep started', bottle: 'Bottle started', breast: 'Breastfeed started' }, ago: ' ago',
-      trends: 'Trends', back: 'Back', mSleep: 'Sleep', mEat: 'Feeds', mPoop: 'Poops',
+      trends: 'Trends', back: 'Back', mSleep: 'Sleep', mEat: 'Feeds', mPoop: 'Diapers',
       no7: 'No data in the last 7 days yet.', tapDay: 'Tap a day to see its 24-hour view',
       d7: '7 days', noDay: 'No entries on this day for this view.', today: 'Today',
-      hSleep: 'Sleep · last 7 days', hMilk: 'Milk · last 7 days', hPoop: 'Poops · last 7 days',
+      hSleep: 'Sleep · last 7 days', hMilk: 'Milk · last 7 days', hPoop: 'Diapers · last 7 days',
       wSleep: 'Sleep', wPoop: 'Poop', wObs: 'Health',
       anomaly: 'Anomaly', anomalyKind: 'Anomaly type', anomalyPlaceholder: 'Describe the anomaly',
       anomLabel: 'Anomaly', anomColor: 'color', anomBlood: 'blood', anomOther: 'other', anomOtherBtn: 'Other', anomColorBtn: 'Color', anomBloodBtn: 'Blood',
-      delAllTitle: 'Archive everything?', delAllBody: 'Every sleep, feed, poop and health entry leaves the home screen. They stay available in the Archive.',
-      clearTitle: { sleep: 'Clear sleep data?', eat: 'Clear feed data?', poop: 'Clear poop data?', obs: 'Clear health data?' },
+      delAllTitle: 'Archive everything?', delAllBody: 'Every sleep, feed, diaper and health entry leaves the home screen. They stay available in the Archive.',
+      clearTitle: { sleep: 'Clear sleep data?', eat: 'Clear feed data?', poop: 'Clear diaper data?', obs: 'Clear health data?' },
       clearBody: 'This permanently removes these entries. This can’t be undone.',
       delAllCta: 'Archive all', clearCta: 'Clear',
-      kind: { sleep: 'sleep', eat: 'feed', poop: 'poop', obs: 'health', fall: 'falling asleep' },
+      kind: { sleep: 'sleep', eat: 'feed', poop: 'diaper', obs: 'health', fall: 'falling asleep' },
       copied: 'Copied to clipboard', copyFail: 'Couldn’t access clipboard',
       nothingCopy: 'Nothing to copy', entryUpdated: 'Entry updated', badDate: 'Enter a valid date & time',
       allDeleted: 'All data archived', cleared: 'Cleared',
       obs: 'Health', obsSub: 'Log a health event',
       obsWhat: 'What’s happening?', obsHint: 'Spit-up and Cough: one tap logs it at the current time', obsKind: 'Type',
       obsLogged: 'Health: logged ✓',
-      vaxPick: 'Which vaccine?', vaxMust: 'Mandatory', vaxRec: 'Recommended or depending on the situation', vaxChange: 'Change',
+      kidPerChild: 'Entries, timers and every setting (except the language) belong to each child.',
+      vbTitle: 'Vaccine book', vbOpen: '📒 Vaccine book', vbLate: 'Overdue', vbNow: 'Due now', vbSoon: 'Soon (30 days)', vbLater: 'Later', vbDone: 'Done', vbGone: 'No longer due',
+      vbDue: (d, a) => `due around ${d} (${a})`, vbDueRange: (d, m1, a2) => `due between ${m1} and ${a2} (from ${d})`, vbSingle: 'Single dose', vbDoneOn: (d) => `done on ${d}`, vbSeason: 'before the first winter, depending on the season',
+      vbGoneTxt: 'age limit passed, ask the doctor', vbNone: 'No vaccine logged yet.', vbNoBirth: (n) => `Add ${n}’s date of birth to work out the due dates.`, vbAddBirth: '✎ Add the date of birth',
+      vbSituation: 'depending on the situation, ask the doctor',
+      vbNote: 'Based on the 2026 French vaccination schedule. This book is a guide, not medical advice: the doctor may change the dates. A dose logged without a number counts as the first dose not done yet. Child born before 2025: the schedule then was different (meningococcal C), check the health record.',
+      ageM: (m) => (m >= 24 && m % 12 === 0 ? `${m / 12} years` : `${m} month${m === 1 ? '' : 's'}`), atBirth: 'birth',
+      kidNoName: 'Baby', kidChip: 'Child profile', kidsTitle: 'Children', kidEdit: (n) => `✎ Edit ${n}’s profile`, kidAdd: '+ Add a child', kidBusy: '● timer running',
+      profFirstTitle: 'Welcome! Baby’s profile', profFirstBody: 'The entries already saved will belong to this profile. Everything can be changed in the settings.',
+      profNewTitle: 'New child', profNewBody: 'They start with their own entries and the default settings.', profEditTitle: (n) => `${n}’s profile`,
+      profName: 'First name', profNamePh: 'E.g. Lea', profBirth: 'Date of birth', profSex: 'Sex', profSexHelp: 'Used for the growth charts.', sexF: 'Girl', sexM: 'Boy',
+      profSave: 'Save', profLater: 'Later', profDel: 'Delete this profile', needName: 'Enter a first name', badBirth: 'The date of birth cannot be in the future',
+      kidDelTitle: (n) => `Delete ${n}’s profile?`, kidDelBody: 'All their entries, archive, timers and settings will be erased for good from this phone.', kidDelCta: 'Delete', kidSaved: 'Profile saved ✓', kidDeleted: 'Profile deleted',
+      vaxPick: 'Which vaccine?', vaxMust: 'Mandatory', vaxRec: 'Recommended or depending on the situation', vaxOld: 'Former schedule', vaxChange: 'Change',
       vaxBrand: 'Vaccine name (optional)', doseLbl: 'Dose (optional)', doseName: { 1: '1st dose', 2: '2nd dose', 3: '3rd dose', r: 'Booster' },
       medLbl: 'Medicine', medPh: 'Medicine name', medQty: 'Amount (optional)', medQtyPh: 'e.g. 2.5 ml or 4 drops', medRecent: 'Recent medicines',
       tempLbl: 'Temperature (optional)', tempPh: 'e.g. 38.5',
       needVax: 'Choose a vaccine', needMed: 'Type the medicine name', badTemp: 'Temperature between 34 and 43 °C',
       poopLogged: 'Poop logged 💩',
+      diaperKind: { pee: 'Pee', poop: 'Poop', both: 'Pee + poop' }, diaperTitle: 'Diaper', diaperWhat: 'What is in the diaper?', diaperPick: 'Pick pee, poop or pee + poop',
+      diaperLogged: { pee: 'Pee logged 💧', poop: 'Poop logged 💩', both: 'Pee + poop logged 💧💩' }, diaperType: 'Content',
+      peeN: (n) => `${n} pee${n > 1 ? 's' : ''}`, pooN: (n) => `${n} poop${n > 1 ? 's' : ''}`, peesLbl: 'Pees', poosLbl: 'Poops',
+      avgDiaper: (p, c) => `avg ${p} pees and ${c} poops per day`,
       allEntries: 'All entries', actions: 'Actions', less: 'Show less', showActions: 'Show actions',
       feedDefault: 'Default feed type', feedDefaultHelp: 'Preselected when a new feed is opened; can still be changed at any time in the timer.',
       breastVolume: 'Volume drunk at the breast', sideRequired: 'Pick the side to save the breastfeed.',
@@ -401,7 +450,7 @@
       avgSleep: (v) => `avg ${v}h per day`, avgPoop: (v) => `avg ${v} per day`,
       sumEat: (feeds, ml) => `${feeds} feeds · avg ${ml} ml per day`,
       last3w: 'Last 3 weeks', daysWithData: (d) => `${d} day${d > 1 ? 's' : ''} with data`, peakAt: (h) => `peak around ${h}:00`,
-      eatDistTitle: 'Feed distribution over the day', poopDistTitle: 'Average distribution over the day', noData: 'No data yet',
+      eatDistTitle: 'Feed distribution over the day', poopDistTitle: 'Poops: average distribution over the day', noData: 'No data yet',
       sleepFreqTitle: 'Frequency by start hour', sleepFreqSub: (n) => `${n} sleeps over 3 weeks`, sleepsStarted: 'Sleeps started',
       durTitle: 'Duration by start time', durDesc: 'Each dot is a sleep: the higher, the longer. Stacked dots show usual times.',
       last7: 'Last 7 days', earlier: 'Earlier',
@@ -411,22 +460,47 @@
     }
   };
 
+  // ---------- children and storage ----------
+  // Each child has its own entries, archive, timers and settings (saved as "ict_<child id>_<key>").
+  // Shared by all children: the language, the guides already seen, the screen shown and the list of children.
+  const GLOBAL_KEYS = ['lang', 'view', 'guidesSeen', 'guidesAgain', 'children', 'child', 'profileAsked'];
+  const CHILD_KEYS = KEYS.filter(k => !GLOBAL_KEYS.includes(k));
+  const rawGet = (n) => { try { return localStorage.getItem(n); } catch (e) { return null; } };
+  const rawJson = (n) => { try { return JSON.parse(rawGet(n)); } catch (e) { return null; } };
+  const validKids = (k) => Array.isArray(k) ? k.filter(c => c && typeof c.id === 'string' && /^c[a-z0-9]+$/.test(c.id)).map(c => ({ id: c.id, name: typeof c.name === 'string' ? c.name : '', birth: typeof c.birth === 'string' ? c.birth : '', sex: c.sex === 'f' || c.sex === 'm' ? c.sex : '' })) : [];
+  let curChild = (() => {
+    let kids = validKids(rawJson('ict_children'));
+    if (!kids.length) {
+      // first opening of this version (or of the app): the data already saved goes to a first child.
+      // The old keys are removed only once every copy has worked.
+      kids = [{ id: 'c1', name: '', birth: '', sex: '' }];
+      try {
+        CHILD_KEYS.forEach(k => { const v = localStorage.getItem('ict_' + k); if (v != null) localStorage.setItem('ict_c1_' + k, v); });
+        localStorage.setItem('ict_children', JSON.stringify(kids));
+        localStorage.setItem('ict_child', 'c1');
+        CHILD_KEYS.forEach(k => localStorage.removeItem('ict_' + k));
+      } catch (e) {}
+    }
+    const c = rawGet('ict_child');
+    return kids.some(x => x.id === c) ? c : kids[0].id;
+  })();
+  const keyName = (k) => (CHILD_KEYS.includes(k) ? `ict_${curChild}_${k}` : 'ict_' + k);
+
   // ---------- state ----------
   const load = (k, fallback) => {
-    try { const v = localStorage.getItem('ict_' + k); return v == null ? fallback : v; } catch (e) { return fallback; }
+    try { const v = localStorage.getItem(keyName(k)); return v == null ? fallback : v; } catch (e) { return fallback; }
   };
   const loadJson = (k, fallback) => { try { return JSON.parse(load(k, 'null')) ?? fallback; } catch (e) { return fallback; } };
 
-  const emptyPoopSel = () => ({ size: '', consistency: '' });
+  const emptyPoopSel = () => ({ kind: '', size: '', consistency: '' });
 
-  const state = {
+  // everything that belongs to the child shown (read again when another child is chosen)
+  const childState = () => ({
     logs: loadJson('logs', []),
     archive: loadJson('archive', []),
     // one independent timer per kind, so sleep and feed can run at the same time
     timers: loadJson('timers', null) || { sleep: null, eat: null },
-    view: load('view', 'home'),
     unit: load('unit', 'ml'),
-    lang: load('lang', 'en'),
     durLink: loadJson('durLink', true),
     // optional features, on by default
     useCons: loadJson('useCons', true),
@@ -438,9 +512,6 @@
     napLimit: loadJson('napLimit', NUM_FIELDS.napLimit.def),
     napMorning: loadJson('napMorning', NUM_FIELDS.napMorning.def),
     useRgo: loadJson('useRgo', false),            // reflux (RGO) milestone on the feed bar, off by default
-    guidesSeen: (() => { const g = loadJson('guidesSeen', []); return Array.isArray(g) ? g.filter(x => typeof x === 'string') : []; })(),   // guides already shown
-    guidesAgain: loadJson('guidesAgain', false) === true,   // setting: replay the guides at the next opening of each screen
-    tour: null, tourHold: null, rulesOpen: false,
     useFeedBar: loadJson('useFeedBar', true),     // "best time for a feed" bar on the home screen
     feedMin: loadJson('feedMin', NUM_FIELDS.feedMin.def),
     feedMax: loadJson('feedMax', NUM_FIELDS.feedMax.def),
@@ -448,15 +519,30 @@
     routineAt: loadJson('routineAt', TIME_FIELDS.routineAt.def),
     nightAt: loadJson('nightAt', TIME_FIELDS.nightAt.def),
     feedCutoff: loadJson('feedCutoff', TIME_FIELDS.feedCutoff.def),
-    feedDefault: load('feedDefault', 'bottle'),   // what a new feed timer starts on: 'bottle' or 'breast'
+    feedDefault: load('feedDefault', 'bottle')    // what a new feed timer starts on: 'bottle' or 'breast'
+  });
+
+  const state = {
+    ...childState(),
+    children: validKids(loadJson('children', [])),
+    child: curChild,
+    profileAsked: loadJson('profileAsked', false) === true,
+    view: load('view', 'home'),
+    lang: load('lang', 'en'),
+    guidesSeen: (() => { const g = loadJson('guidesSeen', []); return Array.isArray(g) ? g.filter(x => typeof x === 'string') : []; })(),   // guides already shown
+    guidesAgain: loadJson('guidesAgain', false) === true,   // setting: replay the guides at the next opening of each screen
+    tour: null, tourHold: null, rulesOpen: false,
+    setOpen: {}, setQuery: '',                     // settings page: categories opened, search text
+    childPicker: false, profileForm: null, deleteChildAsk: false,
     panel: null, mismatchPrompt: false,
     anomalyOn: false, anomalyKind: null, anomalyNote: '',
     toast: '', deleteTarget: null, editDraft: null, shareChoice: false, importOpen: false, importText: '', importInfo: null,
     metric: 'sleep', selectedDay: null, archiveFilter: 'all', archiveSort: 'desc',
     poopPicker: false, poopSel: emptyPoopSel(), obsPicker: false, obsForm: null, switchPrompt: null, sidePrompt: null, solidRecentOpen: false, expanded: {}
   };
-  // Upgrade data saved by older builds and make sure every saved value is valid.
-  (function migrate() {
+  if (!state.children.some(c => c.id === state.child)) state.children = [{ id: state.child, name: '', birth: '', sex: '' }, ...state.children];
+  // Upgrade data saved by older builds and make sure every saved value of the child shown is valid.
+  function fixChild() {
     const seen = new Set();
     state.archive = state.archive.filter(e => e && e.id && !seen.has(e.id) && seen.add(e.id));
     // older builds kept a single "active" timer and a separate "true" start time
@@ -480,20 +566,24 @@
     state.timers.fall = null;
     if (state.view === 'fall') state.view = 'sleep';
     if ((state.view === 'sleep' || state.view === 'eat' || state.view === 'fall') && !state.timers[state.view]) state.view = 'home';
-    if (!['home', 'sleep', 'eat', 'fall', 'graphs', 'archive', 'settings', 'plan'].includes(state.view)) state.view = 'home';
+    if (!['home', 'sleep', 'eat', 'fall', 'graphs', 'archive', 'settings', 'plan', 'vax'].includes(state.view)) state.view = 'home';
     ['durLink', 'useCons', 'useCountdown', 'useNap', 'useFeedBar'].forEach(k => { if (typeof state[k] !== 'boolean') state[k] = true; });
     if (typeof state.useRgo !== 'boolean') state.useRgo = false;
     if (!['bottle', 'breast'].includes(state.feedDefault)) state.feedDefault = 'bottle';
+    if (!['ml', 'oz'].includes(state.unit)) state.unit = 'ml';
     Object.entries(TIME_FIELDS).forEach(([k, f]) => { if (!Number.isInteger(state[k]) || state[k] < 0 || state[k] > 1439) state[k] = f.def; });
     Object.entries(NUM_FIELDS).forEach(([k, f]) => { if (!(state[k] >= f.min && state[k] <= f.max)) state[k] = f.def; });
     // breastfeed volumes used to be guessed from the duration; they were too inaccurate, so drop them
     const dropGuess = (e) => { if (e && e.estimated) { const c = { ...e }; delete c.milk; delete c.estimated; return c; } return e; };
     state.logs = state.logs.map(dropGuess); state.archive = state.archive.map(dropGuess);
-  })();
+  }
+  fixChild();
+  // first opening after the update (or of the app): a window asks for the child's profile ("Later" is possible)
+  if (!state.profileAsked && state.children.length === 1 && !state.children[0].name) state.profileForm = { mode: 'first', name: '', birth: '', sex: '' };
 
   const save = () => {
     try {
-      KEYS.forEach(k => localStorage.setItem('ict_' + k, typeof state[k] === 'string' ? state[k] : JSON.stringify(state[k])));
+      KEYS.forEach(k => localStorage.setItem(keyName(k), typeof state[k] === 'string' ? state[k] : JSON.stringify(state[k])));
     } catch (e) {}
   };
   const set = (patch) => { Object.assign(state, patch); save(); render(); };   // change + persist + redraw
@@ -506,6 +596,51 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = (n) => String(n).padStart(2, '0');
   const sortDesc = (arr) => [...arr].sort((a, b) => b.timestamp - a.timestamp);
+  // ---- children: profile, age ----
+  const curKid = () => state.children.find(c => c.id === state.child) || state.children[0];
+  const kidName = (c) => (c && c.name.trim()) || L().kidNoName;
+  const parseBirth = (b) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  // age on a given day: whole months, then the days left (and the total number of days)
+  const ageParts = (birth, at = new Date()) => {
+    const d = parseBirth(birth);
+    if (!d) return null;
+    const day = new Date(at.getFullYear(), at.getMonth(), at.getDate());
+    if (day < d) return null;
+    let months = (day.getFullYear() - d.getFullYear()) * 12 + day.getMonth() - d.getMonth();
+    if (day.getDate() < d.getDate()) months--;
+    const anchor = new Date(d.getFullYear(), d.getMonth() + months, d.getDate());
+    return { months, days: Math.max(0, Math.round((day - anchor) / 864e5)), total: Math.round((day - d) / 864e5) };
+  };
+  // "12 days", then "3 months and 12 days" until 2 years, then "2 years and 3 months"
+  const ageLabel = (birth) => {
+    const a = ageParts(birth);
+    if (!a) return '';
+    const F = fr(), pl = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+    if (a.months === 0) return F ? pl(a.days, 'jour', 'jours') : pl(a.days, 'day', 'days');
+    if (a.months < 24) {
+      const m = F ? `${a.months} mois` : pl(a.months, 'month', 'months');
+      return a.days ? `${m} ${F ? 'et' : 'and'} ${F ? pl(a.days, 'jour', 'jours') : pl(a.days, 'day', 'days')}` : m;
+    }
+    const y = Math.floor(a.months / 12), r = a.months % 12;
+    const ys = F ? pl(y, 'an', 'ans') : pl(y, 'year', 'years');
+    return r ? `${ys} ${F ? 'et' : 'and'} ${F ? `${r} mois` : pl(r, 'month', 'months')}` : ys;
+  };
+  // is a timer running for another child (shown in the list of children)
+  const kidBusy = (id) => {
+    const t = id === state.child ? state.timers : rawJson(`ict_${id}_timers`);
+    return !!(t && ((t.sleep && t.sleep.startedAt) || (t.eat && t.eat.startedAt)));
+  };
+  // show another child: save the current one, read the other one's data and settings
+  // (skipSave: the child shown was just deleted, nothing of it must be written again)
+  const switchChild = (id, skipSave) => {
+    if (!state.children.some(c => c.id === id)) return;
+    if (!skipSave) save();
+    curChild = id;
+    Object.assign(state, childState(), { child: id, view: 'home', expanded: {}, panel: null, selectedDay: null, childPicker: false });
+    fixChild();
+    set({});
+  };
   const clockLabel = (ms) => {
     const t = Math.floor(ms / 1000), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
     return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
@@ -566,6 +701,14 @@
   const consLabel = (key) => { const c = CONSISTENCIES.find(x => x.key === key); return c ? (fr() ? c.fr : c.en) : ''; };
   // "Gros · Purée" for the size and consistency of a poop entry
   const poopDesc = (e) => [e.size ? (L()[e.size] || e.size) : '', consLabel(e.consistency)].filter(Boolean).join(' · ');
+  // a diaper: pee, poop or both (entries saved before v47 have no 'diaper' and are poops)
+  const dKind = (e) => (e.diaper === 'pee' || e.diaper === 'both' ? e.diaper : 'poop');
+  const hasPoop = (e) => dKind(e) !== 'pee';
+  const hasPee = (e) => dKind(e) !== 'poop';
+  const DIAPER_EMOJI = { pee: '💧', poop: '💩', both: '💧💩' };
+  const PEE_C = '#f2cf5b', PEE_DIM = 'rgba(242,207,91,.44)';
+  const diaperLabel = (e) => L().diaperKind[dKind(e)];
+  const diaperDesc = (e) => [diaperLabel(e), poopDesc(e)].filter(Boolean).join(' · ');
   const entryEnd = (e) => e.endTimestamp || (e.timestamp + (e.duration || 0) * 1000);
   // the home card (and archive filter) an entry belongs to: falling-asleep entries go with the sleeps
   const inGroup = (e, type) => e.type === type || (type === 'sleep' && e.type === 'fall');
@@ -617,7 +760,7 @@
     else if (e.type === 'eat' && e.solid) f = [l.solid, day, hm(e.timestamp), (e.items || []).map(ingText).join(' + ')];
     else if (e.type === 'eat' && e.breast) f = [l.breastfeeding, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), num(e.milk), e.side ? sideLabel(e.side).toLowerCase() : ''];
     else if (e.type === 'eat') f = [l.bottle, day, hm(e.timestamp), hm(entryEnd(e)), mins(e.duration), num(e.milk)];
-    else if (e.type === 'poop') f = [l.wPoop, day, hm(e.timestamp), e.size ? (l[e.size] || e.size) : '', consLabel(e.consistency), ...(e.anomaly ? [anomalyLabelFor(e).replace(/^./, c => c.toUpperCase())] : [])];
+    else if (e.type === 'poop') f = [diaperLabel(e), day, hm(e.timestamp), e.size ? (l[e.size] || e.size) : '', consLabel(e.consistency), ...(e.anomaly ? [anomalyLabelFor(e).replace(/^./, c => c.toUpperCase())] : [])];
     else f = [l.wObs, day, hm(e.timestamp), obsLabel(e.obs), ...obsFields(e)];
     return f.map(txt).join(';');
   };
@@ -629,7 +772,7 @@
     if (e.type === 'poop') {
       const size = poopDesc(e) ? ` · ${poopDesc(e)}` : '';
       const anom = e.anomaly ? ` • ${l.anomLabel} : ${anomalyLabelFor(e)}` : '';
-      return `${l.wPoop} · ${date} · ${time}${size}${anom}`;
+      return `${diaperLabel(e)} · ${date} · ${time}${size}${anom}`;
     }
     if (e.type === 'obs') return `${l.wObs} · ${date} · ${time} · ${obsLine(e)}`;
     if (phasedEntry(e)) return `${l.wSleep} · ${date} · ${time} · ${end} · ${Math.round(sleepSecs(e) / 60)}min · ${seqText(e)}`;
@@ -913,15 +1056,17 @@
 
   const savePoop = () => {
     const sel = state.poopSel || {};
-    const entry = { id: 'p' + Date.now(), type: 'poop', timestamp: Date.now(), size: sel.size || '' };
-    if (state.useCons && sel.consistency) entry.consistency = sel.consistency;
-    if (state.anomalyOn && state.anomalyKind) {
+    if (!sel.kind) { showToast(L().diaperPick); return; }
+    const poo = sel.kind !== 'pee';
+    const entry = { id: 'p' + Date.now(), type: 'poop', diaper: sel.kind, timestamp: Date.now(), size: poo ? sel.size || '' : '' };
+    if (poo && state.useCons && sel.consistency) entry.consistency = sel.consistency;
+    if (poo && state.anomalyOn && state.anomalyKind) {
       entry.anomaly = state.anomalyKind;
       if (state.anomalyKind === 'other') entry.anomalyNote = (state.anomalyNote || '').trim();
     }
     state.poopPicker = false; state.poopSel = emptyPoopSel(); state.anomalyOn = false; state.anomalyKind = null; state.anomalyNote = '';
     set({ logs: [entry, ...state.logs], archive: upsertArchive(entry) });
-    showToast(L().poopLogged);
+    showToast(L().diaperLogged[sel.kind]);
   };
   const OBS_FIELDS = ['vax', 'vaxBrand', 'dose', 'med', 'medQty', 'temp', 'size'];
   const emptyObsForm = (kind) => ({ kind, vax: '', vaxBrand: '', dose: '', med: '', medQty: '', temp: '', size: '' });
@@ -1226,7 +1371,7 @@
     } catch (e) { return false; }
   };
   // keep only the fields an entry can have, with the right kinds of values
-  const ENTRY_STR = ['id', 'type', 'mode', 'unit', 'side', 'size', 'consistency', 'anomaly', 'anomalyNote', 'obs', 'milk', 'vax', 'vaxBrand', 'dose', 'med', 'medQty', 'temp'];
+  const ENTRY_STR = ['id', 'type', 'mode', 'unit', 'side', 'size', 'consistency', 'anomaly', 'anomalyNote', 'diaper', 'obs', 'milk', 'vax', 'vaxBrand', 'dose', 'med', 'medQty', 'temp'];
   const ENTRY_NUM = ['timestamp', 'trueStartedAt', 'duration', 'endTimestamp'];
   const cleanEntry = (x) => {
     if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id || x.id.length > 60 || !ENTRY_TYPES.includes(x.type) || !Number.isFinite(x.timestamp)) return null;
@@ -1292,8 +1437,9 @@
   // Touched within 10 s of the start or of the previous change, it replaces it instead
   // (and merges with the one before when it goes back to it). Before the start it is only the choice.
   // The last change can be undone (↩ button) until the next one.
-  // the state of a new line: down the hierarchy = asleep ('D'), up = awake ('E'), same level = unchanged
-  const nextPhase = (from, to, p) => { const a = SLEEP_LEVEL[from] || 0, b = SLEEP_LEVEL[to] || 0; return !a || !b || a === b ? p : b < a ? 'D' : 'E'; };
+  // the state of a new line: up the hierarchy = awake ('E'); down or same level = unchanged
+  // (baby can be put down still falling asleep, to finish falling asleep alone)
+  const nextPhase = (from, to, p) => { const a = SLEEP_LEVEL[from] || 0, b = SLEEP_LEVEL[to] || 0; return a && b && b > a ? 'E' : p; };
   const pickPosition = (v) => {
     const a = curT();
     if (!a || !sleepModeOf(v)) return;
@@ -1345,7 +1491,7 @@
       id, type: e.type, dt: toLocalInput(e.timestamp), endDt: toLocalInput(entryEnd(e)), milk: e.milk || '', unit: e.unit || 'ml',
       origMis: entryEnd(e) - (e.timestamp + dur * 1000), mode: e.mode || '',
       seq: hasSeq(e) || phasedEntry(e) ? e.seq.map(p => ({ m: p.m, s: p.s, ...(p.p ? { p: p.p } : {}) })) : null,
-      size: e.size || '', consistency: e.consistency || '', obs: e.obs || '', breast: !!e.breast, side: e.side || '',
+      size: e.size || '', consistency: e.consistency || '', diaper: e.type === 'poop' ? dKind(e) : '', obs: e.obs || '', breast: !!e.breast, side: e.side || '',
       vax: e.vax || '', vaxBrand: e.vaxBrand || '', dose: e.dose || '', med: e.med || '', medQty: e.medQty || '', temp: e.temp || '',
       autoMilk: !!e.breast && (!!e.milkAuto || !String(e.milk || '').trim()), milkGap: e.milkGap || '', origSide: e.side || '',
       solid: !!e.solid, items: e.solid ? [...(e.items || []).map(it => ({ name: it.name, qty: it.qty || '' })), ...emptyItems()].slice(0, Math.max(2, (e.items || []).length)) : null,
@@ -1386,7 +1532,12 @@
         const endTs = new Date(d.endDt).getTime();
         next.endTimestamp = !isNaN(endTs) ? endTs : ts + next.duration * 1000;
       }
-      if (l.type === 'poop') { next.size = d.size || ''; if (d.consistency) next.consistency = d.consistency; else delete next.consistency; }
+      if (l.type === 'poop') {
+        next.diaper = d.diaper || 'poop';
+        next.size = next.diaper === 'pee' ? '' : d.size || '';
+        if (d.consistency && next.diaper !== 'pee') next.consistency = d.consistency; else delete next.consistency;
+        if (next.diaper === 'pee') { delete next.anomaly; delete next.anomalyNote; }
+      }
       if (l.type === 'obs') { next.obs = d.obs || l.obs; OBS_FIELDS.forEach(k => delete next[k]); Object.assign(next, obsValues(next.obs, d)); }
       if (l.type === 'sleep' || l.type === 'fall') {
         if (d.seq) { next.seq = d.seq.map(p => ({ m: p.m, s: p.s, ...(p.p ? { p: p.p } : {}) })); next.mode = d.seq[d.seq.length - 1].m; }
@@ -1421,8 +1572,11 @@
   let planScroll = false;   // set when the plan opens: scroll it so "now" is visible
   const A = {
     setLang: (v) => set({ lang: v }),
-    openSettings: () => set({ view: 'settings' }),
+    openSettings: () => set({ view: 'settings', setQuery: '' }),
+    setCat: (v) => upd({ setOpen: { ...state.setOpen, [v]: !state.setOpen[v] } }),
+    clearSetSearch: () => { upd({ setQuery: '' }); const el = document.getElementById('setSearch'); if (el) el.focus(); },
     openArchive: () => set({ view: 'archive' }),
+    openVaxBook: () => { state.obsPicker = false; set({ view: 'vax' }); },
     closePage: () => set({ view: 'home' }),
     toggleDurLink: () => set({ durLink: !state.durLink }),
     toggleCons: () => set({ useCons: !state.useCons }),
@@ -1458,6 +1612,42 @@
     guide: (v) => { if (GUIDES[v]) upd({ tour: { key: v, i: 0, dir: 1 } }); },
     toggleGuides: () => (state.guidesAgain ? set({ guidesAgain: false, guidesSeen: [...GUIDE_KEYS], tourHold: null }) : set({ guidesAgain: true, guidesSeen: [], tourHold: guideKey() })),
     openRules: () => upd({ rulesOpen: true }),
+    openChildren: () => upd({ childPicker: true }),
+    closeChildren: () => upd({ childPicker: false }),
+    switchChild: (v) => (v === state.child ? upd({ childPicker: false }) : switchChild(v)),
+    addChild: () => upd({ childPicker: false, profileForm: { mode: 'new', name: '', birth: '', sex: '' } }),
+    editChild: () => { const c = curKid(); upd({ childPicker: false, profileForm: { mode: 'edit', id: c.id, name: c.name, birth: c.birth, sex: c.sex } }); },
+    profSex: (v) => { const f = state.profileForm; if (f) upd({ profileForm: { ...f, sex: f.sex === v ? '' : v } }); },
+    profileLater: () => set({ profileForm: null, profileAsked: true }),
+    cancelProfile: () => upd({ profileForm: null }),
+    saveProfile: () => {
+      const f = state.profileForm, l = L();
+      if (!f) return;
+      const name = f.name.trim().slice(0, 40), birth = parseBirth(f.birth) ? f.birth : '';
+      if (!name) return showToast(l.needName);
+      if (birth && birth > todayIso()) return showToast(l.badBirth);
+      if (f.mode === 'new') {
+        const id = 'c' + Date.now().toString(36);
+        state.children = [...state.children, { id, name, birth, sex: f.sex }];
+        state.profileForm = null;
+        switchChild(id);
+      } else {
+        const id = f.mode === 'edit' ? f.id : state.child;
+        set({ children: state.children.map(c => (c.id === id ? { ...c, name, birth, sex: f.sex } : c)), profileForm: null, profileAsked: true });
+      }
+      showToast(l.kidSaved);
+    },
+    askDeleteChild: () => { if (state.children.length > 1) upd({ deleteChildAsk: true }); },
+    cancelDeleteChild: () => upd({ deleteChildAsk: false }),
+    confirmDeleteChild: () => {
+      const f = state.profileForm, id = f && f.id;
+      if (!id || state.children.length < 2) return;
+      try { [...CHILD_KEYS, 'active'].forEach(k => localStorage.removeItem(`ict_${id}_${k}`)); } catch (e) {}
+      state.children = state.children.filter(c => c.id !== id);
+      state.profileForm = null; state.deleteChildAsk = false;
+      if (id === state.child) switchChild(state.children[0].id, true); else set({});
+      showToast(L().kidDeleted);
+    },
     closeRules: () => upd({ rulesOpen: false }),
     saveObsForm,
     obsVax: (v) => { const [sc, k] = splitV(v), src = obsSrc(sc), vx = vaxOf(k); patchObs(sc, { vax: k, vaxBrand: vx && vx.brands.includes(src.vaxBrand) ? src.vaxBrand : '' }); render(); },
@@ -1468,6 +1658,7 @@
     useMed: (v) => { const [sc, i] = splitV(v), m = recentMeds()[+i]; if (m) { patchObs(sc, { med: m.med, medQty: m.medQty }); render(); } },
     cancelPoop: () => upd({ poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '' }),
     // size and consistency are only picked here; "Confirm" saves the entry
+    poopKind: (v) => upd(v === 'pee' ? { poopSel: { ...emptyPoopSel(), kind: v }, anomalyOn: false, anomalyKind: null, anomalyNote: '' } : { poopSel: { ...state.poopSel, kind: v } }),
     poopSize: (v) => upd({ poopSel: { ...state.poopSel, size: state.poopSel.size === v ? '' : v } }),
     poopCons: (v) => upd({ poopSel: { ...state.poopSel, consistency: state.poopSel.consistency === v ? '' : v } }),
     confirmPoop: savePoop,
@@ -1498,6 +1689,7 @@
     mismatchSave: () => commitEdit(),
     editCons: (v) => { patchDraft({ consistency: state.editDraft.consistency === v ? '' : v }); render(); },
     editSize: (v) => { patchDraft({ size: v }); render(); },
+    editDiaper: (v) => { patchDraft(v === 'pee' ? { diaper: v, size: '', consistency: '' } : { diaper: v }); render(); },
     editSide: (v) => { patchDraft({ side: v }); refreshDraftMilk(); render(); },
     // shift the duration by v minutes (never below 0); the end time follows when the setting is on
     editDur: (v) => {
@@ -1761,6 +1953,9 @@
       }
     },
     ing_qty: (v, root, el) => setIngField(el, 'qty', v),
+    setSearch: (v) => upd({ setQuery: v }),
+    prof_name: (v) => { if (state.profileForm) state.profileForm.name = v; },
+    prof_birth: (v) => { if (state.profileForm) state.profileForm.birth = v; },
     obs_med: (v, root, el) => {
       const sc = el.dataset.scope; patchObs(sc, { med: v });
       const box = el.parentElement.querySelector('.ing-sugg'), m = medMatches(v);
@@ -2071,7 +2266,7 @@
       main = e.breast ? `🤱 ${e.milk ? `${e.milk} ${e.unit || 'ml'}` : (sideLabel(e.side) || l.breastfeeding)}` : (e.milk ? `${e.milk} ${e.unit || 'ml'}` : durLabel(e.duration));
       line = `${timeOf(e.timestamp)} → ${end} · ${durLabel(e.duration)}${e.breast && e.milk && e.side ? ' · ' + sideLabel(e.side) : ''}`; big = true;
     } else if (type === 'poop') {
-      main = timeOf(e.timestamp); line = poopDesc(e);
+      main = timeOf(e.timestamp); line = `${DIAPER_EMOJI[dKind(e)]} ${diaperDesc(e)}`;
       if (e.anomaly) anom = `<span class="pill-anom">⚠ ${esc(anomalyLabelFor(e))}</span>`;
     } else { main = timeOf(e.timestamp); line = `${obsEmoji(e.obs)} ${obsLine(e)}`; }
     const resume = canResume(e) ? `<button class="resume-btn" ${attr('resume', e.id)}>${l.resume}</button>` : '';
@@ -2145,6 +2340,7 @@
       <div class="head">
         <div>
           <div class="title">Little Tracker</div>
+          <button class="child-chip" aria-label="${esc(l.kidChip)}" ${attr('openChildren')}><span>${curKid().sex === 'f' ? '👧' : curKid().sex === 'm' ? '👦' : '👶'}</span><b>${esc(kidName(curKid()))}</b>${curKid().birth ? `<span class="age">· ${esc(ageLabel(curKid().birth))}</span>` : ''}${state.children.length > 1 ? '<span class="chev">▾</span>' : ''}</button>
           <div class="today">${esc(new Date().toLocaleDateString(locale(), { weekday: 'long', month: 'long', day: 'numeric' }))}</div>
           <div class="counts">${counts}</div>
         </div>
@@ -2287,7 +2483,10 @@
     const sizes = POOP_SIZES.map((k, i) => [k, `${20 + i * 8}px`]);
     const kinds = [['color', l.anomColorBtn], ['blood', l.anomBloodBtn], ['other', l.anomOtherBtn]];
     return modal(`
-      ${helpBtn('poop', 'corner')}<div class="modal-title">${l.howBig}</div>
+      ${helpBtn('poop', 'corner')}<div class="modal-title">${l.diaperTitle}</div>
+      <div class="hint">${l.diaperWhat}</div>
+      <div class="dk-row${state.poopSel.kind ? ' has-sel' : ''}">${['pee', 'poop', 'both'].map(k => `<button class="dk-btn dk-${k}${state.poopSel.kind === k ? ' on' : ''}" aria-pressed="${state.poopSel.kind === k}" ${attr('poopKind', k)}><span>${DIAPER_EMOJI[k]}</span>${esc(l.diaperKind[k])}</button>`).join('')}</div>
+      ${state.poopSel.kind && state.poopSel.kind !== 'pee' ? `<div class="modal-sub">${l.howBig}</div>
       <div class="sizes${state.poopSel.size ? ' has-sel' : ''}">${sizes.map(([k, fs]) => `<button class="size-btn${state.poopSel.size === k ? ' on' : ''}" aria-pressed="${state.poopSel.size === k}" ${attr('poopSize', k)}><span style="font-size:${fs}">💩</span><span>${l[k]}</span></button>`).join('')}</div>
       ${state.useCons ? `<div class="modal-sub">${l.consistency}</div>
       <div class="cons-row">${CONSISTENCIES.map(c => `<button class="cons-btn${state.poopSel.consistency === c.key ? ' on' : ''}" aria-pressed="${state.poopSel.consistency === c.key}" ${attr('poopCons', c.key)}><span>${c.emoji}</span>${esc(fr() ? c.fr : c.en)}</button>`).join('')}</div>` : ''}
@@ -2295,7 +2494,7 @@
       ${state.anomalyOn ? `<div class="anom-kinds"><div class="lbl">${l.anomalyKind}</div>
         <div class="btns">${kinds.map(([k, lb]) => `<button class="${state.anomalyKind === k ? 'on' : ''}" ${attr('anomalyKind', k)}>${lb}</button>`).join('')}</div>
         ${state.anomalyKind === 'other' ? `<input class="text-in" data-i="anomalyNote" id="anomalyNote" value="${esc(state.anomalyNote)}" placeholder="${esc(l.anomalyPlaceholder)}">` : ''}
-      </div>` : ''}
+      </div>` : ''}` : ''}
       <div class="modal-btns"><button class="btn-line" ${attr('cancelPoop')}>${l.cancel}</button><button class="btn-solid poop" ${attr('confirmPoop')}>${l.confirm}</button></div>`, 'm370');
   };
 
@@ -2308,6 +2507,7 @@
         <div class="modal-title">${l.obsWhat}</div>
         <div class="hint">${l.obsHint}</div>
         <div class="obs-die">${OBS_PICK.map(k => `<button class="obs-item" ${attr('obsKind', k.key)}><span class="em">${k.emoji}</span><span class="lb">${esc(fr() ? k.fr : k.en)}</span></button>`).join('')}</div>
+        <button class="rules-link vb-link" ${attr('openVaxBook')}>${l.vbOpen}</button>
         <button class="cancel-wide" ${attr('cancelObs')}>${l.cancel}</button>
       </div></div>`;
   };
@@ -2318,11 +2518,13 @@
     if (kind === 'vaccine') {
       const vx = vaxOf(src.vax);
       if (!vx) {
-        const group = (must) => VACCINES.filter(v => !!v.must === must).map(v => `<button class="pick obs-opt" ${attr('obsVax', `${sc}|${v.key}`)}><span>💉</span><span>${esc(fr() ? v.fr : v.en)}</span></button>`).join('');
-        return `<div class="fl">${l.vaxPick}</div><div class="obs-grp">${l.vaxMust}</div><div class="pick-col">${group(true)}</div>
-          <div class="obs-grp">${l.vaxRec}</div><div class="pick-col">${group(false)}</div>`;
+        // under each vaccine, small: its first two brands and the ages of the doses
+        const group = (g) => vaxGroup(g).map(v => `<button class="pick obs-opt" ${attr('obsVax', `${sc}|${v.key}`)}><span>💉</span><span class="vax-txt"><span>${esc(fr() ? v.fr : v.en)}</span><small class="vax-sub">${esc(v.brands.slice(0, 2).join(', '))} · ${esc(vaxWhen(v))}</small></span></button>`).join('');
+        return `<div class="fl">${l.vaxPick}</div><div class="obs-grp">${l.vaxMust}</div><div class="pick-col">${group('must')}</div>
+          <div class="obs-grp">${l.vaxRec}</div><div class="pick-col">${group('rec')}</div>
+          <div class="obs-grp">${l.vaxOld}</div><div class="pick-col">${group('old')}</div>`;
       }
-      return `<div class="fl">${l.vaxPick}</div><div class="vax-sel"><span>💉 ${esc(fr() ? vx.fr : vx.en)}</span><button class="vax-change" ${attr('obsVax', `${sc}|`)}>${l.vaxChange}</button></div>
+      return `<div class="fl">${l.vaxPick}</div><div class="vax-sel"><span class="vax-txt"><span>💉 ${esc(fr() ? vx.fr : vx.en)}</span><small class="vax-sub">${esc(vaxWhen(vx))}</small></span><button class="vax-change" ${attr('obsVax', `${sc}|`)}>${l.vaxChange}</button></div>
         <div class="fl">${l.vaxBrand}</div><div class="obs-chips">${vx.brands.map(b => `<button class="pick${src.vaxBrand === b ? ' on-obs' : ''}" aria-pressed="${src.vaxBrand === b}" ${attr('obsBrand', `${sc}|${b}`)}>${esc(b)}</button>`).join('')}</div>
         <div class="fl">${l.doseLbl}</div><div class="obs-chips">${DOSES.map(d => `<button class="pick${src.dose === d ? ' on-obs' : ''}" aria-pressed="${src.dose === d}" ${attr('obsDose', `${sc}|${d}`)}>${l.doseName[d]}</button>`).join('')}</div>`;
     }
@@ -2408,7 +2610,8 @@
       <div class="fl">${l.duration}</div>
       <div class="dur-row">${num('durH', d.durH)}<span>h</span>${num('durM', d.durM)}<span>min</span>${num('durS', d.durS)}<span>s</span></div>
       <div class="dur-bumps">${[-5, -1, 1, 5].map(v => `<button ${attr('editDur', v)}>${v > 0 ? '+' : '−'}${Math.abs(v)} min</button>`).join('')}</div>`;
-    if (d.type === 'poop') body += `<div class="fl">${l.size}</div><div class="pick-row">${POOP_SIZES.map(s => `<button class="pick${d.size === s ? ' on-poop' : ''}" ${attr('editSize', s)}>${l[s]}</button>`).join('')}</div>
+    if (d.type === 'poop') body += `<div class="fl">${l.diaperType}</div><div class="pick-row">${['pee', 'poop', 'both'].map(k => `<button class="pick${d.diaper === k ? ' on-poop' : ''}" ${attr('editDiaper', k)}>${DIAPER_EMOJI[k]} ${esc(l.diaperKind[k])}</button>`).join('')}</div>`;
+    if (d.type === 'poop' && d.diaper !== 'pee') body += `<div class="fl">${l.size}</div><div class="pick-row">${POOP_SIZES.map(s => `<button class="pick${d.size === s ? ' on-poop' : ''}" ${attr('editSize', s)}>${l[s]}</button>`).join('')}</div>
       ${state.useCons ? `<div class="fl">${l.consistency}</div><div class="pick-row">${CONSISTENCIES.map(c => `<button class="pick${d.consistency === c.key ? ' on-poop' : ''}" ${attr('editCons', c.key)}>${c.emoji} ${esc(fr() ? c.fr : c.en)}</button>`).join('')}</div>` : ''}`;
     if ((d.type === 'sleep' || d.type === 'fall') && !d.seq) body += `<div class="fl">${l.sleepType}</div><div class="mode-opts">${modeChoices(d.mode).map(m => `<button class="${d.mode === m.key ? 'on' : ''}" ${attr('editMode', d.mode === m.key ? '' : m.key)}><span>${m.emoji}</span>${esc(fr() ? m.fr : m.en)}</button>`).join('')}</div>`;
     if (d.type === 'obs') body += `<div class="fl">${l.obsKind}</div><div class="pick-col">${OBS_KINDS.filter(k => !k.old || k.key === d.obs).map(k => `<button class="pick obs-opt${d.obs === k.key ? ' on-obs' : ''}" ${attr('editObs', k.key)}><span>${k.emoji}</span><span>${esc(fr() ? k.fr : k.en)}</span></button>`).join('')}</div>`;
@@ -2649,15 +2852,17 @@
     for (let i = 6; i >= 0; i--) {
       const start = todayStart - i * DAY;
       const items = state.archive.filter(e => e.type === m && e.timestamp >= start && e.timestamp < start + DAY);
+      if (m === 'poop') { const pee = items.filter(hasPee).length, poo = items.filter(hasPoop).length; days.push({ start, val: pee + poo, pee, poo, isToday: i === 0, label: i === 0 ? l.today : new Date(start).toLocaleDateString(locale(), { weekday: 'short' }) }); continue; }
       const val = m === 'sleep' ? items.reduce((s, e) => s + sleepSecs(e), 0) / 3600
         : m === 'eat' ? items.reduce((s, e) => s + toMl(e.milk, e.unit), 0) : items.length;
       days.push({ start, val, isToday: i === 0, label: i === 0 ? l.today : new Date(start).toLocaleDateString(locale(), { weekday: 'short' }) });
     }
-    const max = Math.max(...days.map(d => d.val), 0), total = days.reduce((s, d) => s + d.val, 0);
+    const max = m === 'poop' ? Math.max(...days.map(d => Math.max(d.pee, d.poo)), 0) : Math.max(...days.map(d => d.val), 0), total = days.reduce((s, d) => s + d.val, 0);
+    const pctOf = (v) => (max > 0 ? Math.max((v / max) * 100, v > 0 ? 5 : 0) : 0);
     const bars = days.map(d => {
       const disp = d.val > 0 ? (m === 'sleep' ? d.val.toFixed(1) : String(Math.round(d.val))) : '';
       const pct = max > 0 ? Math.max((d.val / max) * 100, d.val > 0 ? 5 : 0) : 0;
-      return { ...d, disp, pct, bg: d.isToday ? th.c : th.dim };
+      return { ...d, disp, pct, bg: d.isToday ? th.c : th.dim, ...(m === 'poop' ? { peePct: pctOf(d.pee), pooPct: pctOf(d.poo), peeBg: d.isToday ? PEE_C : PEE_DIM } : {}) };
     });
     let heading, big, unit, sub;
     if (m === 'sleep') { heading = l.hSleep; big = total.toFixed(1); unit = 'h'; sub = l.avgSleep((total / 7).toFixed(1)); }
@@ -2665,7 +2870,10 @@
       heading = l.hMilk; big = String(Math.round(total)); unit = 'ml';
       const feeds = state.archive.filter(e => e.type === 'eat' && !e.solid && e.timestamp >= days[0].start).length;
       sub = l.sumEat(feeds, Math.round(total / 7));
-    } else { heading = l.hPoop; big = String(total); unit = ''; sub = l.avgPoop((total / 7).toFixed(1)); }
+    } else {
+      const pee = days.reduce((s, d) => s + d.pee, 0), poo = days.reduce((s, d) => s + d.poo, 0);
+      heading = l.hPoop; big = String(state.archive.filter(e => e.type === 'poop' && e.timestamp >= days[0].start).length); unit = ''; sub = l.avgDiaper((pee / 7).toFixed(1), (poo / 7).toFixed(1));
+    }
     return { bars, heading, big, unit, sub, empty: total === 0 };
   };
 
@@ -2703,7 +2911,7 @@
 
   const poopHoursHtml = () => {
     const l = L(), from = windowStart3w();
-    const items = state.archive.filter(e => e.type === 'poop' && e.timestamp >= from);
+    const items = state.archive.filter(e => e.type === 'poop' && hasPoop(e) && e.timestamp >= from);
     const sizes = [['small', '#f7d3bb'], ['medium', '#f0a07a'], ['large', THEME.poop.c], ['xl', '#b8532a']];
     const grid = Array.from({ length: 24 }, () => ({ small: 0, medium: 0, large: 0, xl: 0, unknown: 0 }));
     items.forEach(e => { const c = grid[new Date(e.timestamp).getHours()]; c[e.size && c[e.size] !== undefined ? e.size : 'unknown']++; });
@@ -2792,9 +3000,10 @@
       strip = items.map(e => { const v = toMl(e.milk, e.unit); return `<div style="position:absolute;bottom:0;left:${pos(e.timestamp)}%;width:7px;height:${Math.max(v / maxMl * 100, v > 0 ? 14 : 7)}%;background:${THEME.eat.c};border-radius:3px 3px 0 0;transform:translateX(-3.5px)"></div>`; }).join('');
       events = items.map(e => [timeOf(e.timestamp), (e.milk ? `${e.milk} ${e.unit || 'ml'} · ` : '') + durLabel(e.duration)]);
     } else {
-      total = l.dayPoop(items.length);
-      strip = items.map(e => `<div style="position:absolute;top:50%;left:${pos(e.timestamp)}%;width:14px;height:14px;border-radius:50%;background:${THEME.poop.c};transform:translate(-50%,-50%);border:2px solid #1b1726"></div>`).join('');
-      events = items.map(e => [timeOf(e.timestamp), l.wPoop + (poopDesc(e) ? ' · ' + poopDesc(e) : '')]);
+      total = `${l.peeN(items.filter(hasPee).length)} · ${l.pooN(items.filter(hasPoop).length)}`;
+      const dot = (e) => (dKind(e) === 'pee' ? PEE_C : dKind(e) === 'both' ? `linear-gradient(90deg, ${PEE_C} 50%, ${THEME.poop.c} 50%)` : THEME.poop.c);
+      strip = items.map(e => `<div style="position:absolute;top:50%;left:${pos(e.timestamp)}%;width:14px;height:14px;border-radius:50%;background:${dot(e)};transform:translate(-50%,-50%);border:2px solid #1b1726"></div>`).join('');
+      events = items.map(e => [timeOf(e.timestamp), `${DIAPER_EMOJI[dKind(e)]} ${diaperDesc(e)}`]);
     }
     const label = new Date(s).toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' });
     return `<div class="panel plain">
@@ -2820,14 +3029,14 @@
     const list = sortDesc(state.archive.filter(e => flt === 'all' || inGroup(e, flt)));
     if (asc) list.reverse();
     const rows = list.map(e => {
-      const icon = e.type === 'sleep' ? '🌙' : e.type === 'fall' ? '😪' : e.type === 'eat' ? (e.breast ? '🤱' : e.solid ? '🥄' : '🍼') : e.type === 'obs' ? obsEmoji(e.obs) : '💩';
+      const icon = e.type === 'sleep' ? '🌙' : e.type === 'fall' ? '😪' : e.type === 'eat' ? (e.breast ? '🤱' : e.solid ? '🥄' : '🍼') : e.type === 'obs' ? obsEmoji(e.obs) : DIAPER_EMOJI[dKind(e)];
       let detail;
       if (e.type === 'sleep') detail = durLabel(sleepSecs(e)) + (hasSeq(e) || phasedEntry(e) ? ` · ${seqShort(e)}` : e.mode ? ` · ${sleepModeLabel(e.mode)}` : '');
       else if (e.type === 'fall') detail = `${l.fallTitle} · ${durLabel(e.duration)}${seqOf(e).length ? ` · ${seqShort(e)}` : ''}`;
       else if (e.type === 'eat' && e.solid) detail = solidNames(e);
       else if (e.type === 'eat') detail = e.breast ? [sideLabel(e.side), e.milk ? `${e.milk}${e.unit || 'ml'}` : ''].filter(Boolean).join(' · ') : (e.milk ? `${e.milk}${e.unit || 'ml'}` : durLabel(e.duration));
       else if (e.type === 'obs') detail = obsLine(e);
-      else detail = poopDesc(e) + (e.anomaly ? ` • ${l.anomLabel} : ${anomalyLabelFor(e)}` : '');
+      else detail = diaperDesc(e) + (e.anomaly ? ` • ${l.anomLabel} : ${anomalyLabelFor(e)}` : '');
       return `<div class="all-row"><span class="ic">${icon}</span><span class="tm">${esc(timeOf(e.timestamp))}</span><span class="dt">${esc(dateOf(e.timestamp))}</span><span class="dd">${esc(detail)}</span><button aria-label="Delete" ${attr('removeArchive', e.id)}>×</button></div>`;
     }).join('');
     return `<div class="panel plain">
@@ -2841,8 +3050,11 @@
     const tab = (k, label) => `<button ${attr('metric', k)} style="${m === k ? `background:${THEME[k].c};color:${THEME[k].ink}` : ''}">${THEME[k].emoji} ${label}</button>`;
     const zoom = state.selectedDay != null;
     const chart = c.empty ? `<div class="no-data">${l.no7}</div>` : `
-      <div class="bars">${c.bars.map(b => `<div class="bar-col${b.val > 0 ? ' tap' : ''}" ${b.val > 0 ? attr('selectDay', b.start) : ''}><span class="bar-val">${b.disp}</span><div class="bar-fill" style="height:${b.pct}%;background:${b.bg}"></div></div>`).join('')}</div>
+      <div class="bars">${c.bars.map(b => `<div class="bar-col${b.val > 0 ? ' tap' : ''}" ${b.val > 0 ? attr('selectDay', b.start) : ''}>${m === 'poop'
+        ? `<div class="bar-pair"><div class="bp"><span class="bar-val">${b.pee || ''}</span><div class="bar-fill" style="height:${b.peePct}%;background:${b.peeBg}"></div></div><div class="bp"><span class="bar-val">${b.poo || ''}</span><div class="bar-fill" style="height:${b.pooPct}%;background:${b.bg}"></div></div></div>`
+        : `<span class="bar-val">${b.disp}</span><div class="bar-fill" style="height:${b.pct}%;background:${b.bg}"></div>`}</div>`).join('')}</div>
       <div class="bar-labels">${c.bars.map(b => `<span class="${b.isToday ? 'today' : ''}">${esc(b.label)}</span>`).join('')}</div>
+      ${m === 'poop' ? `<div class="legend bar-legend"><span><i style="background:${PEE_C}"></i>💧 ${esc(l.peesLbl)}</span><span><i style="background:${THEME.poop.c}"></i>💩 ${esc(l.poosLbl)}</span></div>` : ''}
       <div class="tap-hint">${l.tapDay}</div>`;
     return `<div class="full graphs"><div class="full-in">
       <div class="bar"><button class="back" ${attr('closeGraphs')}>‹ ${l.back}</button><div class="mid">${l.trends}${helpBtn('graphs')}</div><span style="width:54px"></span></div>
@@ -2869,15 +3081,19 @@
     </div></div>`;
   };
 
+  // settings page: settings sorted in categories that open with a tap, and a search field
+  const SET_CATS = [['child', '👶'], ['general', '⚙️'], ['sleep', '🌙'], ['feed', '🍼'], ['poop', '🧷'], ['day', '🌆'], ['data', '✎']];
+  const normTxt = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const settingsHtml = () => {
-    const l = L();
+    const l = L(), g = gt();
     const seg = (items, cur, act) => `<div class="set-seg">${items.map(([v, label]) => `<button class="${cur === v ? 'on' : ''}" ${attr(act, v)}>${label}</button>`).join('')}</div>`;
     // a setting card with an on/off switch and a help text
-    const toggleCard = (title, key, act, help, extra = '') => `<div class="panel plain set-card">
+    const toggleCard = (id, title, key, act, help, extra = '') => `<div class="panel plain set-card" data-set="${id}">
         <div class="set-row"><div class="set-title">${title}</div>
           <button class="switch${state[key] ? ' on' : ''}" role="switch" aria-checked="${state[key]}" aria-label="${esc(title)}" ${attr(act)}><i></i></button></div>
         <div class="set-help">${help}</div>${extra}
       </div>`;
+    const plainCard = (id, title, body) => `<div class="panel plain set-card" data-set="${id}"><div class="set-title">${title}</div>${body}</div>`;
     // a time-of-day field
     const timeRow = (key, label) => `<div class="set-num"><span>${label}</span>
           <div class="num-ctl"><input class="time-in" type="time" data-i="time_${key}" id="time_${key}" value="${pad(Math.floor(state[key] / 60))}:${pad(state[key] % 60)}" aria-label="${esc(label)}"></div></div>`;
@@ -2887,24 +3103,165 @@
       return `<div class="set-num"><span>${label}</span>
           <div class="num-ctl"><button aria-label="−${f.step} min" ${attr('numBump', `${key}:${-f.step}`)}>−</button><input type="number" inputmode="numeric" min="${f.min}" max="${f.max}" data-i="num_${key}" id="num_${key}" value="${state[key]}" aria-label="${esc(label)}"><button aria-label="+${f.step} min" ${attr('numBump', `${key}:${f.step}`)}>+</button></div><span>min</span></div>`;
     };
+    // every setting: its category, the words the search looks in, and its card
+    const kid = curKid(), bd = parseBirth(kid.birth);
+    const items = [
+      { id: 'profile', cat: 'child', words: [l.kidChip, l.profName, l.profBirth, l.profSex, l.sexF, l.sexM, kid.name, l.kidPerChild],
+        html: () => plainCard('profile', l.kidChip, `<div class="kid-card"><span class="kid-av">${kid.sex === 'f' ? '👧' : kid.sex === 'm' ? '👦' : '👶'}</span><span class="kid-txt"><b>${esc(kidName(kid))}</b><small>${bd ? esc(`${bd.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })} · ${ageLabel(kid.birth)}`) : l.profBirth + ' : —'}${kid.sex ? ` · ${kid.sex === 'f' ? l.sexF : l.sexM}` : ''}</small></span></div>
+          <div class="set-help">${l.kidPerChild}</div><button class="rules-link" ${attr('editChild')}>${esc(l.kidEdit(kidName(kid)))}</button>`) },
+      { id: 'children', cat: 'child', words: [l.kidsTitle, l.kidAdd, ...state.children.map(c => c.name)],
+        html: () => plainCard('children', l.kidsTitle, `<div class="kid-list">${state.children.map(c => `<button class="kid-row${c.id === state.child ? ' on' : ''}" ${attr('switchChild', c.id)}><span class="kid-av">${c.sex === 'f' ? '👧' : c.sex === 'm' ? '👦' : '👶'}</span><span class="kid-txt"><b>${esc(kidName(c))}</b><small>${esc(ageLabel(c.birth))}</small></span>${c.id === state.child ? '<span class="kid-check">✓</span>' : ''}</button>`).join('')}</div>
+          <button class="rules-link" ${attr('addChild')}>${l.kidAdd}</button>`) },
+      { id: 'lang', cat: 'general', words: [l.language, 'English', 'Français', 'langue language'],
+        html: () => plainCard('lang', l.language, seg([['en', 'English'], ['fr', 'Français']], state.lang, 'setLang')) },
+      { id: 'unit', cat: 'general', words: [l.volumeUnit, 'ml oz'],
+        html: () => plainCard('unit', l.volumeUnit, seg([['ml', 'ml'], ['oz', 'oz']], state.unit, 'setUnit')) },
+      { id: 'guides', cat: 'general', words: [g.setTitle, g.setHelp, g.rulesLink],
+        html: () => toggleCard('guides', g.setTitle, 'guidesAgain', 'toggleGuides', g.setHelp, `<button class="rules-link" ${attr('openRules')}>${g.rulesLink}</button>`) },
+      { id: 'countdown', cat: 'sleep', words: [l.cdTitle, l.cdHelp, l.cdLength],
+        html: () => toggleCard('countdown', l.cdTitle, 'useCountdown', 'toggleCountdown', l.cdHelp, state.useCountdown ? numRow('cdMinutes', l.cdLength) : '') },
+      { id: 'nap', cat: 'sleep', words: [l.napSetTitle, l.napHelp, l.napMin, l.napMax, l.napLimit, l.napMorning],
+        html: () => toggleCard('nap', l.napSetTitle, 'useNap', 'toggleNap', l.napHelp, state.useNap ? numRow('napMin', l.napMin) + numRow('napMax', l.napMax) + numRow('napLimit', l.napLimit) + numRow('napMorning', l.napMorning) : '') },
+      { id: 'feedDefault', cat: 'feed', words: [l.feedDefault, l.feedDefaultHelp, l.bottle, l.breastfeeding],
+        html: () => plainCard('feedDefault', l.feedDefault, `${seg([['bottle', `🍼 ${l.bottle}`], ['breast', `🤱 ${l.breastfeeding}`]], state.feedDefault, 'setFeedDefault')}<div class="set-help">${l.feedDefaultHelp}</div>`) },
+      { id: 'feedBar', cat: 'feed', words: [l.feedSetTitle, l.feedHelp, l.napMin, l.napMax, l.napLimit],
+        html: () => toggleCard('feedBar', l.feedSetTitle, 'useFeedBar', 'toggleFeedBar', l.feedHelp, state.useFeedBar ? numRow('feedMin', l.napMin) + numRow('feedMax', l.napMax) + numRow('feedLimit', l.napLimit) : '') },
+      { id: 'rgo', cat: 'feed', words: [l.rgoTitle, l.rgoHelp],
+        html: () => toggleCard('rgo', l.rgoTitle, 'useRgo', 'toggleRgo', l.rgoHelp) },
+      { id: 'cons', cat: 'poop', words: [l.consTitle, l.consHelp],
+        html: () => toggleCard('cons', l.consTitle, 'useCons', 'toggleCons', l.consHelp) },
+      { id: 'routine', cat: 'day', words: [l.routineSetTitle, l.routineHelp, l.routineAt, l.nightAt, l.feedCutoff],
+        html: () => plainCard('routine', l.routineSetTitle, `<div class="set-help">${l.routineHelp}</div>${timeRow('routineAt', l.routineAt)}${timeRow('nightAt', l.nightAt)}${timeRow('feedCutoff', l.feedCutoff)}`) },
+      { id: 'durLink', cat: 'data', words: [l.durLink, l.durLinkHelp],
+        html: () => toggleCard('durLink', l.durLink, 'durLink', 'toggleDurLink', l.durLinkHelp) },
+      { id: 'import', cat: 'data', words: [l.importTitle, g.importHelp, l.importHelp],
+        html: () => plainCard('import', l.importTitle, `<div class="set-help">${g.importHelp}</div><button class="rules-link" ${attr('openImport')}>${g.importGo}</button>`) }
+    ];
+    const q = normTxt(state.setQuery || '').trim();
+    const shown = q ? items.filter(it => normTxt([g.setCats[it.cat], ...it.words].join(' ')).includes(q)) : items;
+    const cats = SET_CATS.map(([k, em]) => {
+      const list = shown.filter(it => it.cat === k);
+      if (!list.length) return '';
+      const open = !!q || !!state.setOpen[k];   // a search opens the categories it finds
+      return `<div class="set-cat${open ? ' open' : ''}" data-cat="${k}">
+        <button class="set-cat-head" aria-expanded="${open}" ${attr('setCat', k)}><span class="em">${em}</span><span class="set-cat-name">${esc(g.setCats[k])}</span><span class="set-cat-n">${list.length}</span><span class="chev">▾</span></button>
+        ${open ? `<div class="set-cat-body">${list.map(it => it.html()).join('')}</div>` : ''}</div>`;
+    }).join('');
     return `<div class="full graphs"><div class="full-in">
       ${pageBar(l.settings, `<button class="bar-icon" aria-label="${esc(l.importBtn)}" title="${esc(l.importBtn)}" ${attr('openImport')}>${ICON.import}</button>`, 'settings')}
-      <div class="panel plain set-card"><div class="set-title">${l.language}</div>${seg([['en', 'English'], ['fr', 'Français']], state.lang, 'setLang')}</div>
-      <div class="panel plain set-card"><div class="set-title">${l.volumeUnit}</div>${seg([['ml', 'ml'], ['oz', 'oz']], state.unit, 'setUnit')}</div>
-      <div class="panel plain set-card"><div class="set-title">${l.feedDefault}</div>${seg([['bottle', `🍼 ${l.bottle}`], ['breast', `🤱 ${l.breastfeeding}`]], state.feedDefault, 'setFeedDefault')}<div class="set-help">${l.feedDefaultHelp}</div></div>
-      ${toggleCard(l.durLink, 'durLink', 'toggleDurLink', l.durLinkHelp)}
-      ${toggleCard(l.consTitle, 'useCons', 'toggleCons', l.consHelp)}
-      ${toggleCard(l.cdTitle, 'useCountdown', 'toggleCountdown', l.cdHelp, state.useCountdown ? numRow('cdMinutes', l.cdLength) : '')}
-      ${toggleCard(l.napSetTitle, 'useNap', 'toggleNap', l.napHelp, state.useNap ? numRow('napMin', l.napMin) + numRow('napMax', l.napMax) + numRow('napLimit', l.napLimit) + numRow('napMorning', l.napMorning) : '')}
-      ${toggleCard(l.feedSetTitle, 'useFeedBar', 'toggleFeedBar', l.feedHelp, state.useFeedBar ? numRow('feedMin', l.napMin) + numRow('feedMax', l.napMax) + numRow('feedLimit', l.napLimit) : '')}
-      ${toggleCard(l.rgoTitle, 'useRgo', 'toggleRgo', l.rgoHelp)}
-      <div class="panel plain set-card">
-        <div class="set-title">${l.routineSetTitle}</div>
-        <div class="set-help">${l.routineHelp}</div>
-        ${timeRow('routineAt', l.routineAt)}${timeRow('nightAt', l.nightAt)}${timeRow('feedCutoff', l.feedCutoff)}
-      </div>
-      ${toggleCard(gt().setTitle, 'guidesAgain', 'toggleGuides', gt().setHelp, `<button class="rules-link" ${attr('openRules')}>${gt().rulesLink}</button>`)}
+      <div class="set-search"><span class="ico" aria-hidden="true">🔍</span><input type="search" id="setSearch" data-i="setSearch" value="${esc(state.setQuery || '')}" placeholder="${esc(g.setSearch)}" autocomplete="off" enterkeyhint="search" aria-label="${esc(g.setSearch)}">${state.setQuery ? `<button class="set-clear" aria-label="${esc(g.setClear)}" ${attr('clearSetSearch')}>×</button>` : ''}</div>
+      ${cats || `<div class="panel plain"><div class="no-data s">${esc(g.setNone)}</div></div>`}
     </div></div>`;
+  };
+
+  // ---- vaccine book ----
+  const addMonths = (d, m) => { const x = new Date(d.getFullYear(), d.getMonth() + m, d.getDate()); return x; };
+  const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const shortDate = (d) => d.toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
+  // every vaccine logged for the child shown (home screen and archive), oldest first
+  const vaxEntries = () => {
+    const seen = new Set();
+    return [...state.logs, ...state.archive].filter(e => e && e.type === 'obs' && e.obs === 'vaccine' && e.vax && !seen.has(e.id) && seen.add(e.id)).sort((a, b) => a.timestamp - b.timestamp);
+  };
+  // each planned dose with its state: done (with the entry), gone, late, now, soon, later
+  const vaxBook = () => {
+    const birth = parseBirth(curKid().birth), today = dayStart(new Date()), entries = vaxEntries();
+    const rows = [];
+    VAX_PLAN.forEach(p => {
+      const mine = entries.filter(e => e.vax === p.vax);
+      let doses = p.doses;
+      if (p.vax === 'rota' && mine.some(e => e.vaxBrand === 'RotaTeq')) doses = [...doses, ['3', 4]];
+      const used = new Set(), got = {};
+      // a dose logged with its number counts for that number; without one, for the first dose not done yet
+      doses.forEach(([d]) => { const e = mine.find(x => !used.has(x.id) && x.dose === d); if (e) { used.add(e.id); got[d] = e; } });
+      const codes = doses.map(([d]) => d);
+      doses.forEach(([d]) => { if (got[d]) return; const e = mine.find(x => !used.has(x.id) && !codes.includes(x.dose)); if (e) { used.add(e.id); got[d] = e; } });
+      doses.forEach(([d, from, to]) => {
+        const row = { vax: p.vax, dose: d, from, to: to == null ? from : to, season: !!p.season, entry: got[d] || null };
+        if (row.entry) row.st = 'done';
+        else if (!birth) row.st = 'nobirth';
+        else {
+          row.date = addMonths(birth, from);
+          const ageNow = ageParts(curKid().birth);
+          if (p.limit != null && ageNow && ageNow.months >= p.limit) row.st = 'gone';
+          else if (p.season) row.st = 'later';
+          else {
+            const end = addMonths(birth, row.to), lateAt = addMonths(end, 1), soonAt = new Date(row.date.getTime() - 30 * 864e5);
+            row.st = today > lateAt ? 'late' : today >= row.date ? 'now' : today >= soonAt ? 'soon' : 'later';
+          }
+        }
+        rows.push(row);
+      });
+    });
+    rows.sort((a, b) => a.from - b.from);
+    return { birth, rows, entries };
+  };
+  const vaxBookHtml = () => {
+    const l = L(), kid = curKid(), { birth, rows, entries } = vaxBook();
+    const ageTxt = (m) => (m === 0 ? l.atBirth : l.ageM(m));
+    const rowHtml = (r) => {
+      let sub;
+      if (r.st === 'gone') sub = l.vbGoneTxt;
+      else if (r.season) sub = l.vbSeason;
+      else sub = r.to !== r.from ? l.vbDueRange(shortDate(r.date), r.from, ageTxt(r.to)) : l.vbDue(shortDate(r.date), ageTxt(r.from));
+      return `<div class="vx-row st-${r.st}"><span class="vx-ic">💉</span><span class="vx-txt"><b>${esc(vaxName(r.vax))}</b><small>${esc(r.season ? l.vbSingle : l.doseName[r.dose])} · ${esc(sub)}</small></span></div>`;
+    };
+    const sec = (st, title) => {
+      const list = rows.filter(r => r.st === st);
+      return list.length ? `<div class="panel plain vx-sec sec-${st}"><div class="vx-head">${esc(title)} <span>${list.length}</span></div>${list.map(rowHtml).join('')}</div>` : '';
+    };
+    // done: every vaccine logged (planned or not), most recent first
+    const planned = new Set(VAX_PLAN.map(p => p.vax));
+    const doneRows = [...entries].reverse().map(e => {
+      const bits = [e.dose ? l.doseName[e.dose] : '', l.vbDoneOn(shortDate(new Date(e.timestamp))), e.vaxBrand || '', planned.has(e.vax) ? '' : l.vbSituation].filter(Boolean).join(' · ');
+      return `<div class="vx-row st-done"><span class="vx-ic">✓</span><span class="vx-txt"><b>${esc(vaxName(e.vax))}</b><small>${esc(bits)}</small></span></div>`;
+    }).join('');
+    const noBirth = !birth ? `<div class="panel plain vx-nobirth"><div class="set-help">${esc(l.vbNoBirth(kidName(kid)))}</div><button class="rules-link" ${attr('editChild')}>${l.vbAddBirth}</button></div>` : '';
+    return `<div class="full graphs"><div class="full-in">
+      ${pageBar(l.vbTitle, '', 'vax')}
+      <div class="vx-kid">${kid.sex === 'f' ? '👧' : kid.sex === 'm' ? '👦' : '👶'} <b>${esc(kidName(kid))}</b>${kid.birth ? ` · ${esc(ageLabel(kid.birth))}` : ''}</div>
+      ${noBirth}
+      ${sec('late', l.vbLate)}${sec('now', l.vbNow)}${sec('soon', l.vbSoon)}${sec('later', l.vbLater)}
+      <div class="panel plain vx-sec sec-done"><div class="vx-head">${esc(l.vbDone)} <span>${entries.length}</span></div>${doneRows || `<div class="no-data s">${esc(l.vbNone)}</div>`}</div>
+      ${sec('gone', l.vbGone)}
+      <div class="vx-note">${esc(l.vbNote)}</div>
+    </div></div>`;
+  };
+
+  // list of children: switch, add, edit
+  const childPickerHtml = () => {
+    if (!state.childPicker) return '';
+    const l = L();
+    const rows = state.children.map(c => `<button class="kid-row${c.id === state.child ? ' on' : ''}" ${attr('switchChild', c.id)}>
+        <span class="kid-av">${c.sex === 'f' ? '👧' : c.sex === 'm' ? '👦' : '👶'}</span>
+        <span class="kid-txt"><b>${esc(kidName(c))}</b><small>${esc(ageLabel(c.birth))}${kidBusy(c.id) ? `${c.birth ? ' · ' : ''}<em>${l.kidBusy}</em>` : ''}</small></span>
+        ${c.id === state.child ? '<span class="kid-check">✓</span>' : ''}</button>`).join('');
+    return modal(`<div class="modal-title">${l.kidsTitle}</div>
+      <div class="kid-list">${rows}</div>
+      <div class="modal-btns stack"><button class="btn-line" ${attr('editChild')}>${esc(l.kidEdit(kidName(curKid())))}</button><button class="btn-line" ${attr('addChild')}>${l.kidAdd}</button></div>
+      <button class="cancel-wide" ${attr('closeChildren')}>${gt().close}</button>`);
+  };
+  // profile window: first opening, new child, or edit
+  const profileFormHtml = () => {
+    const f = state.profileForm;
+    if (!f || state.deleteChildAsk) return '';
+    const l = L();
+    const title = f.mode === 'first' ? l.profFirstTitle : f.mode === 'new' ? l.profNewTitle : l.profEditTitle(kidName(state.children.find(c => c.id === f.id)));
+    const body = f.mode === 'first' ? l.profFirstBody : f.mode === 'new' ? l.profNewBody : '';
+    return modal(`<div class="warn">👶</div><div class="modal-title">${esc(title)}</div>${body ? `<div class="modal-body">${body}</div>` : ''}
+      <div class="fl">${l.profName}</div><input class="dt-in" type="text" id="prof_name" data-i="prof_name" value="${esc(f.name)}" placeholder="${esc(l.profNamePh)}" maxlength="40" autocomplete="off" enterkeyhint="next">
+      <div class="fl">${l.profBirth}</div><input class="dt-in" type="date" id="prof_birth" data-i="prof_birth" value="${esc(f.birth)}" max="${todayIso()}">
+      <div class="fl">${l.profSex}</div><div class="set-seg">${[['f', `👧 ${l.sexF}`], ['m', `👦 ${l.sexM}`]].map(([v, t]) => `<button class="${f.sex === v ? 'on' : ''}" aria-pressed="${f.sex === v}" ${attr('profSex', v)}>${t}</button>`).join('')}</div>
+      <div class="set-help">${l.profSexHelp}</div>
+      <div class="modal-btns"><button class="btn-line" ${attr(f.mode === 'first' ? 'profileLater' : 'cancelProfile')}>${f.mode === 'first' ? l.profLater : l.cancel}</button><button class="btn-solid" ${attr('saveProfile')}>${l.profSave}</button></div>
+      ${f.mode === 'edit' && state.children.length > 1 ? `<button class="kid-del" ${attr('askDeleteChild')}>${l.profDel}</button>` : ''}`, 'profile-modal');
+  };
+  const deleteChildHtml = () => {
+    const f = state.profileForm;
+    if (!state.deleteChildAsk || !f) return '';
+    const l = L(), n = kidName(state.children.find(c => c.id === f.id));
+    return modal(`<div class="warn">⚠️</div><div class="modal-title">${esc(l.kidDelTitle(n))}</div><div class="modal-body">${l.kidDelBody}</div>
+      <div class="modal-btns"><button class="btn-line" ${attr('cancelDeleteChild')}>${l.cancel}</button><button class="btn-solid danger" ${attr('confirmDeleteChild')}>${l.kidDelCta}</button></div>`);
   };
 
   const mismatchHtml = () => {
@@ -2928,9 +3285,9 @@
   let navStack = [];          // levels above the home screen: { view, overlay }
   let navPending = [];        // entries to push once a programmatic "back" has finished
   let navPopping = false;     // a programmatic "back" is under way
-  const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.obsForm || state.rulesOpen || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen || (state.posEdit && state.view === state.posEdit.type) || state.resumePrompt != null || !!state.fillPrompt);
-  const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, obsForm: null, rulesOpen: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null, posEdit: null, resumePrompt: null, fillPrompt: null, fillSide: null });
-  const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan'].includes(v) || ((v === 'sleep' || v === 'eat') && !!state.timers[v]);
+  const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.obsForm || state.rulesOpen || state.childPicker || state.profileForm || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen || (state.posEdit && state.view === state.posEdit.type) || state.resumePrompt != null || !!state.fillPrompt);
+  const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, obsForm: null, rulesOpen: false, childPicker: false, profileForm: null, deleteChildAsk: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null, posEdit: null, resumePrompt: null, fillPrompt: null, fillSide: null });
+  const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan', 'vax'].includes(v) || ((v === 'sleep' || v === 'eat') && !!state.timers[v]);
   const sameLevel = (a, b) => a.view === b.view && !!a.overlay === !!b.overlay && !!a.day === !!b.day && !!a.sub === !!b.sub && !!a.tour === !!b.tour;
   // the history the current screen needs: pages, then the one-day view of the trends, then a popup,
   // then the warning opened from the edit window (back closes only the warning)
@@ -2983,22 +3340,38 @@
   const GT = {
     fr: { next: 'Suivant', prev: 'Précédent', skip: 'Passer', done: 'Terminer', remember: 'À retenir', help: 'Revoir le guide de cet écran',
       setTitle: 'Guides d’utilisation', setHelp: 'Activé : chaque guide se relance à la prochaine ouverture de son écran, une fois. L’interrupteur se désactive tout seul quand tous les guides ont été revus. Le bouton ? de chaque écran relance son guide à tout moment.',
-      rulesLink: '📖 Toutes les règles de l’application', rulesTitle: 'Règles de l’application', rulesSub: 'Touchez une catégorie pour la déplier.', close: 'Fermer' },
+      rulesLink: '📖 Toutes les règles de l’application', rulesTitle: 'Règles de l’application', rulesSub: 'Touchez une catégorie pour la déplier.', close: 'Fermer',
+      setSearch: 'Rechercher un paramètre', setNone: 'Aucun paramètre trouvé.', setClear: 'Effacer la recherche',
+      setCats: { child: 'Enfant', general: 'Général', sleep: 'Dodo', feed: 'Repas', poop: 'Couches', day: 'Journée', data: 'Saisie et données' },
+      importHelp: 'Ajouter les entrées envoyées par un autre téléphone (« Copier les données » › « Un autre téléphone »). Aussi accessible par l’icône en haut à droite.', importGo: '📥 Importer' },
     en: { next: 'Next', prev: 'Back', skip: 'Skip', done: 'Done', remember: 'Good to know', help: 'Replay this screen’s guide',
       setTitle: 'User guides', setHelp: 'On: each guide plays again the next time its screen opens, once. The switch turns itself off when every guide has been seen again. The ? button of each screen replays its guide at any time.',
-      rulesLink: '📖 All the rules of the app', rulesTitle: 'Rules of the app', rulesSub: 'Tap a category to open it.', close: 'Close' }
+      rulesLink: '📖 All the rules of the app', rulesTitle: 'Rules of the app', rulesSub: 'Tap a category to open it.', close: 'Close',
+      setSearch: 'Search settings', setNone: 'No setting found.', setClear: 'Clear the search',
+      setCats: { child: 'Child', general: 'General', sleep: 'Sleep', feed: 'Feeds', poop: 'Diapers', day: 'Day', data: 'Entries and data' },
+      importHelp: 'Add the entries sent from another phone (“Copy all data” › “Another phone”). Also available with the icon at the top right.', importGo: '📥 Import' }
   };
   const gt = () => GT[state.lang] || GT.en;
 
   // every rule of the app, by category (also shown at the end of the guides)
   const RULES = [
     { key: 'home', t: ['Accueil', 'Home'], r: [
-      ['Quatre cartes : Dodo, Repas, Caca, Santé. Chaque carte montre sa dernière entrée ; « +N entrées » la déplie (avec Copier et Effacer).', 'Four cards: Sleep, Feed, Poop, Health. Each card shows its last entry; “+N entries” opens it (with Copy and Clear).'],
+      ['Quatre cartes : Dodo, Repas, Couche, Santé. Chaque carte montre sa dernière entrée ; « +N entrées » la déplie (avec Copier et Effacer).', 'Four cards: Sleep, Feed, Diaper, Health. Each card shows its last entry; “+N entries” opens it (with Copy and Clear).'],
       ['Les compteurs en haut donnent le nombre d’entrées de chaque carte sur l’accueil.', 'The counters at the top give the number of entries of each card on the home screen.'],
       ['Sur une entrée : ✎ pour la modifier, glisser vers la droite pour la retirer de l’accueil (elle reste dans les Archives).', 'On an entry: ✎ to edit it, swipe right to take it off the home screen (it stays in the Archive).'],
       ['Dodo et repas sont indépendants et peuvent tourner en même temps. Lancer l’un pendant que l’autre tourne propose : arrêter l’autre, garder les deux ou annuler.', 'Sleep and feed are independent and can run together. Starting one while the other runs offers: stop the other, keep both, or cancel.'],
       ['Un chrono continue quand on revient à l’accueil ; sa carte affiche le temps en cours et un toucher ramène au chrono.', 'A timer keeps running on the home screen; its card shows the running time and a tap brings the timer back.'],
       ['Enregistrer une entrée n’écrit rien dans le presse-papiers ; le message dit seulement « … enregistré ✓ ».', 'Saving an entry writes nothing to the clipboard; the message only says “… saved ✓”.']
+    ] },
+    { key: 'profile', t: ['Profils et enfants', 'Profiles and children'], r: [
+      ['Chaque enfant a son profil (prénom, date de naissance, sexe) et ses propres entrées, archives, chronos et réglages ; seuls la langue et les guides sont communs.', 'Each child has a profile (first name, date of birth, sex) and their own entries, archive, timers and settings; only the language and the guides are shared.'],
+      ['Toucher le prénom en haut de l’accueil ouvre la liste des enfants : changer d’enfant, modifier le profil, ajouter un enfant.', 'Tapping the name at the top of the home screen opens the list of children: switch child, edit the profile, add a child.'],
+      ['Un chrono lancé pour un enfant continue pendant qu’on regarde un autre enfant (« ● chrono en cours » dans la liste).', 'A timer started for one child keeps running while another child is shown (“● timer running” in the list).'],
+      ['Un nouvel enfant démarre sans entrée et avec les réglages par défaut. Le prénom est obligatoire ; la date de naissance (pas dans le futur) et le sexe sont facultatifs.', 'A new child starts with no entry and the default settings. The first name is required; the date of birth (not in the future) and the sex are optional.'],
+      ['L’âge s’affiche en jours le 1er mois, puis en mois et jours jusqu’à 2 ans, puis en ans et mois.', 'The age shows in days the first month, then in months and days until 2 years, then in years and months.'],
+      ['À la mise à jour, les données déjà saisies vont au premier enfant, et une fenêtre propose de remplir son profil (« Plus tard » possible).', 'On the update, the data already saved goes to the first child, and a window offers to fill in their profile (“Later” is possible).'],
+      ['Supprimer un profil (dans sa fenêtre, s’il reste un autre enfant) efface définitivement ses entrées, archives, chronos et réglages, après confirmation.', 'Deleting a profile (in its window, when another child remains) erases their entries, archive, timers and settings for good, after confirmation.'],
+      ['Copier les données, l’export Excel et le transfert concernent l’enfant affiché ; un import va dans l’enfant affiché.', 'Copying the data, the Excel export and the transfer concern the child shown; an import goes to the child shown.']
     ] },
     { key: 'timers', t: ['Chronos', 'Timers'], r: [
       ['Heure de départ : − la recule et allonge le temps mesuré ; + l’avance et le raccourcit. Elle ne dépasse jamais « maintenant » et le temps ne devient jamais négatif.', 'Start time: − moves it earlier and lengthens the time; + moves it later and shortens it. It never passes “now” and the time never goes below zero.'],
@@ -3015,12 +3388,13 @@
       ['Le dodo repris continue avec ses lignes : la dernière redevient la ligne en cours (type et état).', 'A resumed sleep keeps its lines: the last one becomes the current line again (type and state).'],
       ['Si un autre dodo tourne, la fenêtre prévient qu’il sera abandonné sans être enregistré.', 'If another sleep is running, the window warns that it will be discarded without being saved.'],
       ['Reprendre un allaitement reprend seulement ce sein ; l’autre reste enregistré à part.', 'Resuming a breastfeed resumes only that side; the other stays saved on its own.'],
-      ['Une diversification, un caca ou un événement de santé ne se reprennent pas.', 'Solid food, poops and health events cannot be resumed.']
+      ['Une diversification, une couche ou un événement de santé ne se reprennent pas.', 'Solid food, diapers and health events cannot be resumed.']
     ] },
     { key: 'screen', t: ['Écran', 'Screen'], r: [
       ['L’écran reste allumé pendant un chrono ou un compte à rebours, tant que l’appli est au premier plan.', 'The screen stays on during a timer or a countdown while the app is in front.'],
       ['Après 10 s sans toucher (chrono repas ou dodo, compte à rebours), tout s’assombrit sauf le temps. La vraie luminosité du téléphone ne change pas.', 'After 10 s without touch (feed or sleep timer, countdown), everything dims except the time. The phone’s real brightness does not change.'],
-      ['Page Dodo : l’écran devient noir, seul le chrono reste visible, très pâle, et le premier toucher rallume seulement (aucun bouton n’est appuyé).', 'Sleep page: the screen turns black, only a very faint timer stays, and the first touch only wakes the screen (no button is pressed).'],
+      ['Page Dodo : l’écran devient noir, seul le chrono reste visible, pâle, et le premier toucher rallume seulement (aucun bouton n’est appuyé).', 'Sleep page: the screen turns black, only a faint timer stays, and the first touch only wakes the screen (no button is pressed).'],
+      ['Page Dodo en plein écran : la barre du haut (heure, batterie) et les boutons Android sont cachés. Le navigateur ne l’autorise qu’après un toucher ; si on en sort (bouton précédent), le toucher suivant le remet. Quitter la page Dodo rend les barres.', 'Sleep page in full screen: the top bar (time, battery) and the Android buttons are hidden. The browser only allows it after a touch; if it is left (back button), the next touch brings it back. Leaving the Sleep page gives the bars back.'],
       ['Repas : le toucher rallume et appuie aussi sur le bouton touché.', 'Feed: the touch wakes the screen and also presses the button touched.'],
       ['Page Dodo : couleurs ambre et rouge très sombre, pour une lumière douce dans la chambre.', 'Sleep page: amber and very dark red colours, for a soft light in the bedroom.']
     ] },
@@ -3029,7 +3403,7 @@
       ['Chaque ligne a un état (💤 Dodo = bébé dort, 👀 Endormissement = bébé est réveillé), un type et une heure de départ.', 'Each line has a state (💤 Sleep = baby sleeps, 👀 Falling asleep = baby is awake), a type and a start time.'],
       ['Le type est obligatoire pour lancer. L’interrupteur est sur Endormissement à l’ouverture de la page.', 'A type is required to start. The switch is on Falling asleep when the page opens.'],
       ['Changer de type ou basculer l’interrupteur pendant le chrono crée une nouvelle ligne à ce moment-là.', 'Changing the type or the switch while the timer runs starts a new line at that moment.'],
-      ['Hiérarchie : Au sein > Bras = Portage > Couché. Descendre passe en Dodo, remonter passe en Endormissement, même niveau ne change pas l’état.', 'Hierarchy: At the breast > In arms = Carrier > In bed. Going down switches to Sleep, going up to Falling asleep, the same level keeps the state.'],
+      ['Hiérarchie : Au sein > Bras = Portage > Couché. Remonter (ex. Couché → Bras) passe en Endormissement. Descendre ou rester au même niveau ne change pas l’état : on peut poser bébé encore en Endormissement pour qu’il finisse de s’endormir seul, puis basculer l’interrupteur sur Dodo.', 'Hierarchy: At the breast > In arms = Carrier > In bed. Going up (e.g. In bed → In arms) switches to Falling asleep. Going down or staying at the same level keeps the state: baby can be put down still falling asleep to finish alone, then flip the switch to Sleep.'],
       ['La somme des lignes est toujours égale à la durée du chrono.', 'The lines always add up to the length of the timer.'],
       ['−5 / +5 et −1 / +1 autour de l’heure déplacent le début de la ligne en cours ; la ligne d’avant s’ajuste. Avec une seule ligne, c’est le début du chrono qui bouge.', '−5 / +5 and −1 / +1 around the time move the start of the current line; the line before adjusts. With a single line, the start of the timer moves.'],
       ['Fenêtre d’une ligne (toucher son heure) : type, état, heure de départ, durée (la ligne suivante s’ajuste), suppression (son temps va à la ligne d’avant, à la suivante, ou est retiré du total).', 'Window of a line (tap its time): type, state, start time, length (the next line adjusts), delete (its time goes to the line before, the next one, or is removed).'],
@@ -3079,8 +3453,11 @@
       ['Il faut au moins un aliment ; les lignes vides sont ignorées.', 'At least one food is needed; empty lines are ignored.'],
       ['Une diversification n’entre ni dans la barre des repas, ni dans la frise, ni dans les graphiques, et ne se reprend pas.', 'Solid food is not part of the feed bar, the day plan or the charts, and cannot be resumed.']
     ] },
-    { key: 'poop', t: ['Cacas', 'Poops'], r: [
-      ['Taille (petit, moyen, gros, très gros) et consistance (liquide, purée, solide), toutes deux facultatives.', 'Size (small, medium, large, XL) and consistency (liquid, mushy, solid), both optional.'],
+    { key: 'poop', t: ['Couches', 'Diapers'], r: [
+      ['Choisir d’abord Pipi, Caca ou Pipi + caca (obligatoire). Rien n’est choisi à l’ouverture.', 'First pick Pee, Poop or Pee + poop (required). Nothing is picked when the window opens.'],
+      ['Avec Caca ou Pipi + caca : taille (petit, moyen, gros, très gros) et consistance (liquide, purée, solide), toutes deux facultatives, et anomalie. Avec Pipi : rien d’autre.', 'With Poop or Pee + poop: size (small, medium, large, XL) and consistency (liquid, mushy, solid), both optional, and anomaly. With Pee: nothing else.'],
+      ['Une couche Pipi + caca compte à la fois comme un pipi et comme un caca. Les cacas notés avant cette version restent des cacas.', 'A Pee + poop diaper counts both as a pee and as a poop. Poops logged before this version stay poops.'],
+      ['Le contenu se change dans la fenêtre de modification (✎).', 'The content can be changed in the edit window (✎).'],
       ['Toucher une seconde fois un choix le retire.', 'Tapping a choice again removes it.'],
       ['La consistance peut être désactivée dans les paramètres ; celles déjà saisies sont gardées.', 'Consistency can be turned off in the settings; those already saved are kept.'],
       ['Anomalie : couleur, sang ou autre (avec précision).', 'Anomaly: colour, blood or other (with details).'],
@@ -3088,11 +3465,21 @@
     ] },
     { key: 'health', t: ['Santé', 'Health'], r: [
       ['Régurgitation (lait, bébé RGO) et Toux : un toucher enregistre à l’heure actuelle.', 'Spit-up (milk, reflux baby) and Cough: one tap logs it at the current time.'],
-      ['Vaccin : choix dans le calendrier vaccinal français 2026 (obligatoires, puis recommandés), puis nom commercial et dose facultatifs. Le vaccin est obligatoire pour enregistrer.', 'Vaccine: pick from the 2026 French schedule (mandatory, then recommended), then optional brand and dose. The vaccine is required to save.'],
+      ['Vaccin : choix dans le calendrier vaccinal français 2026 (obligatoires, puis recommandés ou selon la situation, puis l’ancien méningocoque C à part), chaque groupe trié par l’âge de la 1re dose. Sous chaque vaccin, en petit : un ou deux noms commerciaux et les âges des doses. Ensuite, nom commercial et dose facultatifs. Le vaccin est obligatoire pour enregistrer.', 'Vaccine: pick from the 2026 French schedule (mandatory, then recommended or depending on the situation, then the former meningococcal C on its own), each group sorted by the age of the first dose. Under each vaccine, small: one or two brands and the ages of the doses. Then optional brand and dose. The vaccine is required to save.'],
       ['Médicament : propositions en tapant, ou n’importe quel nom ; quantité libre facultative ; les 3 derniers médicaments sont proposés en tête.', 'Medicine: suggestions while typing, or any name; optional free amount; the last 3 medicines are offered at the top.'],
       ['Fièvre : température en °C facultative, entre 34 et 43 °C.', 'Fever: optional temperature in °C, between 34 and 43 °C.'],
       ['Vomi (nourriture digérée, maladie…) : taille petit, moyen ou gros, facultative. À ne pas confondre avec la régurgitation.', 'Vomit (digested food, illness…): size small, medium or large, optional. Not the same as spit-up.'],
       ['Les anciennes remarques (pleurs, grimaces, hoquet, réveil en pleurs) restent affichées mais ne sont plus proposées.', 'Old notes (crying, grimacing, hiccups, woke up crying) are still shown but no longer offered.']
+    ] },
+    { key: 'vaxbook', t: ['Carnet de vaccins', 'Vaccine book'], r: [
+      ['S’ouvre avec « 📒 Carnet de vaccins » en bas de la fenêtre Santé. Il est calculé d’après la date de naissance de l’enfant affiché et les vaccins notés dans Santé (accueil et archives).', 'Opens with “📒 Vaccine book” at the bottom of the Health window. It is worked out from the date of birth of the child shown and the vaccines logged in Health (home screen and archive).'],
+      ['Doses planifiées (calendrier 2026) : VRS avant le 1er hiver ; hexavalent et pneumocoque à 2, 4 et 11 mois ; rotavirus à 2 et 3 mois (et 4 mois avec RotaTeq) ; méningocoque B à 3, 5 et 12 mois ; méningocoques ACWY à 6 et 12 mois ; ROR à 12 mois et 16-18 mois ; rappel DTCaP à 6 ans.', 'Planned doses (2026 schedule): RSV before the first winter; hexavalent and pneumococcal at 2, 4 and 11 months; rotavirus at 2 and 3 months (and 4 months with RotaTeq); meningococcal B at 3, 5 and 12 months; meningococcal ACWY at 6 and 12 months; MMR at 12 months and 16-18 months; DTaP-IPV booster at 6 years.'],
+      ['Bientôt : dans les 30 jours avant l’âge prévu. À faire : de l’âge prévu à 1 mois après (après la fin de la période pour le ROR 16-18 mois). En retard : au-delà.', 'Soon: within 30 days before the planned age. Due now: from the planned age to 1 month after (after the end of the period for MMR 16-18 months). Overdue: later.'],
+      ['Une dose notée avec son numéro compte pour ce numéro ; sans numéro, elle compte pour la première dose pas encore faite.', 'A dose logged with its number counts for that number; without one, it counts as the first dose not done yet.'],
+      ['Rotavirus après 6 mois et VRS après 1 an, s’ils ne sont pas faits : « Plus à faire » (voir avec le médecin).', 'Rotavirus after 6 months and RSV after 1 year, if not done: “No longer due” (ask the doctor).'],
+      ['Les vaccins selon la situation (BCG, hépatite B seule, grippe, Covid, hépatite A, varicelle, méningocoque C) apparaissent seulement dans « Fait » quand ils sont notés.', 'Vaccines depending on the situation (BCG, hepatitis B alone, flu, Covid, hepatitis A, chickenpox, meningococcal C) only show in “Done” once logged.'],
+      ['Sans date de naissance, seules les doses faites sont listées.', 'Without a date of birth, only the doses done are listed.'],
+      ['Repère, pas un avis médical : le médecin peut adapter les dates. Enfant né avant 2025 : calendrier différent (méningocoque C), vérifier avec le carnet de santé.', 'A guide, not medical advice: the doctor may change the dates. Child born before 2025: different schedule (meningococcal C), check the health record.']
     ] },
     { key: 'edit', t: ['Modifier une entrée', 'Editing an entry'], r: [
       ['✎ ouvre la fenêtre de modification : date, heure, durée (boutons ±1 et ±5 min) et les détails de l’entrée.', '✎ opens the edit window: date, time, length (±1 and ±5 min buttons) and the details of the entry.'],
@@ -3124,14 +3511,15 @@
       ['Un repas prévu pendant un dodo est décalé juste après.', 'A feed planned during a sleep moves right after it.']
     ] },
     { key: 'stats', t: ['Statistiques', 'Statistics'], r: [
-      ['Barres des 7 derniers jours (sommeil, lait, cacas) ; toucher un jour affiche le détail sur 24 h.', 'Bars of the last 7 days (sleep, milk, poops); tap a day for its 24-hour detail.'],
+      ['Barres des 7 derniers jours (sommeil, lait, couches) ; toucher un jour affiche le détail sur 24 h.', 'Bars of the last 7 days (sleep, milk, diapers); tap a day for its 24-hour detail.'],
+      ['Couches : pour chaque jour, une barre jaune des pipis et une barre orange des cacas, côte à côte ; moyenne des pipis et des cacas par jour. La répartition sur la journée ne compte que les cacas.', 'Diapers: for each day, a yellow bar for pees and an orange bar for poops, side by side; average pees and poops per day. The distribution over the day only counts poops.'],
       ['Répartition par heure et durée / volume selon l’heure, sur 3 semaines.', 'Spread by hour and length / volume by time of day, over 3 weeks.'],
       ['Sommeil : temps de dodo seulement. Allaitements : comptés en ml seulement s’ils ont un volume.', 'Sleep: time asleep only. Breastfeeds: counted in ml only when they have a volume.'],
       ['La diversification n’apparaît pas dans les graphiques de repas. Les onces sont converties en ml.', 'Solid food is not in the feed charts. Ounces are converted to ml.']
     ] },
     { key: 'copy', t: ['Copies et export Excel', 'Copies and Excel export'], r: [
       ['« Copier les données » : Les lire (texte lisible), Un autre téléphone (texte codé) ou Pour un tableur (Excel). Seules les entrées de l’accueil sont copiées.', '“Copy all data”: To read (plain text), Another phone (coded text) or For a spreadsheet (Excel). Only home-screen entries are copied.'],
-      ['Ordre : dodos, endormissements, repas, diversifications, cacas, santé ; du plus ancien au plus récent.', 'Order: sleeps, falling asleep, feeds, solid food, poops, health; oldest first.'],
+      ['Ordre : dodos, endormissements, repas, diversifications, couches, santé ; du plus ancien au plus récent.', 'Order: sleeps, falling asleep, feeds, solid food, poops, health; oldest first.'],
       ['Excel : une ligne par entrée, cases séparées par « ; », sans unités ; les cases vides sont gardées.', 'Excel: one line per entry, cells separated by “;”, no units; empty cells are kept.'],
       ['Dodo : « Dodo 44min;31/12;10:00;11:00;EB10:00;DB10:06;… » (E / D = état, C / P / S / B = type, puis l’heure de départ).', 'Sleep: “Sleep 44min;31/12;10:00;11:00;EB10:00;DB10:06;…” (E / D = state, C / P / S / B = type, then the start time).']
     ] },
@@ -3142,6 +3530,8 @@
       ['Réimporter ne crée pas de doublon ; une entrée modifiée sur l’autre téléphone remplace l’ancienne. Les suppressions ne sont pas transmises.', 'Importing again adds no duplicate; an entry edited on the other phone replaces the old one. Deletions are not sent.']
     ] },
     { key: 'settings', t: ['Réglages', 'Settings'], r: [
+      ['Les paramètres sont classés en 7 catégories qui se déplient d’un toucher : Enfant, Général, Dodo, Repas, Couches, Journée, Saisie et données. Tous sont propres à l’enfant affiché, sauf la langue et les guides. Le nombre à côté d’une catégorie est son nombre de paramètres.', 'Settings are sorted in 7 categories that open with a tap: Child, General, Sleep, Feeds, Diapers, Day, Entries and data. All belong to the child shown, except the language and the guides. The number next to a category is its number of settings.'],
+      ['La recherche n’affiche que les paramètres dont le titre, l’explication, un champ ou la catégorie contient le texte tapé (accents et majuscules ignorés) ; leurs catégories s’ouvrent toutes seules. × efface la recherche, qui est aussi vidée à chaque ouverture des réglages.', 'The search shows only the settings whose title, explanation, a field or the category contains the text typed (accents and capitals ignored); their categories open by themselves. × clears the search, which is also emptied each time the settings open.'],
       ['Langue, unité (ml / oz) et type de repas par défaut.', 'Language, unit (ml / oz) and default feed type.'],
       ['Barres « moment idéal » : min, max et limite réglables ; les valeurs par défaut sont arbitraires, à adapter à bébé.', '“Best time” bars: min, max and limit can be set; the default values are arbitrary, adjust them to your baby.'],
       ['Routine du soir, dodo de nuit et dernier repas hors routine : utilisés par la frise et l’allongement du matin.', 'Evening routine, night sleep and last feed outside routine: used by the day plan and the morning extra.'],
@@ -3155,6 +3545,7 @@
     ] },
     { key: 'data', t: ['Données', 'Data'], r: [
       ['Les données restent sur le téléphone ; rien n’est envoyé sur Internet.', 'The data stays on the phone; nothing is sent over the Internet.'],
+      ['Chaque enfant a ses données à part sur le téléphone.', 'Each child’s data is kept apart on the phone.'],
       ['Pas de sauvegarde ni de synchronisation automatique : utilisez le transfert ou copiez les données.', 'No automatic backup or sync: use the transfer or copy the data.'],
       ['Effacer les données de l’appli (ou la désinstaller) supprime tout.', 'Clearing the app’s data (or uninstalling it) deletes everything.']
     ] }
@@ -3166,11 +3557,12 @@
   const GUIDES = {
     home: { steps: [
       { t: ['Bienvenue dans Little Tracker ! Ce guide présente l’écran d’accueil. « Suivant » pour continuer, « Passer » pour le fermer.', 'Welcome to Little Tracker! This guide shows the home screen. “Next” to go on, “Skip” to close it.'] },
+      { s: '.child-chip', t: ['Le profil de l’enfant : prénom et âge. Un toucher ouvre la liste des enfants : changer d’enfant, modifier le profil, ajouter un enfant.', 'The child’s profile: name and age. A tap opens the list of children: switch child, edit the profile, add a child.'] },
       { s: '.counts', t: ['Les compteurs : le nombre d’entrées de chaque carte sur l’accueil.', 'The counters: the number of entries of each card on the home screen.'] },
       { s: '.gauges', t: ['Le cadre « moment idéal » : le temps depuis le dernier dodo et le dernier repas. Zone verte = c’est le moment. Un toucher ouvre le scénario de la journée.', 'The “best time” frame: time since the last sleep and the last feed. Green zone = right time. A tap opens the day plan.'] },
       { s: '.card [data-a="openSleep"]', t: ['Carte Dodo : ouvre la page du dodo et de l’endormissement.', 'Sleep card: opens the sleep and falling-asleep page.'] },
       { s: '.card [data-a="openEat"]', t: ['Carte Repas : biberon, allaitement ou diversification.', 'Feed card: bottle, breastfeed or solid food.'] },
-      { s: '.card [data-a="logPoop"]', t: ['Carte Caca : un toucher ouvre la fenêtre (taille, consistance, anomalie).', 'Poop card: a tap opens the window (size, consistency, anomaly).'] },
+      { s: '.card [data-a="logPoop"]', t: ['Carte Couche : un toucher ouvre la fenêtre (pipi, caca ou les deux).', 'Diaper card: a tap opens the window (pee, poop or both).'] },
       { s: '.card [data-a="logObs"]', t: ['Carte Santé : régurgitation, toux, vaccin, médicament, fièvre, vomi.', 'Health card: spit-up, cough, vaccine, medicine, fever, vomit.'] },
       { s: '.card .row', t: ['Une entrée : ✎ pour la modifier, glisser vers la droite pour la retirer de l’accueil, « Reprendre » pour relancer un chrono arrêté depuis moins de 20 min.', 'An entry: ✎ to edit it, swipe right to take it off the home screen, “Resume” to restart a timer stopped less than 20 min ago.'] },
       { s: '.card-foot', t: ['Déplie la carte : toutes ses entrées, Copier et Effacer.', 'Opens the card: all its entries, Copy and Clear.'] },
@@ -3180,13 +3572,13 @@
       { s: '.head-tools .help-btn', t: ['Le bouton ? relance le guide de l’écran où vous êtes, à tout moment.', 'The ? button replays the guide of the screen you are on, at any time.'] },
       { s: '[data-a="copyAll"]', t: ['Copier les données : pour les lire, pour un autre téléphone ou pour Excel.', 'Copy all data: to read, for another phone or for Excel.'] },
       { s: '[data-a="askDeleteAll"]', t: ['Tout archiver : vide l’accueil ; les entrées restent dans les Archives.', 'Archive all: clears the home screen; entries stay in the Archive.'] }
-    ], rules: ['home', 'gauges', 'resume', 'edit', 'archive', 'copy'] },
+    ], rules: ['home', 'profile', 'gauges', 'resume', 'edit', 'archive', 'copy'] },
     sleep: { steps: [
       { t: ['Le dodo et l’endormissement se suivent sur cette seule page. Tout ce qui se passe entre Lancer et Stop donne une seule entrée.', 'Sleep and falling asleep follow each other on this single page. Everything between Start and Stop makes one entry.'] },
       { s: '.sleepn .clock', t: ['Le gros chrono : la durée de la ligne en cours.', 'The big timer: the length of the current line.'] },
       { s: '.sl-modes', t: ['Le type de dodo, obligatoire pour lancer. Pendant le chrono, toucher un autre type crée une nouvelle ligne.', 'The sleep type, required to start. While the timer runs, tapping another type starts a new line.'] },
       { s: '.sl-toggle', t: ['L’interrupteur : 💤 Dodo (bébé dort) ou 👀 Endormissement (bébé est réveillé). Pendant le chrono, le basculer crée une nouvelle ligne.', 'The switch: 💤 Sleep (baby sleeps) or 👀 Falling asleep (baby is awake). While the timer runs, flipping it starts a new line.'] },
-      { t: ['Hiérarchie des types : Au sein > Bras = Portage > Couché. Descendre (ex. Bras → Couché) passe en Dodo ; remonter passe en Endormissement.', 'Type hierarchy: At the breast > In arms = Carrier > In bed. Going down (e.g. In arms → In bed) switches to Sleep; going up to Falling asleep.'] },
+      { t: ['Hiérarchie des types : Au sein > Bras = Portage > Couché. Remonter (ex. Couché → Bras) passe en Endormissement. Descendre garde l’état : bébé posé encore en Endormissement reste en Endormissement ; basculez l’interrupteur quand il dort.', 'Type hierarchy: At the breast > In arms = Carrier > In bed. Going up (e.g. In bed → In arms) switches to Falling asleep. Going down keeps the state: baby put down still falling asleep stays so; flip the switch once asleep.'] },
       { s: '.sl-start', keep: true, t: ['Pendant le chrono : −5 / +5 et −1 / +1 autour de l’heure de départ déplacent le début de la ligne en cours. Dessous : « Dodo total » et « Série commencée depuis ».', 'While the timer runs: −5 / +5 and −1 / +1 around the start time move the start of the current line. Below: “Total sleep” and “Series started”.'] },
       { s: '.sl-seq', keep: true, t: ['Pendant le chrono, les lignes : état, type, heure, durée. Toucher l’heure soulignée ouvre la fenêtre de la ligne. ↩ annule le dernier changement.', 'While the timer runs, the lines: state, type, time, length. Tap the underlined time to open the line’s window. ↩ undoes the last change.'] },
       { s: '.sleepn .ctas .cta', t: ['Lancer le chrono, puis Stop pour enregistrer.', 'Start the timer, then Stop to save.'] },
@@ -3222,6 +3614,7 @@
       { s: '.solid-save', t: ['Valider le repas (au moins un aliment).', 'Save the meal (at least one food).'] }
     ], rules: ['solid'] },
     poop: { steps: [
+      { s: '.modal .dk-row', t: ['D’abord : Pipi, Caca ou Pipi + caca (obligatoire). Avec un caca, la taille, la consistance et l’anomalie apparaissent.', 'First: Pee, Poop or Pee + poop (required). With a poop, size, consistency and anomaly show up.'] },
       { s: '.modal .sizes', t: ['La taille du caca (facultative ; un second toucher la retire).', 'The size (optional; a second tap removes it).'] },
       { s: '.modal .cons-row', t: ['La consistance (si le réglage est actif).', 'The consistency (when the setting is on).'] },
       { s: '.modal .anom-row', t: ['Signaler une anomalie : couleur, sang ou autre.', 'Report an anomaly: colour, blood or other.'] },
@@ -3230,13 +3623,21 @@
     obs: { steps: [
       { s: '[data-a="obsKind"][data-v="spitup"]', t: ['Régurgitation (lait, bébé RGO) : un toucher enregistre tout de suite.', 'Spit-up (milk, reflux baby): one tap logs it right away.'] },
       { s: '[data-a="obsKind"][data-v="cough"]', t: ['Toux : un toucher enregistre tout de suite.', 'Cough: one tap logs it right away.'] },
-      { s: '[data-a="obsKind"][data-v="vaccine"]', t: ['Vaccin : ouvre une fenêtre (vaccin, nom commercial et dose facultatifs).', 'Vaccine: opens a window (vaccine, optional brand and dose).'] },
+      { s: '[data-a="obsKind"][data-v="vaccine"]', t: ['Vaccin : ouvre une fenêtre. Les vaccins sont triés par âge de la 1re dose, avec en petit un ou deux noms commerciaux et les âges des doses ; ensuite, nom commercial et dose facultatifs.', 'Vaccine: opens a window. Vaccines are sorted by the age of the first dose, with one or two brands and the ages of the doses in small; then optional brand and dose.'] },
       { s: '[data-a="obsKind"][data-v="med"]', t: ['Médicament : nom (propositions ou texte libre) et quantité facultative.', 'Medicine: name (suggestions or free text) and optional amount.'] },
       { s: '[data-a="obsKind"][data-v="fever"]', t: ['Fièvre : température facultative.', 'Fever: optional temperature.'] },
-      { s: '[data-a="obsKind"][data-v="vomit"]', t: ['Vomi : taille facultative (différent de la régurgitation).', 'Vomit: optional size (not the same as spit-up).'] }
+      { s: '[data-a="obsKind"][data-v="vomit"]', t: ['Vomi : taille facultative (différent de la régurgitation).', 'Vomit: optional size (not the same as spit-up).'] },
+      { s: '[data-a="openVaxBook"]', t: ['Le carnet de vaccins : doses faites, à faire, en retard et à venir, d’après la date de naissance.', 'The vaccine book: doses done, due, overdue and to come, from the date of birth.'] }
     ], rules: ['health'] },
+    vax: { steps: [
+      { t: ['Le carnet de vaccins de l’enfant affiché, calculé d’après sa date de naissance et les vaccins notés dans Santé.', 'The vaccine book of the child shown, worked out from their date of birth and the vaccines logged in Health.'] },
+      { s: '.vx-nobirth', t: ['Sans date de naissance, les dates prévues ne peuvent pas être calculées : ajoutez-la ici.', 'Without a date of birth, the due dates cannot be worked out: add it here.'] },
+      { s: '.vx-sec', t: ['Les doses sont rangées : en retard, à faire, bientôt, à venir, puis faites.', 'Doses are sorted: overdue, due now, soon, later, then done.'] },
+      { s: '.vx-row', t: ['Chaque ligne : le vaccin, la dose et la date prévue avec l’âge ; une fois faite, la date et le nom du vaccin.', 'Each line: the vaccine, the dose and the due date with the age; once done, the date and the vaccine name.'] },
+      { s: '.vx-note', t: ['Un repère, pas un avis médical : le médecin peut adapter les dates.', 'A guide, not medical advice: the doctor may change the dates.'] }
+    ], rules: ['vaxbook'] },
     graphs: { steps: [
-      { s: '.graphs .tabs', t: ['Choisissez : sommeil, repas ou cacas.', 'Pick: sleep, feeds or poops.'] },
+      { s: '.graphs .tabs', t: ['Choisissez : sommeil, repas ou couches (pipis et cacas).', 'Pick: sleep, feeds or diapers (pees and poops).'] },
       { s: '.graphs .summary', t: ['Le résumé des 7 derniers jours.', 'The summary of the last 7 days.'] },
       { s: '.graphs .bars', t: ['Un jour par barre : toucher une barre affiche le détail de ce jour sur 24 h.', 'One day per bar: tap a bar to see that day over 24 hours.'] },
       { t: ['Plus bas : la répartition par heure et la durée ou le volume selon l’heure, sur 3 semaines.', 'Further down: the spread by hour and the length or volume by time of day, over 3 weeks.'] }
@@ -3255,13 +3656,25 @@
       { s: '.plan-span.routine', t: ['La routine du soir puis le dodo de nuit (heures dans les paramètres).', 'The evening routine then the night sleep (times in the settings).'] }
     ], rules: ['plan'] },
     settings: { steps: [
-      { t: ['Les paramètres de l’appli.', 'The app settings.'] },
-      { s: '.graphs .bar-icon', t: ['Importer les entrées envoyées par un autre téléphone.', 'Import the entries sent from another phone.'] },
-      { s: '[data-a="toggleNap"]', t: ['Les barres « moment idéal » et leurs durées, à adapter à bébé.', 'The “best time” bars and their lengths, to adjust to your baby.'] },
-      { s: '.set-card .time-in', t: ['Les heures de la routine du soir et du dodo de nuit.', 'The times of the evening routine and the night sleep.'] },
-      { s: '[data-a="toggleGuides"]', t: ['Relancer les guides à la prochaine ouverture de chaque écran.', 'Replay the guides the next time each screen opens.'] },
-      { s: '[data-a="openRules"]', t: ['Toutes les règles de l’appli, triées par catégorie.', 'All the rules of the app, by category.'] }
-    ], rules: ['settings', 'transfer', 'back', 'data'] }
+      { t: ['Les paramètres, classés par catégorie. Ce guide passe en revue chaque paramètre, avec sa valeur par défaut.', 'The settings, sorted by category. This guide goes through every setting, with its default value.'] },
+      { s: '.set-search', t: ['Tapez un mot pour n’afficher que les paramètres qui le contiennent (titre, explication, champ ou catégorie). × efface la recherche.', 'Type a word to show only the settings that contain it (title, explanation, field or category). × clears the search.'] },
+      { s: '.set-cat-head', t: ['Une catégorie : un toucher la déplie ou la replie. Le nombre indique combien de paramètres elle contient.', 'A category: a tap opens or closes it. The number tells how many settings it holds.'] },
+      { s: '.graphs .bar-icon', t: ['Raccourci pour importer les entrées envoyées par un autre téléphone.', 'Shortcut to import the entries sent from another phone.'] },
+      { s: '[data-set="profile"]', open: 'child', t: ['👶 Enfant › Profil de l’enfant : prénom, date de naissance et sexe de l’enfant affiché. Les entrées et tous les réglages ci-dessous (sauf la langue) sont propres à cet enfant.', '👶 Child › Child profile: first name, date of birth and sex of the child shown. Entries and every setting below (except the language) belong to this child.'] },
+      { s: '[data-set="children"]', open: 'child', t: ['Enfants : toucher un prénom pour l’afficher ; « + Ajouter un enfant » crée un profil avec les réglages par défaut.', 'Children: tap a name to show that child; “+ Add a child” creates a profile with the default settings.'] },
+      { s: '[data-set="lang"]', open: 'general', t: ['⚙️ Général › Langue : français ou anglais. Par défaut : anglais.', '⚙️ General › Language: French or English. Default: English.'] },
+      { s: '[data-set="unit"]', open: 'general', t: ['Unité de volume : ml ou oz. Changer d’unité convertit le volume en cours (arrondi à 0,5 oz). Par défaut : ml.', 'Volume unit: ml or oz. Changing the unit converts the current volume (rounded to 0.5 oz). Default: ml.'] },
+      { s: '[data-set="guides"]', open: 'general', t: ['Guides d’utilisation : activé, chaque guide se relance une fois à la prochaine ouverture de son écran, puis l’interrupteur se désactive seul. Dessous, le lien vers toutes les règles de l’appli. Par défaut : désactivé.', 'User guides: on, each guide plays once more the next time its screen opens, then the switch turns itself off. Below, the link to all the rules of the app. Default: off.'] },
+      { s: '[data-set="countdown"]', open: 'sleep', t: ['🌙 Dodo › Compte à rebours avant le dodo : ajoute le bouton ⏳ sur la page Dodo ; à la fin, le dodo se lance tout seul. Durée de 1 à 180 min. Par défaut : activé, 15 min.', '🌙 Sleep › Countdown before sleep: adds the ⏳ button on the Sleep page; at the end, the sleep starts by itself. Length 1 to 180 min. Default: on, 15 min.'] },
+      { s: '[data-set="nap"]', open: 'sleep', t: ['Temps optimal avant la sieste : la barre du dodo sur l’accueil. Durée optimale min et max (zone verte) et limite max (zone rouge), de 1 à 600 min ; allongement du matin (0 à 240 min) ajouté après le dodo de nuit. Par défaut : activé, 90 / 120 / 150 min, allongement 0 min.', 'Best time before a nap: the sleep bar on the home screen. Best time from and to (green zone) and maximum limit (red zone), 1 to 600 min; morning extra (0 to 240 min) added after the night sleep. Default: on, 90 / 120 / 150 min, extra 0 min.'] },
+      { s: '[data-set="feedDefault"]', open: 'feed', t: ['🍼 Repas › Type de repas par défaut : biberon ou allaitement, présélectionné à l’ouverture d’un repas. Par défaut : biberon.', '🍼 Feeds › Default feed type: bottle or breastfeed, preselected when a feed opens. Default: bottle.'] },
+      { s: '[data-set="feedBar"]', open: 'feed', t: ['Temps optimal avant le repas : la barre des repas sur l’accueil, mêmes champs (1 à 600 min). Par défaut : activé, 120 / 180 / 210 min.', 'Best time before a feed: the feed bar on the home screen, same fields (1 to 600 min). Default: on, 120 / 180 / 210 min.'] },
+      { s: '[data-set="rgo"]', open: 'feed', t: ['RGO (reflux) : ajoute un repère 50 min après le repas sur la barre des repas (« Tenir bébé droit » puis « TummyTime OK »). Par défaut : désactivé.', 'Reflux: adds a mark 50 min after the feed on the feed bar (“Keep baby upright” then “Tummy time OK”). Default: off.'] },
+      { s: '[data-set="cons"]', open: 'poop', t: ['🧷 Couches › Consistance des cacas : propose liquide, purée ou solide dans la fenêtre Couche (avec un caca). Désactivée, celles déjà saisies sont gardées. Par défaut : activé.', '🧷 Diapers › Poop consistency: offers liquid, mushy or solid in the Diaper window (with a poop). When off, those already saved are kept. Default: on.'] },
+      { s: '[data-set="routine"]', open: 'day', t: ['🌆 Journée › Routine du soir et dodo de nuit : début de la routine, heure du dodo de nuit et dernier repas hors routine. Utilisés par la frise et l’allongement du matin. Par défaut : 18:00 / 19:00 / 17:00.', '🌆 Day › Evening routine and night sleep: routine start, night sleep time and last feed outside the routine. Used by the day plan and the morning extra. Default: 6:00 PM / 7:00 PM / 5:00 PM.'] },
+      { s: '[data-set="durLink"]', open: 'data', t: ['✎ Saisie et données › La durée modifie l’heure de fin : activé, changer la durée dans ✎ déplace l’heure de fin ; désactivé, seule la durée change et une alerte prévient si les heures ne correspondent plus. Par défaut : activé.', '✎ Entries and data › Length changes the end time: on, changing the length in ✎ moves the end time; off, only the length changes and a warning shows if the times no longer match. Default: on.'] },
+      { s: '[data-set="import"]', open: 'data', t: ['Importer des données : coller le message envoyé par un autre téléphone (« Copier les données » › « Un autre téléphone »). Réimporter ne crée pas de doublon.', 'Import data: paste the message sent from another phone (“Copy all data” › “Another phone”). Importing again adds no duplicate.'] }
+    ], rules: ['settings', 'profile', 'transfer', 'back', 'data'] }
   };
   const GUIDE_KEYS = Object.keys(GUIDES);
   const helpBtn = (key, cls = '') => `<button class="help-btn${cls ? ' ' + cls : ''}" aria-label="${esc(gt().help)}" title="${esc(gt().help)}" ${attr('guide', key)}>?</button>`;
@@ -3269,7 +3682,7 @@
   // the guide of the screen shown (none while another window is open)
   const guideKey = () => {
     if (state.editDraft || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.shareChoice || state.importOpen
-      || state.posEdit || state.resumePrompt != null || state.fillPrompt || state.obsForm || state.rulesOpen || state.mismatchPrompt) return null;
+      || state.posEdit || state.resumePrompt != null || state.fillPrompt || state.obsForm || state.rulesOpen || state.mismatchPrompt || state.childPicker || state.profileForm) return null;
     if (state.poopPicker) return 'poop';
     if (state.obsPicker) return 'obs';
     const v = state.view;
@@ -3289,7 +3702,7 @@
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 ? el : null;
   };
-  const stepOk = (s) => !s.s || !!s.keep || !!tourTarget(s.s);
+  const stepOk = (s) => !s.s || !!s.keep || !!s.open || !!tourTarget(s.s);
   const finishTour = () => {
     const k = state.tour && state.tour.key;
     state.tour = null;
@@ -3325,6 +3738,8 @@
     while (i < steps.length && !stepOk(steps[i])) i++;
     if (i >= steps.length) { endTour(); return; }
     if (i !== t.i) state.tour = { ...t, i };
+    // a settings step opens its category (and empties the search) before showing the setting
+    if (steps[i].open && (state.setQuery || !state.setOpen[steps[i].open])) { state.setQuery = ''; state.setOpen = { ...state.setOpen, [steps[i].open]: true }; upd(); return; }
     const s = steps[i], g = gt(), id = `${t.key}:${i}:${state.lang}`;
     const shownSteps = steps.filter(stepOk), pos = shownSteps.indexOf(s), last = pos === shownSteps.length - 1;
     if (tourShown !== id) {
@@ -3408,7 +3823,8 @@
       + (v === 'archive' ? archiveHtml() : '')
       + (v === 'settings' ? settingsHtml() : '')
       + (v === 'plan' ? planHtml() : '')
-      + switchHtml() + resumeHtml() + sideHtml() + fillHtml() + posEditHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + obsFormHtml() + deleteHtml() + editHtml() + mismatchHtml() + rulesHtml()
+      + (v === 'vax' ? vaxBookHtml() : '')
+      + switchHtml() + resumeHtml() + sideHtml() + fillHtml() + posEditHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + obsFormHtml() + deleteHtml() + editHtml() + mismatchHtml() + rulesHtml() + childPickerHtml() + profileFormHtml() + deleteChildHtml()
       + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : '');
     window.scrollTo(0, winY);
     [...root.querySelectorAll('.full, .modal, .sheet')].forEach((el, i) => { if (scrolls[i]) el.scrollTop = scrolls[i]; });
@@ -3422,6 +3838,7 @@
       if (el) { el.focus(); try { el.setSelectionRange(focus.s, focus.e); } catch (e) {} }
     }
     syncWakeLock();
+    syncFullscreen();
     syncIdle();
     syncHistory();
     drawTour();
@@ -3455,6 +3872,23 @@
   window.addEventListener('click', (ev) => { if (swallowClick) { swallowClick = false; ev.preventDefault(); ev.stopPropagation(); } }, { capture: true });
   // a touch or button press anywhere brings everything back (the press still goes through, except on the sleep page)
   ['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, wakeUi, { capture: true, passive: true }));
+
+  // Sleep page in full screen: the status bar (time, battery) and the Android buttons are hidden.
+  // The browser only allows it right after a touch, so it is asked for on the touch that opens the page,
+  // and again on the next touch if it was left (e.g. with the back button). Leaving the page ends it.
+  let fsOurs = false;
+  function syncFullscreen() {
+    const d = document, el = d.documentElement;
+    if (!el.requestFullscreen) return;
+    if (state.view === 'sleep') {
+      if (d.fullscreenElement || (navigator.userActivation && !navigator.userActivation.isActive)) return;
+      try { el.requestFullscreen({ navigationUI: 'hide' }).then(() => { fsOurs = true; }, () => {}); } catch (e) {}
+    } else if (fsOurs && d.fullscreenElement) {
+      fsOurs = false;
+      try { d.exitFullscreen().catch(() => {}); } catch (e) {}
+    }
+  }
+  document.addEventListener('pointerup', () => { if (state.view === 'sleep' && !document.fullscreenElement) syncFullscreen(); }, { capture: true });
 
   // Keep the screen on while a feed or sleep timer is running (Screen Wake Lock API).
   // The browser drops the lock when the app is hidden, so it is asked for again on return.
