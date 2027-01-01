@@ -592,3 +592,45 @@ body.dimmed .sleepn .clock { opacity: .18; }
 .sizes.vomit { margin-top: 6px; }
 .sizes.vomit .size-btn { background: var(--obs); color: #2a1236; height: 100px; }
 .sizes.vomit .size-btn:active { box-shadow: 0 2px 0 #8a5aa8; }
+
+/* guides: dark veil with a hole around the element explained, pulsing ring, bubble with the text */
+#tour { position: fixed; inset: 0; z-index: 300; display: none; }
+#tour.on { display: block; }
+.tour-hole { position: fixed; border-radius: 14px; box-shadow: 0 0 0 200vmax rgba(5,4,10,.8); transition: left .35s ease, top .35s ease, width .35s ease, height .35s ease; pointer-events: none; }
+.tour-hole::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 2px solid rgba(244,241,248,.85); animation: tourPulse 1.6s ease-out infinite; }
+.tour-hole.none::after { display: none; }
+@keyframes tourPulse { 0% { box-shadow: 0 0 0 0 rgba(244,241,248,.55); } 100% { box-shadow: 0 0 0 14px rgba(244,241,248,0); } }
+.tour-bubble { position: fixed; background: var(--modal); color: var(--ink); border: 1px solid rgba(255,255,255,.1); border-radius: 20px; padding: 18px 18px 12px; box-shadow: 0 20px 60px rgba(0,0,0,.6); max-height: 72vh; overflow-y: auto; overscroll-behavior: contain; transition: top .35s ease; }
+.tour-bubble.pop { animation: tourIn .35s ease both; }
+.tour-bubble.pop.back { animation-name: tourBack; }
+@keyframes tourIn { from { opacity: 0; transform: translateX(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes tourBack { from { opacity: 0; transform: translateX(-18px) scale(.97); } to { opacity: 1; transform: none; } }
+.tour-text { font-size: 15.5px; line-height: 1.45; }
+.tour-kicker { font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--mute); }
+.tour-title { font-family: var(--display); font-size: 18px; font-weight: 700; margin: 4px 0 10px; }
+.tour-rules { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.tour-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin: 14px 0 8px; }
+.tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--line-2); transition: width .3s ease, background .3s ease; }
+.tour-dots i.on { width: 16px; background: var(--ink); }
+.tour-btns { display: flex; align-items: center; gap: 8px; }
+.tour-btns span { flex: 1; }
+.tour-skip { border: none; background: none; color: var(--mute); font-size: 14px; font-weight: 600; padding: 10px 4px; }
+.tour-prev { border: 1.5px solid var(--line-2); background: none; color: var(--ink-2); border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 700; }
+.tour-next { border: none; background: var(--ink); color: var(--bg); border-radius: 12px; padding: 10px 18px; font-size: 14px; font-weight: 700; }
+body.sleepmode .tour-next { background: #2a130a; color: #c9733f; border: 1.5px solid #b8643a; }
+body.sleepmode .tour-hole::after { border-color: rgba(201,115,63,.8); }
+/* "?" buttons that replay the guide of a screen */
+.help-btn { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--line-2); background: none; color: var(--mute); font-size: 14px; font-weight: 700; padding: 0; line-height: 1; flex-shrink: 0; font-family: var(--body); }
+.help-btn.icon-btn { width: 44px; height: 44px; border-radius: 14px; font-size: 19px; color: var(--ink-3); border-color: var(--line); background: var(--surface); }
+.help-btn.corner { position: absolute; top: 14px; right: 14px; }
+.modal, .sheet { position: relative; }
+/* "All the rules" window */
+.rules-link { width: 100%; margin-top: 12px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink-2); border-radius: 12px; padding: 12px 14px; font-size: 14.5px; font-weight: 700; text-align: left; }
+.modal.rules-modal { max-width: 480px; }
+.rules-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 4px; }
+.rule-cat { border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); }
+.rule-cat summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; font-weight: 700; font-size: 14.5px; cursor: pointer; list-style: none; }
+.rule-cat summary::-webkit-details-marker { display: none; }
+.rule-cat summary::after { content: '▾'; color: var(--mute); transition: transform .2s ease; }
+.rule-cat[open] summary::after { transform: rotate(180deg); }
+.rule-cat ul { margin: 0; padding: 0 14px 12px 30px; display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }

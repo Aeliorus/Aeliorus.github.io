@@ -3,7 +3,7 @@
 
   // ---------- constants ----------
   // state keys saved to localStorage (prefixed "ict_")
-  const KEYS = ['logs', 'archive', 'timers', 'view', 'unit', 'lang', 'durLink', 'useCons', 'useCountdown', 'cdMinutes', 'feedDefault', 'useNap', 'napMin', 'napMax', 'napLimit', 'napMorning', 'useFeedBar', 'feedMin', 'feedMax', 'feedLimit', 'routineAt', 'nightAt', 'feedCutoff', 'useRgo'];
+  const KEYS = ['logs', 'archive', 'timers', 'view', 'unit', 'lang', 'durLink', 'useCons', 'useCountdown', 'cdMinutes', 'feedDefault', 'useNap', 'napMin', 'napMax', 'napLimit', 'napMorning', 'useFeedBar', 'feedMin', 'feedMax', 'feedLimit', 'routineAt', 'nightAt', 'feedCutoff', 'useRgo', 'guidesSeen', 'guidesAgain'];
   const THEME = {
     sleep: { c: '#8b93ff', ink: '#16122a', tx: '#aab1ff', shadow: '#4f55b8', dim: 'rgba(139,147,255,.4)', emoji: '🌙' },
     eat: { c: '#ffb14e', ink: '#2e1c08', tx: '#ffc06a', shadow: '#b87a2b', dim: 'rgba(255,177,78,.42)', emoji: '🍼' },
@@ -438,6 +438,9 @@
     napLimit: loadJson('napLimit', NUM_FIELDS.napLimit.def),
     napMorning: loadJson('napMorning', NUM_FIELDS.napMorning.def),
     useRgo: loadJson('useRgo', false),            // reflux (RGO) milestone on the feed bar, off by default
+    guidesSeen: (() => { const g = loadJson('guidesSeen', []); return Array.isArray(g) ? g.filter(x => typeof x === 'string') : []; })(),   // guides already shown
+    guidesAgain: loadJson('guidesAgain', false) === true,   // setting: replay the guides at the next opening of each screen
+    tour: null, tourHold: null, rulesOpen: false,
     useFeedBar: loadJson('useFeedBar', true),     // "best time for a feed" bar on the home screen
     feedMin: loadJson('feedMin', NUM_FIELDS.feedMin.def),
     feedMax: loadJson('feedMax', NUM_FIELDS.feedMax.def),
@@ -1452,6 +1455,10 @@
     cancelObs: () => upd({ obsPicker: false }),
     obsKind: logObsKind,
     cancelObsForm: () => upd({ obsForm: null }),
+    guide: (v) => { if (GUIDES[v]) upd({ tour: { key: v, i: 0, dir: 1 } }); },
+    toggleGuides: () => (state.guidesAgain ? set({ guidesAgain: false, guidesSeen: [...GUIDE_KEYS], tourHold: null }) : set({ guidesAgain: true, guidesSeen: [], tourHold: guideKey() })),
+    openRules: () => upd({ rulesOpen: true }),
+    closeRules: () => upd({ rulesOpen: false }),
     saveObsForm,
     obsVax: (v) => { const [sc, k] = splitV(v), src = obsSrc(sc), vx = vaxOf(k); patchObs(sc, { vax: k, vaxBrand: vx && vx.brands.includes(src.vaxBrand) ? src.vaxBrand : '' }); render(); },
     obsBrand: (v) => { const [sc, b] = splitV(v); patchObs(sc, { vaxBrand: obsSrc(sc).vaxBrand === b ? '' : b }); render(); },
@@ -2030,7 +2037,7 @@
     const col = (type) => m.items.filter(i => i.type === type).map(block).join('');
     const nowLine = m.now >= m.axisStart && m.now <= m.axisEnd ? `<div class="plan-now" style="top:${y(m.now)}px"><span>${clockTime(m.now)}</span></div>` : '';
     return `<div class="full graphs"><div class="full-in">
-      ${pageBar(l.planTitle)}
+      ${pageBar(l.planTitle, '', 'plan')}
       <div class="plan-legend"><span><i class="lg-sleep"></i>${l.planSleep}</span><span><i class="lg-eat"></i>${l.planEat}</span><span><i class="lg-pred"></i>${l.planPredLegend}</span></div>
       <div class="plan-heads"><span></span><span>🌙 ${l.planSleep}</span><span>🍼 ${l.planEat}</span></div>
       <div class="plan" style="height:${y(m.axisEnd)}px">
@@ -2142,6 +2149,7 @@
           <div class="counts">${counts}</div>
         </div>
         <div class="head-tools">
+          ${helpBtn('home', 'icon-btn')}
           <button class="icon-btn stats-btn" aria-label="${esc(l.trends)}" ${attr('openGraphs')}>
             <span style="height:9px;background:${THEME.sleep.c}"></span><span style="height:16px;background:${THEME.eat.c}"></span><span style="height:12px;background:${THEME.poop.c}"></span>
           </button>
@@ -2279,7 +2287,7 @@
     const sizes = POOP_SIZES.map((k, i) => [k, `${20 + i * 8}px`]);
     const kinds = [['color', l.anomColorBtn], ['blood', l.anomBloodBtn], ['other', l.anomOtherBtn]];
     return modal(`
-      <div class="modal-title">${l.howBig}</div>
+      ${helpBtn('poop', 'corner')}<div class="modal-title">${l.howBig}</div>
       <div class="sizes${state.poopSel.size ? ' has-sel' : ''}">${sizes.map(([k, fs]) => `<button class="size-btn${state.poopSel.size === k ? ' on' : ''}" aria-pressed="${state.poopSel.size === k}" ${attr('poopSize', k)}><span style="font-size:${fs}">💩</span><span>${l[k]}</span></button>`).join('')}</div>
       ${state.useCons ? `<div class="modal-sub">${l.consistency}</div>
       <div class="cons-row">${CONSISTENCIES.map(c => `<button class="cons-btn${state.poopSel.consistency === c.key ? ' on' : ''}" aria-pressed="${state.poopSel.consistency === c.key}" ${attr('poopCons', c.key)}><span>${c.emoji}</span>${esc(fr() ? c.fr : c.en)}</button>`).join('')}</div>` : ''}
@@ -2296,7 +2304,7 @@
     const l = L();
     return `<div class="scrim sheet-wrap" data-a="cancelObs" data-self="1">
       <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(l.obsWhat)}">
-        <div class="grabber"></div>
+        <div class="grabber"></div>${helpBtn('obs', 'corner')}
         <div class="modal-title">${l.obsWhat}</div>
         <div class="hint">${l.obsHint}</div>
         <div class="obs-die">${OBS_PICK.map(k => `<button class="obs-item" ${attr('obsKind', k.key)}><span class="em">${k.emoji}</span><span class="lb">${esc(fr() ? k.fr : k.en)}</span></button>`).join('')}</div>
@@ -2525,7 +2533,7 @@
     return `<div class="full"><div class="full-in sleepn">
       <div class="bar dimmable">
         <button class="back" ${attr('goHome')}>‹ ${l.menu}</button>
-        <div class="mid"><span class="em">🌙</span>${l.sleepingNow}</div>
+        <div class="mid"><span class="em">🌙</span>${l.sleepingNow}${helpBtn('sleep')}</div>
         <button class="discard" ${attr('cancelTimer')}>${l.discard}</button>
       </div>
       ${otherChip}
@@ -2613,7 +2621,7 @@
     return `<div class="full"><div class="full-in${isSleep ? ' sleepc' : ''}" style="${themeVars(th)}">
       <div class="bar dimmable">
         <button class="back" ${attr('goHome')}>‹ ${l.menu}</button>
-        <div class="mid"><span class="em">${th.emoji}</span>${isEat ? l.feeding : l.sleepingNow}</div>
+        <div class="mid"><span class="em">${th.emoji}</span>${isEat ? l.feeding : l.sleepingNow}${isEat ? helpBtn(a.solid ? 'solid' : a.breast ? 'breast' : 'bottle') : ''}</div>
         <button class="discard" ${attr('cancelTimer')}>${l.discard}</button>
       </div>
       ${otherChip}
@@ -2837,7 +2845,7 @@
       <div class="bar-labels">${c.bars.map(b => `<span class="${b.isToday ? 'today' : ''}">${esc(b.label)}</span>`).join('')}</div>
       <div class="tap-hint">${l.tapDay}</div>`;
     return `<div class="full graphs"><div class="full-in">
-      <div class="bar"><button class="back" ${attr('closeGraphs')}>‹ ${l.back}</button><div class="mid">${l.trends}</div><span style="width:54px"></span></div>
+      <div class="bar"><button class="back" ${attr('closeGraphs')}>‹ ${l.back}</button><div class="mid">${l.trends}${helpBtn('graphs')}</div><span style="width:54px"></span></div>
       <div class="tabs">${tab('sleep', l.mSleep)}${tab('eat', l.mEat)}${tab('poop', l.mPoop)}</div>
       <div class="panel summary"><div class="ph">${c.heading}</div>
         <div class="big-row" style="--c:${th.c}"><span class="big">${c.big}</span><span class="big-unit">${c.unit}</span></div>
@@ -2850,12 +2858,12 @@
   };
 
   // right: an optional small button (the import icon on the settings page)
-  const pageBar = (title, right) => `<div class="bar"><button class="back" ${attr('closePage')}>‹ ${L().back}</button><div class="mid">${title}</div>${right || '<span style="width:54px"></span>'}</div>`;
+  const pageBar = (title, right, guide) => `<div class="bar"><button class="back" ${attr('closePage')}>‹ ${L().back}</button><div class="mid">${title}${guide ? helpBtn(guide) : ''}</div>${right || '<span style="width:54px"></span>'}</div>`;
 
   const archiveHtml = () => {
     const l = L();
     return `<div class="full graphs"><div class="full-in">
-      ${pageBar(l.archive)}
+      ${pageBar(l.archive, '', 'archive')}
       <div style="margin-top:6px"></div>
       ${allEntriesHtml() || `<div class="panel plain"><div class="no-data s">${l.noEntry}</div></div>`}
     </div></div>`;
@@ -2880,7 +2888,7 @@
           <div class="num-ctl"><button aria-label="−${f.step} min" ${attr('numBump', `${key}:${-f.step}`)}>−</button><input type="number" inputmode="numeric" min="${f.min}" max="${f.max}" data-i="num_${key}" id="num_${key}" value="${state[key]}" aria-label="${esc(label)}"><button aria-label="+${f.step} min" ${attr('numBump', `${key}:${f.step}`)}>+</button></div><span>min</span></div>`;
     };
     return `<div class="full graphs"><div class="full-in">
-      ${pageBar(l.settings, `<button class="bar-icon" aria-label="${esc(l.importBtn)}" title="${esc(l.importBtn)}" ${attr('openImport')}>${ICON.import}</button>`)}
+      ${pageBar(l.settings, `<button class="bar-icon" aria-label="${esc(l.importBtn)}" title="${esc(l.importBtn)}" ${attr('openImport')}>${ICON.import}</button>`, 'settings')}
       <div class="panel plain set-card"><div class="set-title">${l.language}</div>${seg([['en', 'English'], ['fr', 'Français']], state.lang, 'setLang')}</div>
       <div class="panel plain set-card"><div class="set-title">${l.volumeUnit}</div>${seg([['ml', 'ml'], ['oz', 'oz']], state.unit, 'setUnit')}</div>
       <div class="panel plain set-card"><div class="set-title">${l.feedDefault}</div>${seg([['bottle', `🍼 ${l.bottle}`], ['breast', `🤱 ${l.breastfeeding}`]], state.feedDefault, 'setFeedDefault')}<div class="set-help">${l.feedDefaultHelp}</div></div>
@@ -2895,6 +2903,7 @@
         <div class="set-help">${l.routineHelp}</div>
         ${timeRow('routineAt', l.routineAt)}${timeRow('nightAt', l.nightAt)}${timeRow('feedCutoff', l.feedCutoff)}
       </div>
+      ${toggleCard(gt().setTitle, 'guidesAgain', 'toggleGuides', gt().setHelp, `<button class="rules-link" ${attr('openRules')}>${gt().rulesLink}</button>`)}
     </div></div>`;
   };
 
@@ -2919,18 +2928,19 @@
   let navStack = [];          // levels above the home screen: { view, overlay }
   let navPending = [];        // entries to push once a programmatic "back" has finished
   let navPopping = false;     // a programmatic "back" is under way
-  const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.obsForm || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen || (state.posEdit && state.view === state.posEdit.type) || state.resumePrompt != null || !!state.fillPrompt);
-  const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, obsForm: null, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null, posEdit: null, resumePrompt: null, fillPrompt: null, fillSide: null });
+  const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.obsForm || state.rulesOpen || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen || (state.posEdit && state.view === state.posEdit.type) || state.resumePrompt != null || !!state.fillPrompt);
+  const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, obsForm: null, rulesOpen: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null, posEdit: null, resumePrompt: null, fillPrompt: null, fillSide: null });
   const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan'].includes(v) || ((v === 'sleep' || v === 'eat') && !!state.timers[v]);
-  const sameLevel = (a, b) => a.view === b.view && !!a.overlay === !!b.overlay && !!a.day === !!b.day && !!a.sub === !!b.sub;
+  const sameLevel = (a, b) => a.view === b.view && !!a.overlay === !!b.overlay && !!a.day === !!b.day && !!a.sub === !!b.sub && !!a.tour === !!b.tour;
   // the history the current screen needs: pages, then the one-day view of the trends, then a popup,
   // then the warning opened from the edit window (back closes only the warning)
   const navWanted = () => {
-    const v = state.view, base = navStack.filter(l => !l.overlay && !l.day);
+    const v = state.view, base = navStack.filter(l => !l.overlay && !l.day && !l.tour);
     let pages = v === 'home' ? [] : base.length && base[base.length - 1].view === v ? base : [...base, { view: v }];
     if (v === 'graphs' && state.selectedDay != null) pages = [...pages, { view: v, day: true }];
     if (overlayOpen()) pages = [...pages, { view: v, overlay: true }];
     if (state.mismatchPrompt && state.editDraft) pages = [...pages, { view: v, overlay: true, sub: true }];
+    if (state.tour) pages = [...pages, { view: v, tour: true }];
     return pages;
   };
   const pushLevels = (levels) => levels.forEach(l => { navStack.push(l); try { history.pushState({ depth: navStack.length }, ''); } catch (e) {} });
@@ -2955,7 +2965,8 @@
     const prevTop = navStack[navStack.length - 1];
     navStack = navStack.slice(0, Math.min(n, navStack.length));
     const top = navStack[navStack.length - 1];
-    if (prevTop && prevTop.overlay && !(top && top.overlay)) closeOverlays();
+    if (prevTop && prevTop.tour && !(top && top.tour)) finishTour();   // back closes only the guide
+    else if (prevTop && prevTop.overlay && !(top && top.overlay)) closeOverlays();
     else if (prevTop && prevTop.sub && !(top && top.sub)) state.mismatchPrompt = false;   // back to the edit window
     if (state.selectedDay != null && !navStack.some(l => l.day)) state.selectedDay = null;   // back to the 7 days
     const view = top ? top.view : 'home';
@@ -2966,11 +2977,429 @@
 
   // ---------- render ----------
   const root = document.getElementById('app');
+  // ---------- guides (animated tour of each module on its first opening) and rules ----------
+  // Texts are [French, English]. Keep GUIDES and RULES up to date with every change of the app.
+  const tx = (p) => (fr() ? p[0] : p[1]);
+  const GT = {
+    fr: { next: 'Suivant', prev: 'Précédent', skip: 'Passer', done: 'Terminer', remember: 'À retenir', help: 'Revoir le guide de cet écran',
+      setTitle: 'Guides d’utilisation', setHelp: 'Activé : chaque guide se relance à la prochaine ouverture de son écran, une fois. L’interrupteur se désactive tout seul quand tous les guides ont été revus. Le bouton ? de chaque écran relance son guide à tout moment.',
+      rulesLink: '📖 Toutes les règles de l’application', rulesTitle: 'Règles de l’application', rulesSub: 'Touchez une catégorie pour la déplier.', close: 'Fermer' },
+    en: { next: 'Next', prev: 'Back', skip: 'Skip', done: 'Done', remember: 'Good to know', help: 'Replay this screen’s guide',
+      setTitle: 'User guides', setHelp: 'On: each guide plays again the next time its screen opens, once. The switch turns itself off when every guide has been seen again. The ? button of each screen replays its guide at any time.',
+      rulesLink: '📖 All the rules of the app', rulesTitle: 'Rules of the app', rulesSub: 'Tap a category to open it.', close: 'Close' }
+  };
+  const gt = () => GT[state.lang] || GT.en;
+
+  // every rule of the app, by category (also shown at the end of the guides)
+  const RULES = [
+    { key: 'home', t: ['Accueil', 'Home'], r: [
+      ['Quatre cartes : Dodo, Repas, Caca, Santé. Chaque carte montre sa dernière entrée ; « +N entrées » la déplie (avec Copier et Effacer).', 'Four cards: Sleep, Feed, Poop, Health. Each card shows its last entry; “+N entries” opens it (with Copy and Clear).'],
+      ['Les compteurs en haut donnent le nombre d’entrées de chaque carte sur l’accueil.', 'The counters at the top give the number of entries of each card on the home screen.'],
+      ['Sur une entrée : ✎ pour la modifier, glisser vers la droite pour la retirer de l’accueil (elle reste dans les Archives).', 'On an entry: ✎ to edit it, swipe right to take it off the home screen (it stays in the Archive).'],
+      ['Dodo et repas sont indépendants et peuvent tourner en même temps. Lancer l’un pendant que l’autre tourne propose : arrêter l’autre, garder les deux ou annuler.', 'Sleep and feed are independent and can run together. Starting one while the other runs offers: stop the other, keep both, or cancel.'],
+      ['Un chrono continue quand on revient à l’accueil ; sa carte affiche le temps en cours et un toucher ramène au chrono.', 'A timer keeps running on the home screen; its card shows the running time and a tap brings the timer back.'],
+      ['Enregistrer une entrée n’écrit rien dans le presse-papiers ; le message dit seulement « … enregistré ✓ ».', 'Saving an entry writes nothing to the clipboard; the message only says “… saved ✓”.']
+    ] },
+    { key: 'timers', t: ['Chronos', 'Timers'], r: [
+      ['Heure de départ : − la recule et allonge le temps mesuré ; + l’avance et le raccourcit. Elle ne dépasse jamais « maintenant » et le temps ne devient jamais négatif.', 'Start time: − moves it earlier and lengthens the time; + moves it later and shortens it. It never passes “now” and the time never goes below zero.'],
+      ['Timer (biberon seulement) : change seulement le temps affiché, l’heure de départ ne bouge pas.', 'Timer (bottle only): changes only the time shown, the start time does not move.'],
+      ['Allaitement et dodo : pas de Timer ; l’heure de départ suit le sein ou la ligne en cours.', 'Breastfeed and sleep: no Timer; the start time follows the current side or line.'],
+      ['Correction de 10 s : un changement (type de dodo, état, sein) fait moins de 10 s après le précédent le remplace au lieu d’ajouter une ligne.', '10-second fix: a change (sleep type, state, side) made less than 10 s after the previous one replaces it instead of adding a line.'],
+      ['Bouton ↩ : annule le dernier changement (un seul à la fois) ; la ligne d’avant revient et continue.', '↩ button: undoes the last change (one at a time); the line before comes back and keeps going.'],
+      ['Aucune ligne ne descend sous 0 min : un décalage s’arrête là.', 'No line goes below 0 min: a move stops there.'],
+      ['Abandonner jette le chrono sans rien enregistrer.', 'Discard throws the timer away without saving anything.']
+    ] },
+    { key: 'resume', t: ['Reprendre un chrono', 'Resuming a timer'], r: [
+      ['Une entrée arrêtée depuis moins de 20 min peut être reprise (compté depuis la vraie heure d’arrêt).', 'An entry stopped less than 20 min ago can be resumed (counted from the real stop time).'],
+      ['Repas : il repart directement avec son temps. Dodo : une fenêtre propose d’ajouter le temps écoulé depuis l’arrêt, de reprendre sans ce temps, ou d’annuler.', 'Feed: it restarts right away with its time. Sleep: a window offers to add the time since the stop, resume without it, or cancel.'],
+      ['Le dodo repris continue avec ses lignes : la dernière redevient la ligne en cours (type et état).', 'A resumed sleep keeps its lines: the last one becomes the current line again (type and state).'],
+      ['Si un autre dodo tourne, la fenêtre prévient qu’il sera abandonné sans être enregistré.', 'If another sleep is running, the window warns that it will be discarded without being saved.'],
+      ['Reprendre un allaitement reprend seulement ce sein ; l’autre reste enregistré à part.', 'Resuming a breastfeed resumes only that side; the other stays saved on its own.'],
+      ['Une diversification, un caca ou un événement de santé ne se reprennent pas.', 'Solid food, poops and health events cannot be resumed.']
+    ] },
+    { key: 'screen', t: ['Écran', 'Screen'], r: [
+      ['L’écran reste allumé pendant un chrono ou un compte à rebours, tant que l’appli est au premier plan.', 'The screen stays on during a timer or a countdown while the app is in front.'],
+      ['Après 10 s sans toucher (chrono repas ou dodo, compte à rebours), tout s’assombrit sauf le temps. La vraie luminosité du téléphone ne change pas.', 'After 10 s without touch (feed or sleep timer, countdown), everything dims except the time. The phone’s real brightness does not change.'],
+      ['Page Dodo : l’écran devient noir, seul le chrono reste visible, très pâle, et le premier toucher rallume seulement (aucun bouton n’est appuyé).', 'Sleep page: the screen turns black, only a very faint timer stays, and the first touch only wakes the screen (no button is pressed).'],
+      ['Repas : le toucher rallume et appuie aussi sur le bouton touché.', 'Feed: the touch wakes the screen and also presses the button touched.'],
+      ['Page Dodo : couleurs ambre et rouge très sombre, pour une lumière douce dans la chambre.', 'Sleep page: amber and very dark red colours, for a soft light in the bedroom.']
+    ] },
+    { key: 'sleep', t: ['Dodo et endormissement', 'Sleep and falling asleep'], r: [
+      ['Une seule page et une seule entrée : tout ce qui se passe entre Lancer et Stop.', 'One page and one entry: everything between Start and Stop.'],
+      ['Chaque ligne a un état (💤 Dodo = bébé dort, 👀 Endormissement = bébé est réveillé), un type et une heure de départ.', 'Each line has a state (💤 Sleep = baby sleeps, 👀 Falling asleep = baby is awake), a type and a start time.'],
+      ['Le type est obligatoire pour lancer. L’interrupteur est sur Endormissement à l’ouverture de la page.', 'A type is required to start. The switch is on Falling asleep when the page opens.'],
+      ['Changer de type ou basculer l’interrupteur pendant le chrono crée une nouvelle ligne à ce moment-là.', 'Changing the type or the switch while the timer runs starts a new line at that moment.'],
+      ['Hiérarchie : Au sein > Bras = Portage > Couché. Descendre passe en Dodo, remonter passe en Endormissement, même niveau ne change pas l’état.', 'Hierarchy: At the breast > In arms = Carrier > In bed. Going down switches to Sleep, going up to Falling asleep, the same level keeps the state.'],
+      ['La somme des lignes est toujours égale à la durée du chrono.', 'The lines always add up to the length of the timer.'],
+      ['−5 / +5 et −1 / +1 autour de l’heure déplacent le début de la ligne en cours ; la ligne d’avant s’ajuste. Avec une seule ligne, c’est le début du chrono qui bouge.', '−5 / +5 and −1 / +1 around the time move the start of the current line; the line before adjusts. With a single line, the start of the timer moves.'],
+      ['Fenêtre d’une ligne (toucher son heure) : type, état, heure de départ, durée (la ligne suivante s’ajuste), suppression (son temps va à la ligne d’avant, à la suivante, ou est retiré du total).', 'Window of a line (tap its time): type, state, start time, length (the next line adjusts), delete (its time goes to the line before, the next one, or is removed).'],
+      ['La durée d’un dodo (accueil, archives, statistiques, Excel, frise) est le total des lignes Dodo seulement.', 'The length of a sleep (home, archive, statistics, Excel, day plan) is the total of its Sleep lines only.'],
+      ['« Dodo total » : temps en Dodo du chrono en cours. « Série commencée depuis » : depuis le début du premier dodo consécutif (5 min d’écart au plus).', '“Total sleep”: time asleep in the running timer. “Series started”: since the start of the first sleep in a row (5 min apart at most).'],
+      ['De 19h30 à 6h00, un nouveau dodo démarre sur « Couché ».', 'From 7:30 PM to 6:00 AM, a new sleep starts on “In bed”.'],
+      ['Dans ✎, chaque ligne a son état, son type et ses minutes.', 'In ✎, each line has its state, type and minutes.']
+    ] },
+    { key: 'countdown', t: ['Compte à rebours', 'Countdown'], r: [
+      ['Bouton « ⏳ Compte à rebours » avant le lancement (durée réglable dans les paramètres, 15 min par défaut, de 1 à 180).', '“⏳ Countdown” button before the start (length in the settings, 15 min by default, 1 to 180).'],
+      ['À la fin, le dodo démarre avec l’heure de fin comme heure de départ : la durée est exacte.', 'At the end, the sleep starts with the end time as its start time: the length is exact.'],
+      ['Téléphone verrouillé, rien ne sonne ni ne démarre ; le dodo est lancé à la réouverture, avec la bonne heure. Au premier plan, le téléphone vibre à la fin.', 'With the phone locked nothing rings or starts; the sleep is started on reopening, with the right time. In front, the phone vibrates at the end.'],
+      ['« Lancer maintenant » démarre tout de suite ; « Annuler » arrête le compte à rebours.', '“Start now” starts right away; “Cancel” stops the countdown.']
+    ] },
+    { key: 'feed', t: ['Repas', 'Feeds'], r: [
+      ['Trois modes : biberon, allaitement, diversification (ce dernier seulement avant le lancement).', 'Three modes: bottle, breastfeed, solid food (the last one only before the start).'],
+      ['Le type de repas par défaut (biberon ou allaitement) se règle dans les paramètres.', 'The default feed type (bottle or breastfeed) is set in the settings.'],
+      ['Changer de mode remet le volume à zéro. Avant le lancement, le volume de chaque mode est gardé en mémoire ; une fois lancé, il est oublié.', 'Changing mode resets the volume. Before the start, each mode keeps its volume; once started, it is forgotten.'],
+      ['Biberon : volume tapé ou par boutons (en-cas 20 à 80 ml, biberons 100 à 200 ml, ajustements ±5 et ±10).', 'Bottle: volume typed or with buttons (snack 20 to 80 ml, bottles 100 to 200 ml, ±5 and ±10 adjustments).'],
+      ['Changer l’unité (ml / oz) convertit le volume en cours (arrondi à 0,5 oz).', 'Changing the unit (ml / oz) converts the current volume (rounded to 0.5 oz).'],
+      ['Bouton 🩺 Santé : noter un événement de santé sans quitter le chrono.', '🩺 Health button: log a health event without leaving the timer.']
+    ] },
+    { key: 'breast', t: ['Allaitement', 'Breastfeeding'], r: [
+      ['Aucun sein n’est présélectionné. Arrêter sans sein choisi ouvre une fenêtre qui oblige à choisir.', 'No side is preselected. Stopping without a side opens a window that asks for one.'],
+      ['Toucher l’autre sein pendant le chrono commence une nouvelle ligne ; une ligne par sein, jamais plus de deux.', 'Tapping the other side while the timer runs starts a new line; one line per side, never more than two.'],
+      ['Revenir sur un sein déjà pris reprend sa ligne, qui passe en dernier. Ex. : Gauche 8 min → Droit 6 min → Gauche 5 min donne Droit 6 min puis Gauche 13 min.', 'Going back to a side already used resumes its line, which moves last. E.g. Left 8 min → Right 6 min → Left 5 min gives Right 6 min then Left 13 min.'],
+      ['Gros chrono : tout le temps passé sur le sein en cours. Début : première prise de ce sein.', 'Big timer: all the time on the current side. Start: the first time on that side.'],
+      ['Chaque ligne montre son volume ; « — ml » veut dire que l’écart n’est pas encore connu.', 'Each line shows its volume; “— ml” means the gap is not known yet.'],
+      ['Fenêtre d’un sein (toucher son heure) : heure de départ, durée (jusqu’à 0 min pour le sein en cours), volume, suppression (vers l’autre sein ou retiré du total). On ne peut pas y changer le sein.', 'Window of a side (tap its time): start time, length (down to 0 min for the current side), volume, delete (to the other side or removed). The side itself cannot be changed there.'],
+      ['À l’enregistrement, chaque sein devient un allaitement à part (deux repas dans les statistiques).', 'When saved, each side becomes a breastfeed of its own (two feeds in the statistics).'],
+      ['Passer au biberon pendant le chrono efface les lignes et les volumes des seins.', 'Switching to bottle while the timer runs clears the sides and their volumes.']
+    ] },
+    { key: 'breastQty', t: ['Quantité par défaut de l’allaitement', 'Default breastfeed amount'], r: [
+      ['Calculée si rien n’a été tapé pour ce sein ; une quantité tapée à la main est toujours gardée.', 'Computed when nothing was typed for that side; an amount typed by hand is always kept.'],
+      ['Écart : de la fin du dernier allaitement au même sein jusqu’au début de la ligne. Seules les minutes entières comptent.', 'Gap: from the end of the last breastfeed on the same side to the start of the line. Only whole minutes count.'],
+      ['5h30 ou plus : 3 min ou moins 40 ml ; 4-5 : 60 ; 6-7 : 80 ; 8-9 : 100 ; 10-11 : 120 ; 12-13 : 140 ; 14 et plus : 160 ml.', '5h30 or more: 3 min or less 40 ml; 4-5: 60; 6-7: 80; 8-9: 100; 10-11: 120; 12-13: 140; 14 and more: 160 ml.'],
+      ['2h à 5h30 : 3 min ou moins 20 ml ; 4-5 : 40 ; 6-7 : 60 ; 8-9 : 80 ; 10-11 : 100 ; 12-13 : 120 ; 14 et plus : 140 ml ; 16 min et plus au sein droit : 160 ml.', '2h to 5h30: 3 min or less 20 ml; 4-5: 40; 6-7: 60; 8-9: 80; 10-11: 100; 12-13: 120; 14 and more: 140 ml; 16 min and more on the right side: 160 ml.'],
+      ['Moins de 2h : 5 min ou moins 20 ml ; 6-7 : 40 ; 8-9 : 60 ; 10-11 : 80 ; 12 et plus : 100 ml.', 'Under 2h: 5 min or less 20 ml; 6-7: 40; 8-9: 60; 10-11: 80; 12 and more: 100 ml.'],
+      ['Aucun allaitement avant sur ce sein : à l’arrêt, une fenêtre demande l’écart (moins de 2h, 2h à 5h30, 5h30 ou plus, ne rien remplir).', 'No earlier breastfeed on that side: on stop, a window asks for the gap (under 2h, 2h to 5h30, 5h30 or more, leave empty).'],
+      ['Toujours enregistrée en ml. Dans ✎, elle se recalcule quand on change la durée, le début, la fin ou le sein, sauf si elle a été tapée à la main.', 'Always saved in ml. In ✎ it is computed again when the length, start, end or side changes, unless it was typed by hand.']
+    ] },
+    { key: 'solid', t: ['Diversification', 'Solid food'], r: [
+      ['Pas de chrono : l’heure est celle du toucher sur « Valider le repas » (modifiable ensuite).', 'No timer: the time is when “Save meal” is tapped (it can be edited later).'],
+      ['Une ligne par aliment (deux par défaut, « + Ajouter un aliment »), avec une quantité libre facultative.', 'One line per food (two by default, “+ Add a food”), with an optional free amount.'],
+      ['En tapant, jusqu’à 6 propositions (environ 200 aliments, plus ceux déjà saisis) ; un aliment absent de la liste se tape librement.', 'While typing, up to 6 suggestions (about 200 foods, plus those already typed); a food not in the list can be typed freely.'],
+      ['Les 3 derniers repas différents sont proposés en tête ; un toucher remplit les lignes.', 'The last 3 different meals are offered at the top; a tap fills the lines.'],
+      ['Il faut au moins un aliment ; les lignes vides sont ignorées.', 'At least one food is needed; empty lines are ignored.'],
+      ['Une diversification n’entre ni dans la barre des repas, ni dans la frise, ni dans les graphiques, et ne se reprend pas.', 'Solid food is not part of the feed bar, the day plan or the charts, and cannot be resumed.']
+    ] },
+    { key: 'poop', t: ['Cacas', 'Poops'], r: [
+      ['Taille (petit, moyen, gros, très gros) et consistance (liquide, purée, solide), toutes deux facultatives.', 'Size (small, medium, large, XL) and consistency (liquid, mushy, solid), both optional.'],
+      ['Toucher une seconde fois un choix le retire.', 'Tapping a choice again removes it.'],
+      ['La consistance peut être désactivée dans les paramètres ; celles déjà saisies sont gardées.', 'Consistency can be turned off in the settings; those already saved are kept.'],
+      ['Anomalie : couleur, sang ou autre (avec précision).', 'Anomaly: colour, blood or other (with details).'],
+      ['Enregistré à l’heure du toucher sur Valider.', 'Saved at the time Confirm is tapped.']
+    ] },
+    { key: 'health', t: ['Santé', 'Health'], r: [
+      ['Régurgitation (lait, bébé RGO) et Toux : un toucher enregistre à l’heure actuelle.', 'Spit-up (milk, reflux baby) and Cough: one tap logs it at the current time.'],
+      ['Vaccin : choix dans le calendrier vaccinal français 2026 (obligatoires, puis recommandés), puis nom commercial et dose facultatifs. Le vaccin est obligatoire pour enregistrer.', 'Vaccine: pick from the 2026 French schedule (mandatory, then recommended), then optional brand and dose. The vaccine is required to save.'],
+      ['Médicament : propositions en tapant, ou n’importe quel nom ; quantité libre facultative ; les 3 derniers médicaments sont proposés en tête.', 'Medicine: suggestions while typing, or any name; optional free amount; the last 3 medicines are offered at the top.'],
+      ['Fièvre : température en °C facultative, entre 34 et 43 °C.', 'Fever: optional temperature in °C, between 34 and 43 °C.'],
+      ['Vomi (nourriture digérée, maladie…) : taille petit, moyen ou gros, facultative. À ne pas confondre avec la régurgitation.', 'Vomit (digested food, illness…): size small, medium or large, optional. Not the same as spit-up.'],
+      ['Les anciennes remarques (pleurs, grimaces, hoquet, réveil en pleurs) restent affichées mais ne sont plus proposées.', 'Old notes (crying, grimacing, hiccups, woke up crying) are still shown but no longer offered.']
+    ] },
+    { key: 'edit', t: ['Modifier une entrée', 'Editing an entry'], r: [
+      ['✎ ouvre la fenêtre de modification : date, heure, durée (boutons ±1 et ±5 min) et les détails de l’entrée.', '✎ opens the edit window: date, time, length (±1 and ±5 min buttons) and the details of the entry.'],
+      ['« La durée modifie l’heure de fin » (réglage, actif par défaut). Désactivé : si début + durée ne correspondent plus à la fin, une fenêtre propose de continuer ou d’enregistrer tel quel.', '“Length changes the end time” (setting, on by default). Off: if start + length no longer match the end, a window offers to keep editing or save as is.'],
+      ['Changer le type d’un événement de santé ne garde que les détails du nouveau type.', 'Changing the type of a health event keeps only the details of the new type.'],
+      ['Dans les paramètres, un nombre hors limites est ignoré et reprend la dernière valeur valide.', 'In the settings, a number out of range is ignored and goes back to the last valid value.']
+    ] },
+    { key: 'archive', t: ['Archiver, supprimer', 'Archiving, deleting'], r: [
+      ['« Tout archiver », « Effacer » (par carte) et glisser une entrée vers la droite retirent les entrées de l’accueil seulement.', '“Archive all”, “Clear” (per card) and swiping an entry right only take entries off the home screen.'],
+      ['Elles restent dans les Archives, qui alimentent les statistiques et la frise.', 'They stay in the Archive, which feeds the statistics and the day plan.'],
+      ['La suppression définitive se fait dans les Archives (bouton ×), entrée par entrée.', 'Deleting for good is done in the Archive (× button), one entry at a time.'],
+      ['Archives : filtres par type et tri (récentes ou anciennes d’abord).', 'Archive: filters by type and sort order (newest or oldest first).']
+    ] },
+    { key: 'gauges', t: ['Barres « moment idéal »', '“Best time” bars'], r: [
+      ['Barre dodo : temps depuis la fin de la dernière ligne Dodo. Barre repas : temps depuis la fin du dernier repas.', 'Sleep bar: time since the end of the last Sleep line. Feed bar: time since the end of the last feed.'],
+      ['Zones : grise (trop tôt), verte (c’est le moment), orange (il est temps), rouge (limite dépassée).', 'Zones: grey (too early), green (right time), orange (about time), red (past the limit).'],
+      ['Sieste courte : si le temps de dodo de la dernière série est de 35 min ou moins, chaque jalon est raccourci de 15 min.', 'Short nap: if the sleep time of the last series is 35 min or less, each milestone is 15 min shorter.'],
+      ['Allongement du matin (réglage) : après le dodo de nuit (série commencée après l’heure « Dodo de nuit » ou avant 6h, finie avant midi), chaque jalon est allongé d’autant.', 'Morning extra (setting): after the night sleep (series started after the “night sleep” time or before 6 AM, ended before noon), each milestone is longer by that much.'],
+      ['Pendant un chrono, la barre indique « Bébé dort » ou « Bébé mange ».', 'While a timer runs, the bar says “Baby is sleeping” or “Baby is eating”.'],
+      ['Jalon RGO (réglage) : repère à 50 min après le repas, « Tenir bébé droit » puis « TummyTime OK ».', 'Reflux milestone (setting): mark 50 min after the feed, “Keep baby upright” then “Tummy time OK”.'],
+      ['Chaque barre se désactive dans les paramètres ; sans barre, le cadre disparaît.', 'Each bar can be turned off in the settings; with none, the frame disappears.']
+    ] },
+    { key: 'plan', t: ['Scénario de la journée', 'Day plan'], r: [
+      ['S’ouvre en touchant le cadre des barres. Colonne Dodo et colonne Repas ; la ligne rouge marque maintenant.', 'Opens by tapping the bars frame. Sleep column and Feed column; the red line marks now.'],
+      ['Réel en couleurs pleines (endormissement en gris) ; prévu en gris et pointillés.', 'Real in full colours (falling asleep in grey); planned in grey with dotted lines.'],
+      ['Début : fin du dodo de nuit ; fin : une heure après l’heure du dodo de nuit.', 'Start: end of the night sleep; end: one hour after the night sleep time.'],
+      ['Prévision : au milieu de la zone verte après la fin du précédent, avec la durée moyenne des 14 derniers jours à ± 1 h.', 'Forecast: in the middle of the green zone after the previous one ends, with the average length of the last 14 days at ± 1 h.'],
+      ['Rien de prévu qui chevauche la routine du soir ou le dodo de nuit ; aucun repas prévu après « Dernier repas hors routine ».', 'Nothing planned over the evening routine or the night sleep; no feed planned after “Last feed outside routine”.'],
+      ['Un repas prévu pendant un dodo est décalé juste après.', 'A feed planned during a sleep moves right after it.']
+    ] },
+    { key: 'stats', t: ['Statistiques', 'Statistics'], r: [
+      ['Barres des 7 derniers jours (sommeil, lait, cacas) ; toucher un jour affiche le détail sur 24 h.', 'Bars of the last 7 days (sleep, milk, poops); tap a day for its 24-hour detail.'],
+      ['Répartition par heure et durée / volume selon l’heure, sur 3 semaines.', 'Spread by hour and length / volume by time of day, over 3 weeks.'],
+      ['Sommeil : temps de dodo seulement. Allaitements : comptés en ml seulement s’ils ont un volume.', 'Sleep: time asleep only. Breastfeeds: counted in ml only when they have a volume.'],
+      ['La diversification n’apparaît pas dans les graphiques de repas. Les onces sont converties en ml.', 'Solid food is not in the feed charts. Ounces are converted to ml.']
+    ] },
+    { key: 'copy', t: ['Copies et export Excel', 'Copies and Excel export'], r: [
+      ['« Copier les données » : Les lire (texte lisible), Un autre téléphone (texte codé) ou Pour un tableur (Excel). Seules les entrées de l’accueil sont copiées.', '“Copy all data”: To read (plain text), Another phone (coded text) or For a spreadsheet (Excel). Only home-screen entries are copied.'],
+      ['Ordre : dodos, endormissements, repas, diversifications, cacas, santé ; du plus ancien au plus récent.', 'Order: sleeps, falling asleep, feeds, solid food, poops, health; oldest first.'],
+      ['Excel : une ligne par entrée, cases séparées par « ; », sans unités ; les cases vides sont gardées.', 'Excel: one line per entry, cells separated by “;”, no units; empty cells are kept.'],
+      ['Dodo : « Dodo 44min;31/12;10:00;11:00;EB10:00;DB10:06;… » (E / D = état, C / P / S / B = type, puis l’heure de départ).', 'Sleep: “Sleep 44min;31/12;10:00;11:00;EB10:00;DB10:06;…” (E / D = state, C / P / S / B = type, then the start time).']
+    ] },
+    { key: 'transfer', t: ['Transfert entre téléphones', 'Transfer between phones'], r: [
+      ['Téléphone A : Copier les données › Un autre téléphone, puis envoyer le message.', 'Phone A: Copy all data › Another phone, then send the message.'],
+      ['Téléphone B : Paramètres › icône d’import en haut à droite, coller tout le message, puis Importer.', 'Phone B: Settings › import icon at the top right, paste the whole message, then Import.'],
+      ['Seules les entrées de l’accueil sont envoyées (ni archives ni chronos en cours).', 'Only home-screen entries are sent (no archive, no running timer).'],
+      ['Réimporter ne crée pas de doublon ; une entrée modifiée sur l’autre téléphone remplace l’ancienne. Les suppressions ne sont pas transmises.', 'Importing again adds no duplicate; an entry edited on the other phone replaces the old one. Deletions are not sent.']
+    ] },
+    { key: 'settings', t: ['Réglages', 'Settings'], r: [
+      ['Langue, unité (ml / oz) et type de repas par défaut.', 'Language, unit (ml / oz) and default feed type.'],
+      ['Barres « moment idéal » : min, max et limite réglables ; les valeurs par défaut sont arbitraires, à adapter à bébé.', '“Best time” bars: min, max and limit can be set; the default values are arbitrary, adjust them to your baby.'],
+      ['Routine du soir, dodo de nuit et dernier repas hors routine : utilisés par la frise et l’allongement du matin.', 'Evening routine, night sleep and last feed outside routine: used by the day plan and the morning extra.'],
+      ['Guides : l’interrupteur relance chaque guide à la prochaine ouverture de son écran, puis se désactive seul ; le bouton ? relance le guide de l’écran.', 'Guides: the switch replays each guide the next time its screen opens, then turns itself off; the ? button replays the screen’s guide.']
+    ] },
+    { key: 'back', t: ['Bouton précédent', 'Back button'], r: [
+      ['Précédent ferme d’abord la fenêtre ouverte, puis revient à la page d’avant ; il ne quitte l’appli que depuis l’accueil.', 'Back first closes the open window, then goes back to the previous page; it only leaves the app from the home screen.'],
+      ['Pendant un guide, précédent ferme le guide.', 'During a guide, back closes the guide.'],
+      ['Vue d’un jour (statistiques) : précédent revient aux 7 jours.', 'One-day view (statistics): back returns to the 7 days.'],
+      ['Fenêtres d’une ligne (dodo, sein) et « Dernier allaitement… » : précédent les ferme, le chrono continue.', 'Windows of a line (sleep, side) and “Last breastfeed…”: back closes them, the timer keeps going.']
+    ] },
+    { key: 'data', t: ['Données', 'Data'], r: [
+      ['Les données restent sur le téléphone ; rien n’est envoyé sur Internet.', 'The data stays on the phone; nothing is sent over the Internet.'],
+      ['Pas de sauvegarde ni de synchronisation automatique : utilisez le transfert ou copiez les données.', 'No automatic backup or sync: use the transfer or copy the data.'],
+      ['Effacer les données de l’appli (ou la désinstaller) supprime tout.', 'Clearing the app’s data (or uninstalling it) deletes everything.']
+    ] }
+  ];
+  const ruleCat = (k) => RULES.find(c => c.key === k);
+
+  // one guide per screen: steps ({ s: selector of the element shown, or none for a centred bubble; keep: show it
+  // centred when the element is missing }) then the rule categories reminded at the end
+  const GUIDES = {
+    home: { steps: [
+      { t: ['Bienvenue dans Little Tracker ! Ce guide présente l’écran d’accueil. « Suivant » pour continuer, « Passer » pour le fermer.', 'Welcome to Little Tracker! This guide shows the home screen. “Next” to go on, “Skip” to close it.'] },
+      { s: '.counts', t: ['Les compteurs : le nombre d’entrées de chaque carte sur l’accueil.', 'The counters: the number of entries of each card on the home screen.'] },
+      { s: '.gauges', t: ['Le cadre « moment idéal » : le temps depuis le dernier dodo et le dernier repas. Zone verte = c’est le moment. Un toucher ouvre le scénario de la journée.', 'The “best time” frame: time since the last sleep and the last feed. Green zone = right time. A tap opens the day plan.'] },
+      { s: '.card [data-a="openSleep"]', t: ['Carte Dodo : ouvre la page du dodo et de l’endormissement.', 'Sleep card: opens the sleep and falling-asleep page.'] },
+      { s: '.card [data-a="openEat"]', t: ['Carte Repas : biberon, allaitement ou diversification.', 'Feed card: bottle, breastfeed or solid food.'] },
+      { s: '.card [data-a="logPoop"]', t: ['Carte Caca : un toucher ouvre la fenêtre (taille, consistance, anomalie).', 'Poop card: a tap opens the window (size, consistency, anomaly).'] },
+      { s: '.card [data-a="logObs"]', t: ['Carte Santé : régurgitation, toux, vaccin, médicament, fièvre, vomi.', 'Health card: spit-up, cough, vaccine, medicine, fever, vomit.'] },
+      { s: '.card .row', t: ['Une entrée : ✎ pour la modifier, glisser vers la droite pour la retirer de l’accueil, « Reprendre » pour relancer un chrono arrêté depuis moins de 20 min.', 'An entry: ✎ to edit it, swipe right to take it off the home screen, “Resume” to restart a timer stopped less than 20 min ago.'] },
+      { s: '.card-foot', t: ['Déplie la carte : toutes ses entrées, Copier et Effacer.', 'Opens the card: all its entries, Copy and Clear.'] },
+      { s: '.stats-btn', t: ['Les statistiques.', 'The statistics.'] },
+      { s: '.head-tools [data-a="openArchive"]', t: ['Les archives : toutes les entrées, même retirées de l’accueil.', 'The archive: every entry, even those taken off the home screen.'] },
+      { s: '.head-tools [data-a="openSettings"]', t: ['Les paramètres, avec les guides et toutes les règles de l’appli.', 'The settings, with the guides and all the rules of the app.'] },
+      { s: '.head-tools .help-btn', t: ['Le bouton ? relance le guide de l’écran où vous êtes, à tout moment.', 'The ? button replays the guide of the screen you are on, at any time.'] },
+      { s: '[data-a="copyAll"]', t: ['Copier les données : pour les lire, pour un autre téléphone ou pour Excel.', 'Copy all data: to read, for another phone or for Excel.'] },
+      { s: '[data-a="askDeleteAll"]', t: ['Tout archiver : vide l’accueil ; les entrées restent dans les Archives.', 'Archive all: clears the home screen; entries stay in the Archive.'] }
+    ], rules: ['home', 'gauges', 'resume', 'edit', 'archive', 'copy'] },
+    sleep: { steps: [
+      { t: ['Le dodo et l’endormissement se suivent sur cette seule page. Tout ce qui se passe entre Lancer et Stop donne une seule entrée.', 'Sleep and falling asleep follow each other on this single page. Everything between Start and Stop makes one entry.'] },
+      { s: '.sleepn .clock', t: ['Le gros chrono : la durée de la ligne en cours.', 'The big timer: the length of the current line.'] },
+      { s: '.sl-modes', t: ['Le type de dodo, obligatoire pour lancer. Pendant le chrono, toucher un autre type crée une nouvelle ligne.', 'The sleep type, required to start. While the timer runs, tapping another type starts a new line.'] },
+      { s: '.sl-toggle', t: ['L’interrupteur : 💤 Dodo (bébé dort) ou 👀 Endormissement (bébé est réveillé). Pendant le chrono, le basculer crée une nouvelle ligne.', 'The switch: 💤 Sleep (baby sleeps) or 👀 Falling asleep (baby is awake). While the timer runs, flipping it starts a new line.'] },
+      { t: ['Hiérarchie des types : Au sein > Bras = Portage > Couché. Descendre (ex. Bras → Couché) passe en Dodo ; remonter passe en Endormissement.', 'Type hierarchy: At the breast > In arms = Carrier > In bed. Going down (e.g. In arms → In bed) switches to Sleep; going up to Falling asleep.'] },
+      { s: '.sl-start', keep: true, t: ['Pendant le chrono : −5 / +5 et −1 / +1 autour de l’heure de départ déplacent le début de la ligne en cours. Dessous : « Dodo total » et « Série commencée depuis ».', 'While the timer runs: −5 / +5 and −1 / +1 around the start time move the start of the current line. Below: “Total sleep” and “Series started”.'] },
+      { s: '.sl-seq', keep: true, t: ['Pendant le chrono, les lignes : état, type, heure, durée. Toucher l’heure soulignée ouvre la fenêtre de la ligne. ↩ annule le dernier changement.', 'While the timer runs, the lines: state, type, time, length. Tap the underlined time to open the line’s window. ↩ undoes the last change.'] },
+      { s: '.sleepn .ctas .cta', t: ['Lancer le chrono, puis Stop pour enregistrer.', 'Start the timer, then Stop to save.'] },
+      { s: '[data-a="startCountdown"]', t: ['Compte à rebours : le dodo se lance tout seul à la fin.', 'Countdown: the sleep starts by itself at the end.'] },
+      { s: '.sleepn .bar .discard', t: ['Abandonner : jette le chrono sans rien enregistrer.', 'Discard: throws the timer away without saving.'] },
+      { t: ['Lumière douce : après 10 s sans toucher pendant le chrono, l’écran devient noir sauf le chrono. Le premier toucher rallume seulement, sans appuyer sur un bouton.', 'Soft light: after 10 s without touch while the timer runs, the screen turns black except the timer. The first touch only wakes it, without pressing a button.'] }
+    ], rules: ['sleep', 'countdown', 'timers', 'screen'] },
+    bottle: { steps: [
+      { t: ['Le chrono repas, en mode biberon.', 'The feed timer, in bottle mode.'] },
+      { s: '.modes', t: ['Le mode : biberon, allaitement, ou diversification (avant le lancement seulement).', 'The mode: bottle, breastfeed, or solid food (before the start only).'] },
+      { s: '.milk-main', t: ['Le volume du biberon, à taper…', 'The bottle volume, to type…'] },
+      { s: '.presets.snack', t: ['…ou en un toucher : un en-cas…', '…or in one tap: a snack…'] },
+      { s: '.presets.bottle', t: ['…ou un biberon complet.', '…or a full bottle.'] },
+      { s: '.mbumps', t: ['Les ajustements fins.', 'Fine adjustments.'] },
+      { s: '.obs-quick', t: ['Noter un événement de santé (régurgitation…) sans quitter le chrono.', 'Log a health event (spit-up…) without leaving the timer.'] },
+      { s: '.ctas .cta', t: ['Lancer le chrono. Ensuite : Stop, Pause, et les panneaux Timer (change le temps affiché) et Heure de départ.', 'Start the timer. Then: Stop, Pause, and the Timer panel (changes the time shown) and Start time panel.'] },
+      { s: '.bar .discard', t: ['Abandonner : jette le chrono sans rien enregistrer.', 'Discard: throws the timer away without saving.'] },
+      { t: ['Après 10 s sans toucher pendant le chrono, tout s’assombrit sauf le temps ; un toucher rallume.', 'After 10 s without touch while the timer runs, everything dims except the time; a touch brings it back.'] }
+    ], rules: ['feed', 'timers', 'screen'] },
+    breast: { steps: [
+      { t: ['Le mode allaitement.', 'Breastfeed mode.'] },
+      { s: '.sides', t: ['Choisissez le sein. Pendant le chrono, toucher l’autre sein crée une nouvelle ligne sans arrêter le chrono.', 'Pick the side. While the timer runs, tapping the other side starts a new line without stopping the timer.'] },
+      { s: '.bseq', keep: true, t: ['Une ligne par sein (jamais plus de deux) : heure de début, durée et volume. Toucher l’heure ouvre la fenêtre du sein (heure, durée, volume, suppression).', 'One line per side (never more than two): start time, length and volume. Tap the time to open the side’s window (time, length, volume, delete).'] },
+      { s: '.milk-main', t: ['Volume du sein en cours : calculé selon l’écart avec le dernier allaitement au même sein et la durée. Le taper le fige ; vider le champ revient au calcul.', 'Volume of the current side: computed from the gap since the last breastfeed on that side and the length. Typing it fixes it; clearing the field goes back to the computed one.'] },
+      { s: '.mbumps', t: ['Ajustement de 20 ml.', '20 ml adjustment.'] },
+      { s: '.ctas .cta', t: ['Lancer, puis Stop : chaque sein devient un allaitement à part.', 'Start, then Stop: each side becomes a breastfeed of its own.'] }
+    ], rules: ['breast', 'breastQty'] },
+    solid: { steps: [
+      { t: ['La diversification : pas de chrono, l’heure est celle de la validation.', 'Solid food: no timer, the time is when you save.'] },
+      { s: '.recent', t: ['Les 3 derniers repas différents : un toucher remplit les lignes.', 'The last 3 different meals: a tap fills the lines.'] },
+      { s: '.ing-list', t: ['Une ligne par aliment, avec une quantité facultative. Des propositions s’affichent en tapant ; un aliment absent se tape librement.', 'One line per food, with an optional amount. Suggestions show while typing; a food not in the list can be typed freely.'] },
+      { s: '.ing-add', t: ['Ajouter une ligne.', 'Add a line.'] },
+      { s: '.solid-save', t: ['Valider le repas (au moins un aliment).', 'Save the meal (at least one food).'] }
+    ], rules: ['solid'] },
+    poop: { steps: [
+      { s: '.modal .sizes', t: ['La taille du caca (facultative ; un second toucher la retire).', 'The size (optional; a second tap removes it).'] },
+      { s: '.modal .cons-row', t: ['La consistance (si le réglage est actif).', 'The consistency (when the setting is on).'] },
+      { s: '.modal .anom-row', t: ['Signaler une anomalie : couleur, sang ou autre.', 'Report an anomaly: colour, blood or other.'] },
+      { s: '[data-a="confirmPoop"]', t: ['Valider : enregistré à l’heure actuelle.', 'Confirm: saved at the current time.'] }
+    ], rules: ['poop'] },
+    obs: { steps: [
+      { s: '[data-a="obsKind"][data-v="spitup"]', t: ['Régurgitation (lait, bébé RGO) : un toucher enregistre tout de suite.', 'Spit-up (milk, reflux baby): one tap logs it right away.'] },
+      { s: '[data-a="obsKind"][data-v="cough"]', t: ['Toux : un toucher enregistre tout de suite.', 'Cough: one tap logs it right away.'] },
+      { s: '[data-a="obsKind"][data-v="vaccine"]', t: ['Vaccin : ouvre une fenêtre (vaccin, nom commercial et dose facultatifs).', 'Vaccine: opens a window (vaccine, optional brand and dose).'] },
+      { s: '[data-a="obsKind"][data-v="med"]', t: ['Médicament : nom (propositions ou texte libre) et quantité facultative.', 'Medicine: name (suggestions or free text) and optional amount.'] },
+      { s: '[data-a="obsKind"][data-v="fever"]', t: ['Fièvre : température facultative.', 'Fever: optional temperature.'] },
+      { s: '[data-a="obsKind"][data-v="vomit"]', t: ['Vomi : taille facultative (différent de la régurgitation).', 'Vomit: optional size (not the same as spit-up).'] }
+    ], rules: ['health'] },
+    graphs: { steps: [
+      { s: '.graphs .tabs', t: ['Choisissez : sommeil, repas ou cacas.', 'Pick: sleep, feeds or poops.'] },
+      { s: '.graphs .summary', t: ['Le résumé des 7 derniers jours.', 'The summary of the last 7 days.'] },
+      { s: '.graphs .bars', t: ['Un jour par barre : toucher une barre affiche le détail de ce jour sur 24 h.', 'One day per bar: tap a bar to see that day over 24 hours.'] },
+      { t: ['Plus bas : la répartition par heure et la durée ou le volume selon l’heure, sur 3 semaines.', 'Further down: the spread by hour and the length or volume by time of day, over 3 weeks.'] }
+    ], rules: ['stats'] },
+    archive: { steps: [
+      { t: ['Les archives : toutes les entrées, même celles retirées de l’accueil.', 'The archive: every entry, even those taken off the home screen.'] },
+      { s: '.fchip', t: ['Filtrer par type.', 'Filter by type.'] },
+      { s: '.sort-btn', t: ['Trier : récentes ou anciennes d’abord.', 'Sort: newest or oldest first.'] },
+      { s: '.all-row button', t: ['× supprime l’entrée définitivement.', '× deletes the entry for good.'] }
+    ], rules: ['archive'] },
+    plan: { steps: [
+      { t: ['Le scénario de la journée : ce qui s’est passé et ce qui est prévu.', 'The day plan: what happened and what is planned.'] },
+      { s: '.plan-legend', t: ['Couleurs pleines = réel ; grisé = prévu.', 'Full colours = real; greyed = planned.'] },
+      { s: '.plan-now', t: ['La ligne rouge marque maintenant.', 'The red line marks now.'] },
+      { s: '.plan-blk.pred', t: ['Un dodo ou un repas prévu, au milieu de la zone verte de la barre.', 'A planned sleep or feed, in the middle of the bar’s green zone.'] },
+      { s: '.plan-span.routine', t: ['La routine du soir puis le dodo de nuit (heures dans les paramètres).', 'The evening routine then the night sleep (times in the settings).'] }
+    ], rules: ['plan'] },
+    settings: { steps: [
+      { t: ['Les paramètres de l’appli.', 'The app settings.'] },
+      { s: '.graphs .bar-icon', t: ['Importer les entrées envoyées par un autre téléphone.', 'Import the entries sent from another phone.'] },
+      { s: '[data-a="toggleNap"]', t: ['Les barres « moment idéal » et leurs durées, à adapter à bébé.', 'The “best time” bars and their lengths, to adjust to your baby.'] },
+      { s: '.set-card .time-in', t: ['Les heures de la routine du soir et du dodo de nuit.', 'The times of the evening routine and the night sleep.'] },
+      { s: '[data-a="toggleGuides"]', t: ['Relancer les guides à la prochaine ouverture de chaque écran.', 'Replay the guides the next time each screen opens.'] },
+      { s: '[data-a="openRules"]', t: ['Toutes les règles de l’appli, triées par catégorie.', 'All the rules of the app, by category.'] }
+    ], rules: ['settings', 'transfer', 'back', 'data'] }
+  };
+  const GUIDE_KEYS = Object.keys(GUIDES);
+  const helpBtn = (key, cls = '') => `<button class="help-btn${cls ? ' ' + cls : ''}" aria-label="${esc(gt().help)}" title="${esc(gt().help)}" ${attr('guide', key)}>?</button>`;
+
+  // the guide of the screen shown (none while another window is open)
+  const guideKey = () => {
+    if (state.editDraft || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.shareChoice || state.importOpen
+      || state.posEdit || state.resumePrompt != null || state.fillPrompt || state.obsForm || state.rulesOpen || state.mismatchPrompt) return null;
+    if (state.poopPicker) return 'poop';
+    if (state.obsPicker) return 'obs';
+    const v = state.view;
+    if (v === 'eat') { const t = state.timers.eat; return t ? (t.solid ? 'solid' : t.breast ? 'breast' : 'bottle') : null; }
+    return GUIDES[v] ? v : null;
+  };
+  const maybeStartTour = () => {
+    if (state.tour) return;
+    const k = guideKey();
+    if (state.tourHold && k && k !== state.tourHold) state.tourHold = null;
+    if (k && k !== state.tourHold && !state.guidesSeen.includes(k)) state.tour = { key: k, i: 0, dir: 1 };
+  };
+  const tourSteps = (key) => [...GUIDES[key].steps, ...GUIDES[key].rules.map(r => ({ rules: r }))];
+  const tourTarget = (sel) => {
+    const el = sel ? root.querySelector(sel) : null;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 ? el : null;
+  };
+  const stepOk = (s) => !s.s || !!s.keep || !!tourTarget(s.s);
+  const finishTour = () => {
+    const k = state.tour && state.tour.key;
+    state.tour = null;
+    if (k && !state.guidesSeen.includes(k)) state.guidesSeen = [...state.guidesSeen, k];
+    if (state.guidesAgain && GUIDE_KEYS.every(x => state.guidesSeen.includes(x))) state.guidesAgain = false;
+  };
+  const endTour = () => { finishTour(); set({}); };
+  const tourGo = (d) => {
+    const t = state.tour;
+    if (!t) return;
+    const steps = tourSteps(t.key);
+    let i = t.i + d;
+    while (i >= 0 && i < steps.length && !stepOk(steps[i])) i += d;
+    if (i >= steps.length) return endTour();
+    if (i < 0) return;
+    state.tour = { ...t, i, dir: d };
+    drawTour();
+  };
+
+  // the guide layer sits outside the app (the app is drawn again on each change): a dark veil with a hole
+  // around the element explained, a pulsing ring, and a bubble with the text
+  const tourEl = document.createElement('div');
+  tourEl.id = 'tour';
+  tourEl.innerHTML = '<div class="tour-hole"></div><div class="tour-bubble" role="dialog" aria-modal="true"></div>';
+  document.body.appendChild(tourEl);
+  const tourHole = tourEl.firstChild, tourBubble = tourEl.lastChild;
+  let tourShown = '';
+  function drawTour() {
+    const t = state.tour;
+    if (!t) { tourEl.classList.remove('on'); tourShown = ''; return; }
+    const steps = tourSteps(t.key);
+    let i = t.i;
+    while (i < steps.length && !stepOk(steps[i])) i++;
+    if (i >= steps.length) { endTour(); return; }
+    if (i !== t.i) state.tour = { ...t, i };
+    const s = steps[i], g = gt(), id = `${t.key}:${i}:${state.lang}`;
+    const shownSteps = steps.filter(stepOk), pos = shownSteps.indexOf(s), last = pos === shownSteps.length - 1;
+    if (tourShown !== id) {
+      tourShown = id;
+      let body;
+      if (s.rules) {
+        const c = ruleCat(s.rules);
+        body = `<div class="tour-kicker">📌 ${esc(g.remember)}</div><div class="tour-title">${esc(tx(c.t))}</div><ul class="tour-rules">${c.r.map(x => `<li>${esc(tx(x))}</li>`).join('')}</ul>`;
+      } else body = `<div class="tour-text">${esc(tx(s.t))}</div>`;
+      tourBubble.innerHTML = `${body}
+        <div class="tour-dots">${shownSteps.map((x, k) => `<i class="${k === pos ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="tour-btns"><button class="tour-skip" data-t="skip">${esc(g.skip)}</button><span></span>
+          ${pos > 0 ? `<button class="tour-prev" data-t="prev">${esc(g.prev)}</button>` : ''}
+          <button class="tour-next" data-t="next">${esc(last ? g.done : g.next)}</button></div>`;
+      tourBubble.classList.remove('pop', 'back'); void tourBubble.offsetWidth;
+      tourBubble.classList.add('pop'); if (t.dir < 0) tourBubble.classList.add('back');
+      tourBubble.scrollTop = 0;
+    }
+    tourEl.classList.add('on');
+    const el = s.rules ? null : tourTarget(s.s);
+    if (el) {
+      const r = el.getBoundingClientRect();
+      if (r.top < 60 || r.bottom > window.innerHeight - 60) el.scrollIntoView({ block: 'center' });
+    }
+    requestAnimationFrame(() => placeTour(el));
+  }
+  function placeTour(el) {
+    if (!state.tour) return;
+    const W = window.innerWidth, H = window.innerHeight, pad = 6;
+    const bw = Math.min(360, W - 24);
+    tourBubble.style.width = `${bw}px`;
+    tourBubble.style.left = `${(W - bw) / 2}px`;
+    const bh = tourBubble.offsetHeight;
+    if (!el) {
+      Object.assign(tourHole.style, { left: `${W / 2}px`, top: `${H / 2}px`, width: '0px', height: '0px' });
+      tourHole.classList.add('none');
+      tourBubble.style.top = `${Math.max(12, (H - bh) / 2)}px`;
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    const top = Math.max(4, r.top - pad), bottom = Math.min(H - 4, r.bottom + pad);
+    Object.assign(tourHole.style, { left: `${Math.max(4, r.left - pad)}px`, top: `${top}px`, width: `${Math.min(W - 8, r.width + pad * 2)}px`, height: `${Math.max(0, bottom - top)}px` });
+    tourHole.classList.remove('none');
+    let by;
+    if (H - bottom >= bh + 24) by = bottom + 14;
+    else if (top >= bh + 24) by = top - 14 - bh;
+    else by = Math.max(12, H - bh - 12);
+    tourBubble.style.top = `${by}px`;
+  }
+  tourEl.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-t]');
+    if (!b) return;
+    const k = b.dataset.t;
+    if (k === 'next') tourGo(1); else if (k === 'prev') tourGo(-1); else endTour();
+  });
+  let tourRaf = 0;
+  const tourReplace = () => { if (!state.tour || tourRaf) return; tourRaf = requestAnimationFrame(() => { tourRaf = 0; const t = state.tour; if (!t) return; const s = tourSteps(t.key)[t.i]; placeTour(s && !s.rules ? tourTarget(s.s) : null); }); };
+  window.addEventListener('resize', tourReplace);
+  window.addEventListener('scroll', tourReplace, true);
+
+  // the "All the rules" window (opened from the settings)
+  const rulesHtml = () => {
+    if (!state.rulesOpen) return '';
+    const g = gt();
+    return modal(`<div class="modal-title">${esc(g.rulesTitle)}</div><div class="modal-body">${esc(g.rulesSub)}</div>
+      <div class="rules-list">${RULES.map(c => `<details class="rule-cat"><summary>${esc(tx(c.t))}</summary><ul>${c.r.map(x => `<li>${esc(tx(x))}</li>`).join('')}</ul></details>`).join('')}</div>
+      <button class="cancel-wide" ${attr('closeRules')}>${esc(g.close)}</button>`, 'rules-modal');
+  };
+
   function render() {
     const ae = document.activeElement;
     const focus = ae && ae.id && root.contains(ae) ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd } : null;
     const scrolls = [...root.querySelectorAll('.full, .modal, .sheet')].map(el => el.scrollTop);
     const winY = window.scrollY;
+    maybeStartTour();
     const v = state.view;
     document.body.classList.toggle('sleepmode', v === 'sleep');   // soft colours, windows included
     root.innerHTML = homeHtml()
@@ -2979,7 +3408,7 @@
       + (v === 'archive' ? archiveHtml() : '')
       + (v === 'settings' ? settingsHtml() : '')
       + (v === 'plan' ? planHtml() : '')
-      + switchHtml() + resumeHtml() + sideHtml() + fillHtml() + posEditHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + obsFormHtml() + deleteHtml() + editHtml() + mismatchHtml()
+      + switchHtml() + resumeHtml() + sideHtml() + fillHtml() + posEditHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + obsFormHtml() + deleteHtml() + editHtml() + mismatchHtml() + rulesHtml()
       + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : '');
     window.scrollTo(0, winY);
     [...root.querySelectorAll('.full, .modal, .sheet')].forEach((el, i) => { if (scrolls[i]) el.scrollTop = scrolls[i]; });
@@ -2995,6 +3424,7 @@
     syncWakeLock();
     syncIdle();
     syncHistory();
+    drawTour();
   }
 
   // Dim everything except the running clock after 10 s without touch while a feed timer runs
@@ -3003,7 +3433,7 @@
   const IDLE_MS = 10000, IDLE_CD_MS = 10000;
   let idleTimer = null;
   const inCountdown = () => state.view === 'sleep' && countdownLeft() != null;
-  const dimWanted = () => (state.view === 'eat' && !!(state.timers.eat && state.timers.eat.running)) || (state.view === 'sleep' && isStarted('sleep')) || inCountdown();
+  const dimWanted = () => !state.tour && ((state.view === 'eat' && !!(state.timers.eat && state.timers.eat.running)) || (state.view === 'sleep' && isStarted('sleep')) || inCountdown());
   function wakeUi() {
     document.body.classList.remove('dimmed');
     clearTimeout(idleTimer);

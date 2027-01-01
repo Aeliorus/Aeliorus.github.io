@@ -108,6 +108,14 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 ### Archives
 - Toutes les entrées, filtrables par type et triables (récentes ou anciennes d'abord). Chaque entrée peut être supprimée définitivement ici.
 
+### Guides d'utilisation
+- **Un guide animé par écran**, affiché tout seul à la **première ouverture** : Accueil, Dodo, Repas (un guide par mode : biberon, allaitement, diversification), Caca, Santé, Statistiques, Archives, Scénario de la journée, Réglages.
+- L'écran s'assombrit sauf l'élément expliqué, entouré d'un halo qui pulse ; une bulle donne l'explication. Boutons **Suivant**, **Précédent**, **Passer** (ferme le guide) et **Terminer** à la dernière étape ; des points montrent la progression.
+- À la fin de chaque guide, un **rappel des règles** du module (les mêmes que dans la fenêtre « Toutes les règles »).
+- Bouton **?** dans chaque écran (en haut, ou en coin pour les fenêtres Caca et Santé) : relance le guide de cet écran à tout moment.
+- Une étape dont l'élément n'est pas affiché (ex. pas encore d'entrée, chrono pas lancé) est sautée, ou montrée au centre si elle est utile quand même.
+- Paramètre **Guides d'utilisation** : voir § 4 « Guides ». Lien **📖 Toutes les règles de l'application** : petite fenêtre avec toutes les règles, triées par catégorie (toucher une catégorie la déplie).
+
 ### Autres
 - Deux langues : français et anglais (réglage). Par défaut, l'appli démarre en **anglais**.
 - Bouton « précédent » d'Android : voir § 4.
@@ -290,7 +298,15 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 - Les suppressions ne sont pas transmises. Seuls les champs connus d'une entrée sont repris (le reste est ignoré).
 - Les autres copies (une carte) restent en texte lisible seulement.
 
+### Guides
+- Chaque guide s'affiche **une seule fois** tout seul (retenu sur le téléphone), même s'il est fermé par **Passer** ou par le bouton précédent. Après la mise à jour v41, tout le monde voit chaque guide une fois.
+- Un guide ne s'ouvre pas par-dessus une autre fenêtre (modification, confirmation…) ; il attend qu'elle soit fermée.
+- Interrupteur **Guides d'utilisation** (réglages) : activé, chaque guide se relance à la **prochaine ouverture** de son écran, une fois ; le guide des réglages attend qu'on ait quitté puis rouvert les réglages. L'interrupteur **se désactive tout seul** quand tous les guides ont été revus. Le désactiver à la main marque tous les guides comme vus.
+- Pendant un guide, l'écran ne s'assombrit pas (ni repas ni dodo) ; l'atténuation reprend 10 s après sa fermeture.
+- **À chaque modification de l'appli**, les guides et la fenêtre des règles (textes `GUIDES` et `RULES` dans `app.js`, en français et en anglais) sont mis à jour comme ce README.
+
 ### Bouton « précédent » d'Android
+- **Pendant un guide**, précédent ferme seulement le guide (il est compté comme vu) ; un second appui revient à la page d'avant. La fenêtre « Toutes les règles » se ferme aussi avec précédent.
 - Chaque page (statistiques, archives, réglages, frise, chrono) et chaque fenêtre (caca, santé et ses fenêtres vaccin / médicament / fièvre / vomi, modification, copie, import, confirmations, alertes) ajoute une étape à l'historique : **précédent** ferme d'abord la fenêtre ouverte, puis revient à la page d'avant ; il ne quitte l'appli que depuis l'accueil. Les boutons « ‹ Menu » / « Retour » de l'appli ne laissent pas d'étapes en trop.
 - **Vue d'un jour** (Tendances) : précédent revient aux 7 jours, puis à l'accueil.
 - **Fenêtre « Reprendre »** : précédent la ferme sans rien reprendre.
@@ -316,6 +332,7 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 | Temps optimal avant le repas | Activé : 120 / 180 / 210 min | mêmes champs |
 | Routine du soir et dodo de nuit | 18h00 / 19h00 / 17h00 | début de la routine / dodo de nuit / dernier repas hors routine |
 | RGO (reflux) | Désactivé | jalon à 50 min sur la barre des repas |
+| Guides d'utilisation | Désactivé (chaque guide s'affiche quand même une fois) | activé = relancer chaque guide à la prochaine ouverture de son écran ; lien vers « Toutes les règles » |
 
 Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routine sont **arbitraires** : à régler selon l'âge et le rythme de bébé.
 
@@ -353,7 +370,7 @@ Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routin
 | `manifest.webmanifest` | nom, icônes, couleurs de l'appli |
 | `icons/` | `icon-180.png`, `icon-192.png`, `icon-512.png` |
 
-Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) `v27 - 2026-12-17` (avant les positions et l'endormissement), `v33 - 2026-12-29` (avant les modifications du 29/12), `v34 - 2026-12-30` (avant le changement de sein), `v35 - 2026-12-30` (avant le recalcul du volume dans la modification), `v36 - 2026-12-31` (avant la durée du sein en cours) `v37 - 2026-12-31` (avant la durée jusqu'à 0 min) `v38 - 2027-01-01` (avant la page unique Dodo / Endormissement) et `v39 - 2027-01-01` (avant la carte Santé). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
+Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) `v27 - 2026-12-17` (avant les positions et l'endormissement), `v33 - 2026-12-29` (avant les modifications du 29/12), `v34 - 2026-12-30` (avant le changement de sein), `v35 - 2026-12-30` (avant le recalcul du volume dans la modification), `v36 - 2026-12-31` (avant la durée du sein en cours) `v37 - 2026-12-31` (avant la durée jusqu'à 0 min) `v38 - 2027-01-01` (avant la page unique Dodo / Endormissement), `v39 - 2027-01-01` (avant la carte Santé) et `v40 - 2027-01-01` (avant les guides d'utilisation). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
 
 ### Principes du code
 - Rendu par `innerHTML`, actions par attributs `data-a` / `data-v`, champs par `data-i`.
@@ -371,6 +388,8 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 ## 9. Journal des modifications
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
+
+- **2027-01-01** — **Guides d'utilisation animés** pour chaque écran (Accueil, Dodo, Repas biberon / allaitement / diversification, Caca, Santé, Statistiques, Archives, Frise, Réglages), en français et en anglais : écran assombri sauf l'élément expliqué, halo animé, bulle, Suivant / Précédent / Passer, puis rappel des règles du module. Affichés une fois à la première ouverture (tout le monde les voit une fois après cette mise à jour). Bouton **?** dans chaque écran pour les revoir. Réglage **Guides d'utilisation** (relancer les guides à la prochaine ouverture, se désactive seul) avec un lien vers la fenêtre **Toutes les règles de l'application**, triées par catégorie. Version v40 gardée dans « Versions précédentes ».
 
 - **2027-01-01** — La carte **Remarques devient « Santé »** : Régurgitation et Toux (un appui), plus **Vaccin** (liste du calendrier français 2026, obligatoires / recommandés, nom commercial et dose facultatifs), **Médicament** (propositions + champ libre, quantité facultative, 3 derniers proposés), **Fièvre** (température facultative) et **Vomi** (petit, moyen, gros). Pleurs pendant le repas, grimaces, hoquet et réveil en pleurs ne sont plus proposés (les anciennes entrées restent). Nouveau format Excel `Santé;…`. Version v39 gardée dans « Versions précédentes ».
 
