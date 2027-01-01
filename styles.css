@@ -712,3 +712,50 @@ input[type=date] { color-scheme: dark; }
 .bp { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; }
 .bp .bar-val { font-size: 10px; }
 .bar-legend { margin-top: 10px; justify-content: center; }
+
+/* growth (WHO charts) */
+.obs-die .obs-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.gr-link { display: block; width: 100%; margin: -4px 0 12px; text-align: center; }
+.gr-tabs button.on { background: var(--obs); color: #2a1236; }
+.gr-last .big-row { --c: var(--obs); }
+.gr-pct { color: var(--ink); font-weight: 700; }
+.gr-svg { width: 100%; height: auto; display: block; }
+.gr-band { fill: rgba(180, 140, 230, .16); }
+.gr-grid { stroke: rgba(255, 255, 255, .06); stroke-width: 1; }
+.gr-yl, .gr-xl, .gr-pl, .gr-unit { fill: var(--mute); font-size: 9.5px; font-family: var(--body); }
+.gr-yl { text-anchor: end; }
+.gr-xl { text-anchor: middle; }
+.gr-unit { font-weight: 700; }
+.gr-line { fill: none; stroke: rgba(210, 190, 240, .45); stroke-width: 1.2; }
+.gr-line.dash { stroke-dasharray: 3 3; }
+.gr-line.med { stroke: rgba(225, 210, 250, .85); stroke-width: 1.8; }
+.gr-kid { fill: none; stroke: var(--ink); stroke-width: 2; }
+.gr-dot { fill: var(--obs); stroke: var(--ink); stroke-width: 1.5; }
+.gr-legend { font-size: 11.5px; color: var(--mute); line-height: 1.4; margin-top: 8px; }
+.gr-vals { font-size: 13.5px; line-height: 1.5; }
+.gr-vals b { font-weight: 700; }
+.gr-p { color: var(--mute); font-size: 12px; }
+.gr-fix { margin-top: 10px; }
+
+/* backup */
+.bk-btn { display: block; margin-top: 8px; }
+
+/* summary for the doctor */
+.sm-days { margin: 12px 0 10px; }
+.sm-copy { display: block; width: 100%; flex: none; height: auto; min-height: 0; padding: 14px; margin-bottom: 14px; }
+.sm-days .fchip.on { background: var(--obs); color: #2a1236; border-color: transparent; }
+.sm-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.vx-head + .sm-row { border-top: none; }
+.sm-row span { color: var(--mute); }
+.sm-row b { font-weight: 700; text-align: right; }
+.sm-sub { margin-top: 10px; font-size: 12.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--mute); }
+.sm-item { font-size: 13.5px; line-height: 1.4; padding: 4px 0 0 10px; }
+
+/* medicines: last dose, paracetamol warning */
+.obs-last { display: block; font-size: 11px; font-weight: 600; color: rgba(42, 18, 54, .78); margin-top: 3px; line-height: 1.25; }
+.med-info:empty { display: none; }
+.med-last { margin-top: 10px; font-size: 13px; color: var(--mute); }
+.med-warn { margin-top: 10px; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--eat); background: rgba(255, 170, 90, .1); font-size: 13.5px; line-height: 1.4; }
+.med-warn b { color: var(--eat); }
+.med-warn div { margin-top: 5px; }
+.med-warn small { display: block; margin-top: 7px; font-size: 11.5px; color: var(--mute); line-height: 1.4; }

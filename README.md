@@ -104,9 +104,9 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
 - Le contenu se change dans la fenêtre de modification (✎) ; passer à Pipi retire la taille, la consistance et l'anomalie.
 
 ### Santé (anciennement « Remarques »)
-- Six boutons, deux par ligne : 💧 **Régurgitation**, 😷 **Toux**, 💉 **Vaccin**, 💊 **Médicament**, 🌡️ **Fièvre**, 🤮 **Vomi**.
+- Sept boutons, deux par ligne : 💧 **Régurgitation**, 😷 **Toux**, 💉 **Vaccin**, 💊 **Médicament**, 🌡️ **Fièvre**, 🤮 **Vomi**, puis 📏 **Mesure** sur toute la largeur.
 - **Régurgitation** et **Toux** : un appui enregistre à l'heure actuelle (la régurgitation concerne le lait, bébé RGO).
-- Les quatre autres ouvrent une petite fenêtre, avec **Annuler** / **Enregistrer** (enregistré à l'heure actuelle) :
+- Les cinq autres ouvrent une petite fenêtre, avec **Annuler** / **Enregistrer** (enregistré à l'heure actuelle) :
   - **Vaccin** : choix dans la liste du calendrier vaccinal français (2026), en trois groupes, chacun **trié par l'âge de la 1re dose**. Sous chaque vaccin, **en petit** : un ou deux noms commerciaux (les premiers de la petite fenêtre qui suit) et les âges des doses.
     - **Obligatoires** : Hexavalent (diphtérie, tétanos, polio, coqueluche, Hib, hépatite B) — 2, 4 et 11 mois ; Pneumocoque — 2, 4 et 11 mois ; Méningocoque B — 3, 5 et 12 mois ; Méningocoques ACWY — 6 et 12 mois ; ROR (rougeole, oreillons, rubéole) — 12 mois et 16-18 mois.
     - **Recommandés ou selon la situation** : VRS / bronchiolite (anticorps Beyfortus) — naissance ou avant le 1er hiver ; Hépatite B seule — dès la naissance ; BCG (tuberculose) — dès 1 mois, selon situation ; Rotavirus — 2 à 4 mois (2 ou 3 doses) ; Grippe — dès 6 mois, chaque automne ; Covid-19 — dès 6 mois, selon situation ; Hépatite A et Varicelle — dès 12 mois, selon situation ; Rappel DTCaP — 6 ans.
@@ -114,10 +114,36 @@ Changer le logo = remplacer les trois fichiers du dossier `icons/` sur GitHub (l
     - Le vaccin choisi rappelle en petit les âges de ses doses.
     - Une fois le vaccin choisi (bouton **Changer** pour en prendre un autre) : le **nom du vaccin** (nom commercial, facultatif, ex. Infanrix Hexa, Vaxelis, Hexyon ; Prevenar 20 ; Bexsero ; Nimenrix, MenQuadfi ; Priorix, M-M-RvaxPro ; Rotarix, RotaTeq…) et la **dose** (1re dose, 2e dose, 3e dose, Rappel ; facultative). Un second appui sur un choix le retire. Le vaccin est obligatoire pour enregistrer.
   - **Médicament** : un champ avec une liste de propositions sous le champ (médicaments usuels : Doliprane, Efferalgan, Dafalgan, Paracétamol, Advil, Nurofen, Ibuprofène, Vitamine D, ZymaD, Adrigyl, Vitamine K, Gaviscon nourrisson, Gélopectose, Inexium, Oméprazole, Mopral, Smecta, SRO, Adiaril, Sérum physiologique, Amoxicilline, Clamoxyl, Augmentin, Ventoline, Célestène, probiotique, Calmosine, Dexeryl, Bepanthen, Mitosyl, Fer, Fluor, plus ceux déjà saisis). On peut taper n'importe quel autre nom. Une **quantité** libre facultative (ex. « 2,5 ml »). Les **3 derniers médicaments** différents (nom et quantité) sont proposés en tête, comme pour la diversification. Le nom est obligatoire.
+    - **Dernière prise** : sous le bouton 💊 Médicament de la fenêtre Santé, en petit, la dernière prise tous médicaments confondus (« Dernière : Vitamine D, il y a 2 h 00 »). Dans la fenêtre Médicament, dès que le nom est tapé ou choisi, la dernière prise de ce médicament (« Dernière prise de Doliprane : il y a 4 h 10 (15:55) », avec « hier » ou la date si besoin).
+    - **Alerte paracétamol** : si le nom est un paracétamol (Doliprane, Dafalgan, Efferalgan, Paracétamol, Dolko, Perfalgan… ou le début d'un de ces noms, 4 lettres au moins ; **tous comptés ensemble**), un cadre orange apparaît quand la dernière prise de paracétamol date de **moins de 6 h** ou qu'il y a **déjà 4 prises sur les dernières 24 h**. Il indique l'heure de la **prochaine prise possible** (6 h après la dernière, et pas avant que la plus ancienne des 4 prises sorte des 24 h ; « demain » si besoin) et la source : notice de Doliprane 2,4 % suspension buvable, base de données publique des médicaments (« peut être renouvelée au bout de 6 heures, sans dépasser 4 prises par jour »). Le bouton devient **Enregistrer quand même** : on peut toujours enregistrer. Seulement pour une nouvelle prise (pas dans la fenêtre de modification). Ce n'est pas un avis médical.
   - **Fièvre** : la **température** en °C, au clavier, facultative (entre 34 et 43 °C ; virgule ou point acceptés, arrondie au dixième).
   - **Vomi** : la **taille** (petit, moyen, gros), comme pour les cacas ; facultative. Le vomi (nourriture digérée ou en partie, maladie…) est distinct de la régurgitation.
+  - **Mesure** : **poids** (kg, de 0,5 à 30), **taille** (cm, de 30 à 130) et **tour de tête** (cm, de 20 à 60), chacun facultatif mais **au moins un** ; virgule ou point acceptés. Enregistrée à l'heure actuelle : pour une mesure prise chez le médecin, changer la date avec ✎. Affichage : `📏 Mesure · Poids 6,2 kg · Taille 62 cm · Tour de tête 41 cm`.
 - **Anciennes remarques** (pleurs pendant le repas, grimaces ou dos cambré, hoquet, réveil en pleurs) : elles ne sont plus proposées, mais celles déjà enregistrées restent affichées avec leur nom.
 - L'entrée affiche son détail : `🌡️ Fièvre · 38,6 °C`, `💉 Vaccin · Pneumocoque · Prevenar 20 · 2e dose`, `💊 Médicament · Doliprane · 2,5 ml`.
+
+### Résumé pour le médecin
+- Bouton **🩺 Résumé pour le médecin** sous les onglets des statistiques (après « Croissance »). Page propre à l'enfant affiché ; le bouton précédent ou « ‹ Retour » ramène aux statistiques.
+- En haut : « Résumé de Léa (3 mois et 13 jours) » et la période (« Du 26 déc. au 1 janv. (7 jours) »). Choix de la période : **7, 14 ou 30 derniers jours** (aujourd'hui compris).
+- Quatre cartes :
+  - **🌙 Sommeil** : sommeil par jour, dodos par jour, plus long dodo (avec sa date).
+  - **🍼 Repas** : biberons par jour, lait au biberon par jour, quantité moyenne par biberon, tétées par jour, durée moyenne d'une tétée, nombre de repas de diversification, **nouveaux aliments** (mangés pour la toute première fois pendant la période, avec leur date).
+  - **🧷 Couches** : pipis par jour, cacas par jour (une couche pipi + caca compte dans les deux), anomalies avec date et heure.
+  - **🩺 Santé** : nombre de régurgitations et de toux, puis les autres événements avec date et heure (fièvres, vomis, médicaments, vaccins). Les mesures de croissance n'y sont pas.
+- Une carte sans rien sur la période affiche « Rien de noté sur cette période ». Sans aucune entrée : « Aucune entrée sur cette période ».
+- **Moyennes par jour** : calculées sur les jours de la période depuis la toute première entrée de l'enfant (un nouveau-né a moins de jours) ; la page le précise alors (« Moyennes par jour calculées sur 10 jours »).
+- **📋 Copier le résumé** copie le même contenu en texte simple (titres, lignes « - … : … », listes « • … »), terminé par « Résumé fait avec Little Tracker. », à coller dans un message.
+
+### Croissance (courbes OMS)
+- Bouton **📏 Croissance (courbes OMS)** sous les onglets des statistiques. Page propre à l'enfant affiché ; le bouton précédent ou « ‹ Retour » ramène aux statistiques.
+- Utilise les mesures notées avec **📏 Mesure** dans Santé (accueil et archives).
+- **Courbes OMS** (normes de croissance de l'Organisation mondiale de la santé) **de 0 à 2 ans**, différentes pour les filles et les garçons. Les chiffres viennent des tables officielles OMS (coefficients L, M, S mois par mois), republiées par le CDC américain ; la page l'indique.
+- Trois onglets : **Poids**, **Taille**, **Tour de tête**. Pour chacun : la **dernière mesure** (valeur, date, âge, **percentile**), puis la **courbe** : zone colorée du 3e au 97e percentile, médiane (50e) en ligne pleine, 15e et 85e en pointillés, 3e et 97e en traits fins, et les points de l'enfant reliés (le dernier plus gros).
+- Puis **Toutes les mesures**, de la plus récente à la plus ancienne, avec date, âge (« à la naissance », « à 2 mois »…) et le percentile de chaque valeur.
+- Percentile : part des enfants du même âge et du même sexe qui ont une mesure plus petite. En dessous de 1 : « sous le 1er percentile » ; au-dessus de 99 : « au-dessus du 99e percentile ».
+- **Sans date de naissance ou sans sexe** dans le profil : les mesures sont listées **sans courbe ni percentile**, avec un message et un bouton **✎ Compléter le profil**.
+- Après 2 ans : les mesures sont listées sans courbe ni percentile (une phrase l'explique).
+- Note en bas de page : le carnet de santé français utilise d'autres courbes (2018), les percentiles peuvent un peu différer ; ce n'est pas un avis médical, c'est l'évolution qui compte.
 
 ### Carnet de vaccins
 - S'ouvre avec le bouton **📒 Carnet de vaccins** en bas de la fenêtre Santé (la fenêtre Vaccin ne change pas). Page propre à l'enfant affiché (prénom et âge en haut).
@@ -305,6 +331,7 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
 ### Export pour tableur (Excel)
 - Troisième choix de « Copier les données ». Il copie les mêmes entrées (celles de l'accueil), dans le même ordre que « Les lire ». Pas de ligne d'en-tête.
 - **Ordre de toutes les copies** (« Les lire », Excel) : dodos, endormissements, repas (biberons et allaitements mélangés), diversifications, couches, santé ; chaque groupe du plus ancien au plus récent. « Copier les dodos » donne les dodos puis les endormissements ; « Copier les repas » les repas puis les diversifications.
+- **« Copier les dodos », « Copier les repas », « Copier les couches », « Copier la santé »** (en bas d'une carte ouverte) : copient **toutes** les entrées de ce type, celles de l'accueil **et celles des archives** (chaque entrée une seule fois), en texte lisible. « Copier les données », lui, ne copie que les entrées de l'accueil.
 - Une ligne par entrée, champs séparés par « ; », **sans unités** : date jour/mois, heures H:MM sur 24 h, durées en minutes entières.
 - Un champ vide est gardé pour que les colonnes restent alignées.
 - Les décimales prennent une virgule en français (`3,5`). Le volume est copié sans son unité : ml ou oz selon la saisie.
@@ -319,7 +346,7 @@ Ouverte par un toucher sur le cadre des barres. Page défilable de haut en bas, 
   - `Biberon;15/12;21:58;22:11;9;120`
   - `Diversification;15/12;13:15;Œuf + riz + patate douce (30 g)` (aliments reliés par « + », quantité entre parenthèses)
   - `Caca;15/12;12:25;Très gros;Liquide;Sang` (taille ; consistance ; anomalie si elle existe), `Pipi + caca;15/12;8:00;Petit;` et `Pipi;15/12;11:00;;` (la première case dit le contenu de la couche)
-  - Santé : `Santé;15/12;1:20;Toux` · `Santé;15/12;1:20;Fièvre;38,5` · `Santé;15/12;1:20;Vomi;Gros` · `Santé;15/12;1:20;Vaccin;Pneumocoque;Prevenar 20;Rappel` (vaccin ; nom commercial ; dose) · `Santé;15/12;1:20;Médicament;Doliprane;2,5 ml` (médicament ; quantité). Les cases vides sont gardées.
+  - Santé : `Santé;15/12;1:20;Toux` · `Santé;15/12;1:20;Fièvre;38,5` · `Santé;15/12;1:20;Vomi;Gros` · `Santé;15/12;1:20;Vaccin;Pneumocoque;Prevenar 20;Rappel` (vaccin ; nom commercial ; dose) · `Santé;15/12;1:20;Médicament;Doliprane;2,5 ml` (médicament ; quantité) · `Santé;15/12;10:00;Mesure;6,2;62;41` (poids en kg ; taille en cm ; tour de tête en cm). Les cases vides sont gardées.
 
 ### Transfert entre téléphones
 - Téléphone A : « Copier les données » › « Un autre téléphone », puis envoyer le message (SMS, WhatsApp…). Téléphone B : **Paramètres**, petite **icône d'import** (plateau avec une flèche) en haut à droite, coller **tout** le message (bouton « Coller » ou appui long), puis « Importer ».
@@ -373,6 +400,7 @@ Tous les réglages sont **propres à l'enfant affiché**, sauf la langue et les 
 | 🧷 Couches | Consistance des cacas | Activé | liquide / purée / solide (proposée avec Caca ou Pipi + caca) |
 | 🌆 Journée | Routine du soir et dodo de nuit | 18h00 / 19h00 / 17h00 | début de la routine / dodo de nuit / dernier repas hors routine |
 | ✎ Saisie et données | La durée modifie l'heure de fin | Activé | voir « Modifier une entrée » |
+| ✎ Saisie et données | Sauvegarde | — | boutons « 💾 Enregistrer une sauvegarde » et « 📂 Restaurer une sauvegarde » (voir « Données et vie privée ») |
 | ✎ Saisie et données | Importer des données | — | bouton qui ouvre l'import (même chose que l'icône en haut à droite) |
 
 Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routine sont **arbitraires** : à régler selon l'âge et le rythme de bébé.
@@ -382,7 +410,10 @@ Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routin
 ## 6. Données et vie privée
 
 - Les données sont dans le **stockage local de l'appli** (clés commençant par `ict_`). Depuis la v45, chaque enfant a ses clés `ict_<id>_…` : `ict_<id>_logs` (accueil), `ict_<id>_archive` (archives), `ict_<id>_timers` (chronos en cours) et ses réglages. Communs : `ict_children` (liste des enfants), `ict_child` (enfant affiché), `ict_lang`, `ict_view`, `ict_guidesSeen`, `ict_guidesAgain`, `ict_profileAsked`. Rien n'est envoyé sur Internet.
-- **Pas de synchronisation automatique** entre deux téléphones, pas de sauvegarde automatique. Transfert manuel possible : « Copier les données » › « Un autre téléphone », puis l'icône d'import des Paramètres sur l'autre. Pour sauvegarder : copier puis coller dans un message ou un document.
+- **Pas de synchronisation automatique** entre deux téléphones, pas de sauvegarde automatique. Transfert manuel possible : « Copier les données » › « Un autre téléphone », puis l'icône d'import des Paramètres sur l'autre. Pour sauvegarder : **Réglages › Saisie et données › Sauvegarde** (ci-dessous) ; on peut aussi copier les données puis les coller dans un message ou un document.
+- **Sauvegarde en fichier** (Réglages › ✎ Saisie et données › Sauvegarde), **sans rappel automatique** :
+  - **💾 Enregistrer une sauvegarde** : un fichier `little-tracker-AAAA-MM-JJ.json` (date du jour) dans le dossier **Téléchargements** du téléphone. Il contient **tout** : tous les enfants (profils, entrées, archives, chronos, réglages), la langue et les guides déjà vus. Message : « Sauvegarde enregistrée : little-tracker-… ». À garder en lieu sûr (ordinateur, cloud).
+  - **📂 Restaurer une sauvegarde** : choisir le fichier. Un fichier qui n'est pas une sauvegarde de Little Tracker est refusé (« Ce fichier n'est pas une sauvegarde de Little Tracker »). Sinon une fenêtre affiche la date de la sauvegarde et chaque enfant avec son nombre d'entrées, et prévient que **tout le contenu de l'appli sera remplacé** (conseil : enregistrer d'abord une sauvegarde de l'état actuel). **Tout remplacer** efface tout, écrit la sauvegarde, puis recharge l'appli sur les réglages avec « Sauvegarde restaurée ». Si l'écriture échoue en cours de route, l'état d'avant est remis et le message dit que rien n'a été changé.
 - Vider le **cache** ne touche pas aux données ; **effacer les données de l'appli** (ou désinstaller) les supprime.
 - Le site GitHub Pages est public (le code), mais il ne contient aucune donnée de bébé.
 
@@ -411,7 +442,7 @@ Les valeurs des barres (90 / 120 / 150, 120 / 180 / 210) et les heures de routin
 | `manifest.webmanifest` | nom, icônes, couleurs de l'appli |
 | `icons/` | `icon-180.png`, `icon-192.png`, `icon-512.png` |
 
-Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) `v27 - 2026-12-17` (avant les positions et l'endormissement), `v33 - 2026-12-29` (avant les modifications du 29/12), `v34 - 2026-12-30` (avant le changement de sein), `v35 - 2026-12-30` (avant le recalcul du volume dans la modification), `v36 - 2026-12-31` (avant la durée du sein en cours) `v37 - 2026-12-31` (avant la durée jusqu'à 0 min) `v38 - 2027-01-01` (avant la page unique Dodo / Endormissement), `v39 - 2027-01-01` (avant la carte Santé), `v40 - 2027-01-01` (avant les guides d'utilisation), `v41 - 2027-01-01` (avant le classement des réglages) `v42 - 2027-01-01` (avant le tri des vaccins par date), `v43 - 2027-01-01` (avant la correction de la hiérarchie du dodo et le plein écran), `v44 - 2027-01-01` (avant les profils et plusieurs enfants), `v45 - 2027-01-01` (avant le carnet de vaccins) et `v46 - 2027-01-01` (avant les couches pipi / caca). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
+Deux dossiers existent sur l'ordinateur : `Baby tracker` (travail) et `Baby tracker - pour GitHub` (copie propre à déposer sur GitHub). Ils doivent rester identiques. Les copies des anciennes versions sont dans `Baby tracker\Versions précédentes\` : `v19 - 2026-12-14` (avant le Transfert Dodo), `v26 - 2026-12-17 (avec transfert)` (dernière version avec le Transfert Dodo) `v27 - 2026-12-17` (avant les positions et l'endormissement), `v33 - 2026-12-29` (avant les modifications du 29/12), `v34 - 2026-12-30` (avant le changement de sein), `v35 - 2026-12-30` (avant le recalcul du volume dans la modification), `v36 - 2026-12-31` (avant la durée du sein en cours) `v37 - 2026-12-31` (avant la durée jusqu'à 0 min) `v38 - 2027-01-01` (avant la page unique Dodo / Endormissement), `v39 - 2027-01-01` (avant la carte Santé), `v40 - 2027-01-01` (avant les guides d'utilisation), `v41 - 2027-01-01` (avant le classement des réglages) `v42 - 2027-01-01` (avant le tri des vaccins par date), `v43 - 2027-01-01` (avant la correction de la hiérarchie du dodo et le plein écran), `v44 - 2027-01-01` (avant les profils et plusieurs enfants), `v45 - 2027-01-01` (avant le carnet de vaccins), `v46 - 2027-01-01` (avant les couches pipi / caca), `v47 - 2027-01-01` (avant la croissance), `v48 - 2027-01-01` (avant la sauvegarde en fichier), `v49 - 2027-01-01` (avant le résumé pour le médecin), `v50 - 2027-01-01` (avant la dernière prise et l'alerte paracétamol) et `v51 - 2027-01-01` (avant la copie par type avec les archives). Ce dossier ne va pas sur GitHub. Les restes de Netlify ont été déplacés dans `_ancien-netlify`.
 
 ### Principes du code
 - Rendu par `innerHTML`, actions par attributs `data-a` / `data-v`, champs par `data-i`.
@@ -429,6 +460,16 @@ Un banc d'essai a servi à comparer l'ancienne et la nouvelle version sur un sc�
 ## 9. Journal des modifications
 
 *(Du plus récent au plus ancien ; chaque modification demandée y est ajoutée.)*
+
+- **2027-01-01** — **Copie par type** : « Copier les dodos », « Copier les repas », « Copier les couches » et « Copier la santé » copient maintenant toutes les entrées du type, archives comprises (sans doublon), et plus seulement celles de l'accueil. Règle ajoutée dans les guides. Version v51 gardée dans « Versions précédentes ».
+
+- **2027-01-01** — **Médicaments** : dernière prise affichée sous le bouton 💊 de la fenêtre Santé et dans la fenêtre Médicament ; **alerte paracétamol** (tous les paracétamols comptés ensemble) si moins de 6 h depuis la dernière prise ou déjà 4 prises en 24 h, avec l'heure de la prochaine prise possible et la source (notice de Doliprane 2,4 % suspension buvable, base de données publique des médicaments) ; « Enregistrer quand même » reste possible. Guide Santé et règles mis à jour. Version v50 gardée dans « Versions précédentes ».
+
+- **2027-01-01** — **Résumé pour le médecin** (bouton dans les statistiques) : sommeil, repas (dont nouveaux aliments), couches (dont anomalies) et santé sur 7, 14 ou 30 jours, en cartes lisibles, avec **Copier le résumé** en texte simple. Nouveau guide « Résumé », guide des statistiques et règles mis à jour. Version v49 gardée dans « Versions précédentes ».
+
+- **2027-01-01** — **Sauvegarde en fichier** (Réglages › Saisie et données › Sauvegarde, sans rappel) : « Enregistrer une sauvegarde » crée `little-tracker-AAAA-MM-JJ.json` dans Téléchargements avec tout le contenu de l'appli (tous les enfants) ; « Restaurer une sauvegarde » montre la date et les enfants du fichier, puis remplace tout après confirmation (retour à l'état d'avant si l'écriture échoue). Guide des réglages et règles mis à jour. Version v48 gardée dans « Versions précédentes ».
+
+- **2027-01-01** — **Croissance** : nouveau bouton **📏 Mesure** dans la fenêtre Santé (poids, taille, tour de tête, au moins un) ; nouvelle page **Croissance** depuis les statistiques avec les **courbes OMS 0-2 ans** (fille ou garçon d'après le profil), dernière mesure et percentile, courbe 3e-97e avec les points de l'enfant, liste de toutes les mesures. Sans date de naissance ou sans sexe : liste seule et bouton pour compléter le profil. Le bouton précédent d'une page ouverte depuis une autre page ramène à celle-ci. Guides (Santé, Statistiques, nouveau guide Croissance) et règles mis à jour. Version v47 gardée dans « Versions précédentes ».
 
 - **2027-01-01** — **Couches** : la carte Caca devient **🧷 Couche** avec le choix obligatoire **Pipi / Caca / Pipi + caca** (taille, consistance et anomalie seulement avec un caca) ; le contenu se change dans la modification. Statistiques : onglet **Couches** avec deux barres par jour (pipis en jaune, cacas en orange) et moyennes séparées ; détail du jour avec pipis et cacas. Copies, Excel, transfert et archives indiquent le contenu. Les anciens cacas restent des cacas. Catégorie des réglages renommée **🧷 Couches**. Guides et règles mis à jour. Version v46 gardée dans « Versions précédentes ».
 

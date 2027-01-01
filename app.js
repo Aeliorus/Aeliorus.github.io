@@ -37,6 +37,7 @@
     { key: 'med', emoji: '💊', fr: 'Médicament', en: 'Medicine', form: true },
     { key: 'fever', emoji: '🌡️', fr: 'Fièvre', en: 'Fever', form: true },
     { key: 'vomit', emoji: '🤮', fr: 'Vomi', en: 'Vomit', form: true },
+    { key: 'measure', emoji: '📏', fr: 'Mesure', en: 'Measurement', form: true },
     { key: 'feedcry', emoji: '😭', fr: 'Pleurs pendant le repas', en: 'Crying during feed', old: true },
     { key: 'arch', emoji: '😣', fr: 'Grimaces ou dos cambré', en: 'Grimacing or arched back', old: true },
     { key: 'hiccup', emoji: '🫧', fr: 'Hoquet', en: 'Hiccups', old: true },
@@ -80,6 +81,19 @@
     { vax: 'ror', doses: [['1', 12], ['2', 16, 18]] },
     { vax: 'dtcap', doses: [['r', 72]] }
   ];
+  // WHO Child Growth Standards 0-24 months, one [L, M, S] per month (0 to 24), f = girls, m = boys;
+  // w = weight (kg), h = length (cm), hc = head circumference (cm). Source: WHO tables as republished by the CDC.
+  const WHO_LMS = {
+    f_w: [[0.3809,3.2322,0.14171],[0.1714,4.1873,0.13724],[0.0962,5.1282,0.13],[0.0402,5.8458,0.12619],[-0.005,6.4237,0.12402],[-0.043,6.8985,0.12274],[-0.0756,7.297,0.12204],[-0.1039,7.6422,0.12178],[-0.1288,7.9487,0.12181],[-0.1507,8.2254,0.12199],[-0.17,8.48,0.12223],[-0.1872,8.7192,0.12247],[-0.2024,8.9481,0.12268],[-0.2158,9.1699,0.12283],[-0.2278,9.387,0.12294],[-0.2384,9.6008,0.12299],[-0.2478,9.8124,0.12303],[-0.2562,10.0226,0.12306],[-0.2637,10.2315,0.12309],[-0.2703,10.4393,0.12315],[-0.2762,10.6464,0.12323],[-0.2815,10.8534,0.12335],[-0.2862,11.0608,0.1235],[-0.2903,11.2688,0.12369],[-0.2941,11.4775,0.1239]],
+    f_h: [[1.0,49.1477,0.0379],[1.0,53.6872,0.0364],[1.0,57.0673,0.03568],[1.0,59.8029,0.0352],[1.0,62.0899,0.03486],[1.0,64.0301,0.03463],[1.0,65.7311,0.03448],[1.0,67.2873,0.03441],[1.0,68.7498,0.0344],[1.0,70.1435,0.03444],[1.0,71.4818,0.03452],[1.0,72.771,0.03464],[1.0,74.015,0.03479],[1.0,75.2176,0.03496],[1.0,76.3817,0.03514],[1.0,77.5099,0.03534],[1.0,78.6055,0.03555],[1.0,79.671,0.03576],[1.0,80.7079,0.03598],[1.0,81.7182,0.0362],[1.0,82.7036,0.03643],[1.0,83.6654,0.03666],[1.0,84.604,0.03688],[1.0,85.5202,0.03711],[1.0,86.4153,0.03734]],
+    f_hc: [[1.0,33.8787,0.03496],[1.0,36.5463,0.0321],[1.0,38.2521,0.03168],[1.0,39.5328,0.0314],[1.0,40.5817,0.03119],[1.0,41.459,0.03102],[1.0,42.1995,0.03087],[1.0,42.829,0.03075],[1.0,43.3671,0.03063],[1.0,43.83,0.03053],[1.0,44.2319,0.03044],[1.0,44.5844,0.03035],[1.0,44.8965,0.03027],[1.0,45.1752,0.03019],[1.0,45.4265,0.03012],[1.0,45.6551,0.03006],[1.0,45.865,0.02999],[1.0,46.0598,0.02993],[1.0,46.2424,0.02987],[1.0,46.4152,0.02982],[1.0,46.5801,0.02977],[1.0,46.7384,0.02972],[1.0,46.8913,0.02967],[1.0,47.0391,0.02962],[1.0,47.1822,0.02957]],
+    m_w: [[0.3487,3.3464,0.14602],[0.2297,4.4709,0.13395],[0.197,5.5675,0.12385],[0.1738,6.3762,0.11727],[0.1553,7.0023,0.11316],[0.1395,7.5105,0.1108],[0.1257,7.934,0.10958],[0.1134,8.297,0.10902],[0.1021,8.6151,0.10882],[0.0917,8.9014,0.10881],[0.082,9.1649,0.10891],[0.073,9.4122,0.10906],[0.0644,9.6479,0.10925],[0.0563,9.8749,0.10949],[0.0487,10.0953,0.10976],[0.0413,10.3108,0.11007],[0.0343,10.5228,0.11041],[0.0275,10.7319,0.11079],[0.0211,10.9385,0.11119],[0.0148,11.143,0.11164],[0.0087,11.3462,0.11211],[0.0029,11.5486,0.11261],[-0.0028,11.7504,0.11314],[-0.0083,11.9514,0.11369],[-0.0137,12.1515,0.11426]],
+    m_h: [[1.0,49.8842,0.03795],[1.0,54.7244,0.03557],[1.0,58.4249,0.03424],[1.0,61.4292,0.03328],[1.0,63.886,0.03257],[1.0,65.9026,0.03204],[1.0,67.6236,0.03165],[1.0,69.1645,0.03139],[1.0,70.5994,0.03124],[1.0,71.9687,0.03117],[1.0,73.2812,0.03118],[1.0,74.5388,0.03125],[1.0,75.7488,0.03137],[1.0,76.9186,0.03154],[1.0,78.0497,0.03174],[1.0,79.1458,0.03197],[1.0,80.2113,0.03222],[1.0,81.2487,0.0325],[1.0,82.2587,0.03279],[1.0,83.2418,0.0331],[1.0,84.1996,0.03342],[1.0,85.1348,0.03376],[1.0,86.0477,0.0341],[1.0,86.941,0.03445],[1.0,87.8161,0.03479]],
+    m_hc: [[1.0,34.4618,0.03686],[1.0,37.2759,0.03133],[1.0,39.1285,0.02997],[1.0,40.5135,0.02918],[1.0,41.6317,0.02868],[1.0,42.5576,0.02837],[1.0,43.3306,0.02817],[1.0,43.9803,0.02804],[1.0,44.53,0.02796],[1.0,44.9998,0.02792],[1.0,45.4051,0.0279],[1.0,45.7573,0.02789],[1.0,46.0661,0.02789],[1.0,46.3395,0.02789],[1.0,46.5844,0.02791],[1.0,46.806,0.02792],[1.0,47.0088,0.02795],[1.0,47.1962,0.02797],[1.0,47.3711,0.028],[1.0,47.5357,0.02803],[1.0,47.6919,0.02806],[1.0,47.8408,0.0281],[1.0,47.9833,0.02813],[1.0,48.1201,0.02817],[1.0,48.2515,0.02821]]
+  };
+  const GR_METRICS = [{ k: 'w', f: 'wt', unit: 'kg', step: 2 }, { k: 'h', f: 'len', unit: 'cm', step: 10 }, { k: 'hc', f: 'hc', unit: 'cm', step: 5 }];
+  const GR_LINES = [[3, -1.880794], [15, -1.036433], [50, 0], [85, 1.036433], [97, 1.880794]];
+  const MONTH_MS = 30.4375 * 864e5;
   // medicines proposed while typing (French, English); anything else can be typed
   const MEDS = [
     ['Doliprane', 'Doliprane'], ['Efferalgan', 'Efferalgan'], ['Dafalgan', 'Dafalgan'], ['Paracétamol', 'Paracetamol'],
@@ -228,12 +242,44 @@
       profNewTitle: 'Nouvel enfant', profNewBody: 'Il démarre avec ses propres entrées et les réglages par défaut.', profEditTitle: (n) => `Profil de ${n}`,
       profName: 'Prénom', profNamePh: 'Ex. Léa', profBirth: 'Date de naissance', profSex: 'Sexe', profSexHelp: 'Utile pour les courbes de croissance.', sexF: 'Fille', sexM: 'Garçon',
       profSave: 'Enregistrer', profLater: 'Plus tard', profDel: 'Supprimer ce profil', needName: 'Indiquez un prénom', badBirth: 'La date de naissance ne peut pas être dans le futur',
+      smOpen: '🩺 Résumé pour le médecin', smTitle: 'Résumé', smCopy: '📋 Copier le résumé', smCopied: 'Résumé copié',
+      smDays: (n) => `${n} jours`, smOf: (n, a) => `Résumé de ${n}${a ? ` (${a})` : ''}`, smRange: (a, b, n) => `Du ${a} au ${b} (${n} jours)`,
+      smAvgOn: (n) => `Moyennes par jour calculées sur ${n} jour${n > 1 ? 's' : ''} (depuis la première entrée).`,
+      smNone: 'Aucune entrée sur cette période.', smNoSec: 'Rien de noté sur cette période.',
+      smSleep: '🌙 Sommeil', smSleepDay: 'Sommeil par jour', smNaps: 'Dodos par jour', smLongest: 'Plus long dodo',
+      smFeed: '🍼 Repas', smBottles: 'Biberons par jour', smMilk: 'Lait au biberon par jour', smPerBottle: 'Par biberon', smBreasts: 'Tétées par jour', smBreastDur: 'Durée moyenne d’une tétée', smSolids: 'Repas de diversification', smNewFoods: 'Nouveaux aliments',
+      smDiaper: '🧷 Couches', smPees: 'Pipis par jour', smPoos: 'Cacas par jour', smAnoms: 'Anomalies',
+      smHealth: '🩺 Santé', smSpit: 'Régurgitations', smCough: 'Toux', smEvents: 'Événements',
+      smFooter: 'Résumé fait avec Little Tracker.',
+      bkTitle: 'Sauvegarde', bkHelp: 'Enregistre tout le contenu de l’appli (tous les enfants, leurs entrées, archives, chronos et réglages, la langue) dans un fichier, rangé dans le dossier Téléchargements du téléphone. Gardez-le en lieu sûr (par exemple sur un ordinateur ou un cloud) : il permet de tout récupérer après un changement de téléphone ou une désinstallation.',
+      bkSave: '💾 Enregistrer une sauvegarde', bkLoad: '📂 Restaurer une sauvegarde', bkSaved: (f) => `Sauvegarde enregistrée : ${f}`, bkFail: 'La sauvegarde n’a pas pu être enregistrée',
+      bkBad: 'Ce fichier n’est pas une sauvegarde de Little Tracker', bkAskTitle: 'Restaurer cette sauvegarde ?', bkFrom: (d) => `Sauvegarde du ${d}`,
+      bkKid: (n, c) => `${n} : ${c} entrée${c > 1 ? 's' : ''}`, bkWarn: 'Tout ce que contient l’appli sur ce téléphone sera remplacé par la sauvegarde. Conseil : enregistrez d’abord une sauvegarde de l’état actuel.',
+      bkGo: 'Tout remplacer', bkDone: 'Sauvegarde restaurée', bkErr: 'La restauration a échoué : rien n’a été changé',
       kidDelTitle: (n) => `Supprimer le profil de ${n} ?`, kidDelBody: 'Toutes ses entrées, ses archives, ses chronos et ses réglages seront effacés définitivement de ce téléphone.', kidDelCta: 'Supprimer', kidSaved: 'Profil enregistré ✓', kidDeleted: 'Profil supprimé',
       vaxPick: 'Quel vaccin ?', vaxMust: 'Obligatoires', vaxRec: 'Recommandés ou selon la situation', vaxOld: 'Ancien calendrier', vaxChange: 'Changer',
       vaxBrand: 'Nom du vaccin (facultatif)', doseLbl: 'Dose (facultatif)', doseName: { 1: '1re dose', 2: '2e dose', 3: '3e dose', r: 'Rappel' },
+      medLastOf: (m, a, t) => `Dernière prise de ${m} : il y a ${a} (${t})`, medLastAny: (m, a) => `Dernière : ${m}, il y a ${a}`,
+      agoMin: (n) => `${n} min`, agoHM: (h, m) => `${h} h ${String(m).padStart(2, '0')}`, agoNow: 'moins d’une minute', yesterday: 'hier', tomorrow: 'demain',
+      paraTitle: 'Paracétamol', paraSoon: (a, m, t) => `Dernière prise de paracétamol il y a ${a} (${m} à ${t}) : moins de 6 h.`, paraNext: (t) => `Prochaine prise possible à partir de ${t}.`,
+      paraMany: (n) => `Déjà ${n} prises de paracétamol ces dernières 24 h.`,
+      paraSrc: 'Repère de la notice (Doliprane 2,4 % suspension buvable, base de données publique des médicaments) : au moins 6 h entre deux prises et pas plus de 4 prises par jour. Tous les paracétamols comptent ensemble (Doliprane, Dafalgan, Efferalgan…). En cas de doute, demandez au médecin ou au pharmacien.',
+      saveAnyway: 'Enregistrer quand même',
       medLbl: 'Médicament', medPh: 'Nom du médicament', medQty: 'Quantité (facultatif)', medQtyPh: 'ex. 2,5 ml ou 4 gouttes', medRecent: 'Derniers médicaments',
       tempLbl: 'Température (facultatif)', tempPh: 'ex. 38,5',
       needVax: 'Choisissez un vaccin', needMed: 'Indiquez le nom du médicament', badTemp: 'Température entre 34 et 43 °C',
+      mWt: 'Poids', mLen: 'Taille', mHc: 'Tour de tête', wtPh: 'ex. 6,2', lenPh: 'ex. 62', hcPh: 'ex. 41',
+      measHint: 'Remplissez une, deux ou trois mesures. Enregistré à l’heure actuelle ; la date se change ensuite avec ✎.',
+      needMeasure: 'Notez au moins une mesure', badWt: 'Poids entre 0,5 et 30 kg', badLen: 'Taille entre 30 et 130 cm', badHc: 'Tour de tête entre 20 et 60 cm',
+      grTitle: 'Croissance', grOpen: '📏 Croissance (courbes OMS)', grLast: 'Dernière mesure', grNoneTab: 'Pas encore de mesure.',
+      grNone: 'Aucune mesure notée. Ajoutez-en avec 📏 Mesure dans la fenêtre Santé.', grList: 'Toutes les mesures',
+      grNoBirth: (n) => `Ajoutez la date de naissance de ${n} pour placer les mesures sur les courbes.`,
+      grNoSex: (n) => `Indiquez si ${n} est une fille ou un garçon : les courbes OMS ne sont pas les mêmes.`, grFix: '✎ Compléter le profil',
+      grOver: 'Les courbes de cette page vont de la naissance à 2 ans : les mesures prises après 2 ans sont listées sans courbe ni percentile.',
+      grPct: (p) => `${p}${p === 1 ? 'er' : 'e'} percentile`, grLow: 'sous le 1er percentile', grHigh: 'au-dessus du 99e percentile',
+      grAt: (a) => `à ${a}`, grBirth: 'à la naissance', grAxis: 'âge (mois)',
+      grLegend: 'Zone colorée : du 3e au 97e percentile. Ligne pleine : 50e (médiane). Pointillés : 15e et 85e.',
+      grNote: 'Courbes OMS (normes de croissance de l’Organisation mondiale de la santé, 0-2 ans). Le carnet de santé français utilise d’autres courbes (2018) : les percentiles peuvent un peu différer. Un percentile dit combien d’enfants du même âge et du même sexe ont une mesure plus petite (50e = la moitié). Ce n’est pas un avis médical : c’est l’évolution au fil du temps qui compte, à voir avec le médecin.',
       poopLogged: 'Caca enregistré 💩',
       diaperKind: { pee: 'Pipi', poop: 'Caca', both: 'Pipi + caca' }, diaperTitle: 'Couche', diaperWhat: 'Qu’y a-t-il dans la couche ?', diaperPick: 'Choisissez pipi, caca ou pipi + caca',
       diaperLogged: { pee: 'Pipi enregistré 💧', poop: 'Caca enregistré 💩', both: 'Pipi + caca enregistré 💧💩' }, diaperType: 'Contenu',
@@ -369,12 +415,44 @@
       profNewTitle: 'New child', profNewBody: 'They start with their own entries and the default settings.', profEditTitle: (n) => `${n}’s profile`,
       profName: 'First name', profNamePh: 'E.g. Lea', profBirth: 'Date of birth', profSex: 'Sex', profSexHelp: 'Used for the growth charts.', sexF: 'Girl', sexM: 'Boy',
       profSave: 'Save', profLater: 'Later', profDel: 'Delete this profile', needName: 'Enter a first name', badBirth: 'The date of birth cannot be in the future',
+      smOpen: '🩺 Summary for the doctor', smTitle: 'Summary', smCopy: '📋 Copy the summary', smCopied: 'Summary copied',
+      smDays: (n) => `${n} days`, smOf: (n, a) => `Summary for ${n}${a ? ` (${a})` : ''}`, smRange: (a, b, n) => `From ${a} to ${b} (${n} days)`,
+      smAvgOn: (n) => `Daily averages worked out over ${n} day${n > 1 ? 's' : ''} (since the first entry).`,
+      smNone: 'No entry in this period.', smNoSec: 'Nothing logged in this period.',
+      smSleep: '🌙 Sleep', smSleepDay: 'Sleep per day', smNaps: 'Sleeps per day', smLongest: 'Longest sleep',
+      smFeed: '🍼 Feeds', smBottles: 'Bottles per day', smMilk: 'Bottle milk per day', smPerBottle: 'Per bottle', smBreasts: 'Breastfeeds per day', smBreastDur: 'Average breastfeed length', smSolids: 'Solid food meals', smNewFoods: 'New foods',
+      smDiaper: '🧷 Diapers', smPees: 'Pees per day', smPoos: 'Poops per day', smAnoms: 'Anomalies',
+      smHealth: '🩺 Health', smSpit: 'Spit-ups', smCough: 'Coughs', smEvents: 'Events',
+      smFooter: 'Summary made with Little Tracker.',
+      bkTitle: 'Backup', bkHelp: 'Saves everything in the app (every child, their entries, archive, timers and settings, the language) to a file, put in the phone’s Downloads folder. Keep it somewhere safe (for example on a computer or a cloud): it lets you get everything back after changing phones or uninstalling.',
+      bkSave: '💾 Save a backup', bkLoad: '📂 Restore a backup', bkSaved: (f) => `Backup saved: ${f}`, bkFail: 'The backup could not be saved',
+      bkBad: 'This file is not a Little Tracker backup', bkAskTitle: 'Restore this backup?', bkFrom: (d) => `Backup from ${d}`,
+      bkKid: (n, c) => `${n}: ${c} entr${c > 1 ? 'ies' : 'y'}`, bkWarn: 'Everything the app holds on this phone will be replaced by the backup. Tip: save a backup of the current state first.',
+      bkGo: 'Replace everything', bkDone: 'Backup restored', bkErr: 'The restore failed: nothing was changed',
       kidDelTitle: (n) => `Delete ${n}’s profile?`, kidDelBody: 'All their entries, archive, timers and settings will be erased for good from this phone.', kidDelCta: 'Delete', kidSaved: 'Profile saved ✓', kidDeleted: 'Profile deleted',
       vaxPick: 'Which vaccine?', vaxMust: 'Mandatory', vaxRec: 'Recommended or depending on the situation', vaxOld: 'Former schedule', vaxChange: 'Change',
       vaxBrand: 'Vaccine name (optional)', doseLbl: 'Dose (optional)', doseName: { 1: '1st dose', 2: '2nd dose', 3: '3rd dose', r: 'Booster' },
+      medLastOf: (m, a, t) => `Last dose of ${m}: ${a} ago (${t})`, medLastAny: (m, a) => `Last: ${m}, ${a} ago`,
+      agoMin: (n) => `${n} min`, agoHM: (h, m) => `${h} h ${String(m).padStart(2, '0')}`, agoNow: 'less than a minute', yesterday: 'yesterday', tomorrow: 'tomorrow',
+      paraTitle: 'Paracetamol', paraSoon: (a, m, t) => `Last paracetamol dose ${a} ago (${m} at ${t}): less than 6 h.`, paraNext: (t) => `Next dose possible from ${t}.`,
+      paraMany: (n) => `Already ${n} paracetamol doses in the last 24 h.`,
+      paraSrc: 'Guide from the leaflet (Doliprane 2.4% oral suspension, French public medicines database): at least 6 h between two doses and no more than 4 doses a day. All paracetamol products count together (Doliprane, Dafalgan, Efferalgan…). If in doubt, ask the doctor or the pharmacist.',
+      saveAnyway: 'Save anyway',
       medLbl: 'Medicine', medPh: 'Medicine name', medQty: 'Amount (optional)', medQtyPh: 'e.g. 2.5 ml or 4 drops', medRecent: 'Recent medicines',
       tempLbl: 'Temperature (optional)', tempPh: 'e.g. 38.5',
       needVax: 'Choose a vaccine', needMed: 'Type the medicine name', badTemp: 'Temperature between 34 and 43 °C',
+      mWt: 'Weight', mLen: 'Length', mHc: 'Head circumference', wtPh: 'e.g. 6.2', lenPh: 'e.g. 62', hcPh: 'e.g. 41',
+      measHint: 'Fill in one, two or three measurements. Saved at the current time; change the date afterwards with ✎.',
+      needMeasure: 'Enter at least one measurement', badWt: 'Weight between 0.5 and 30 kg', badLen: 'Length between 30 and 130 cm', badHc: 'Head circumference between 20 and 60 cm',
+      grTitle: 'Growth', grOpen: '📏 Growth (WHO charts)', grLast: 'Last measurement', grNoneTab: 'No measurement yet.',
+      grNone: 'No measurement logged. Add some with 📏 Measurement in the Health window.', grList: 'All measurements',
+      grNoBirth: (n) => `Add ${n}’s date of birth to place the measurements on the charts.`,
+      grNoSex: (n) => `Say whether ${n} is a girl or a boy: the WHO charts are not the same.`, grFix: '✎ Complete the profile',
+      grOver: 'The charts on this page go from birth to 2 years: measurements taken after 2 years are listed without a chart or percentile.',
+      grPct: (p) => `${p}${p % 100 >= 11 && p % 100 <= 13 ? 'th' : p % 10 === 1 ? 'st' : p % 10 === 2 ? 'nd' : p % 10 === 3 ? 'rd' : 'th'} percentile`, grLow: 'below the 1st percentile', grHigh: 'above the 99th percentile',
+      grAt: (a) => `at ${a}`, grBirth: 'at birth', grAxis: 'age (months)',
+      grLegend: 'Shaded area: 3rd to 97th percentile. Solid line: 50th (median). Dotted: 15th and 85th.',
+      grNote: 'WHO charts (World Health Organization Child Growth Standards, 0-2 years). The French health record uses other charts (2018): percentiles may differ a little. A percentile says how many children of the same age and sex have a smaller measurement (50th = half). This is not medical advice: what matters is the trend over time, to discuss with the doctor.',
       poopLogged: 'Poop logged 💩',
       diaperKind: { pee: 'Pee', poop: 'Poop', both: 'Pee + poop' }, diaperTitle: 'Diaper', diaperWhat: 'What is in the diaper?', diaperPick: 'Pick pee, poop or pee + poop',
       diaperLogged: { pee: 'Pee logged 💧', poop: 'Poop logged 💩', both: 'Pee + poop logged 💧💩' }, diaperType: 'Content',
@@ -533,7 +611,7 @@
     guidesAgain: loadJson('guidesAgain', false) === true,   // setting: replay the guides at the next opening of each screen
     tour: null, tourHold: null, rulesOpen: false,
     setOpen: {}, setQuery: '',                     // settings page: categories opened, search text
-    childPicker: false, profileForm: null, deleteChildAsk: false,
+    childPicker: false, profileForm: null, deleteChildAsk: false, restoreAsk: null,
     panel: null, mismatchPrompt: false,
     anomalyOn: false, anomalyKind: null, anomalyNote: '',
     toast: '', deleteTarget: null, editDraft: null, shareChoice: false, importOpen: false, importText: '', importInfo: null,
@@ -566,7 +644,7 @@
     state.timers.fall = null;
     if (state.view === 'fall') state.view = 'sleep';
     if ((state.view === 'sleep' || state.view === 'eat' || state.view === 'fall') && !state.timers[state.view]) state.view = 'home';
-    if (!['home', 'sleep', 'eat', 'fall', 'graphs', 'archive', 'settings', 'plan', 'vax'].includes(state.view)) state.view = 'home';
+    if (!['home', 'sleep', 'eat', 'fall', 'graphs', 'archive', 'settings', 'plan', 'vax', 'growth', 'summary'].includes(state.view)) state.view = 'home';
     ['durLink', 'useCons', 'useCountdown', 'useNap', 'useFeedBar'].forEach(k => { if (typeof state[k] !== 'boolean') state[k] = true; });
     if (typeof state.useRgo !== 'boolean') state.useRgo = false;
     if (!['bottle', 'breast'].includes(state.feedDefault)) state.feedDefault = 'bottle';
@@ -613,8 +691,8 @@
     return { months, days: Math.max(0, Math.round((day - anchor) / 864e5)), total: Math.round((day - d) / 864e5) };
   };
   // "12 days", then "3 months and 12 days" until 2 years, then "2 years and 3 months"
-  const ageLabel = (birth) => {
-    const a = ageParts(birth);
+  const ageLabel = (birth, at) => {
+    const a = ageParts(birth, at);
     if (!a) return '';
     const F = fr(), pl = (n, one, many) => `${n} ${n > 1 ? many : one}`;
     if (a.months === 0) return F ? pl(a.days, 'jour', 'jours') : pl(a.days, 'day', 'days');
@@ -669,6 +747,7 @@
   const vaxOf = (k) => VACCINES.find(v => v.key === k);
   const vaxName = (k) => { const v = vaxOf(k); return v ? (fr() ? v.fr : v.en) : ''; };
   const tempText = (t) => (fr() ? String(t).replace('.', ',') : String(t));
+  const MEAS = [['wt', 'mWt', 'wtPh', 'kg'], ['len', 'mLen', 'lenPh', 'cm'], ['hc', 'mHc', 'hcPh', 'cm']];
   // the details of a health entry, one value per spreadsheet cell (empty ones kept so the columns line up)
   const obsFields = (e) => {
     const l = L();
@@ -676,11 +755,13 @@
     if (e.obs === 'vomit') return [e.size ? l[e.size] || e.size : ''];
     if (e.obs === 'vaccine') return [vaxName(e.vax), e.vaxBrand || '', e.dose ? l.doseName[e.dose] || '' : ''];
     if (e.obs === 'med') return [e.med || '', e.medQty || ''];
+    if (e.obs === 'measure') return MEAS.map(([k]) => (e[k] ? tempText(e[k]) : ''));
     return [];
   };
   const obsDetail = (e) => {
     const f = obsFields(e);
     if (e.obs === 'fever' && f[0]) f[0] += ' °C';
+    if (e.obs === 'measure') return MEAS.map(([k, lb, , u], i) => (f[i] ? `${L()[lb]} ${f[i]} ${u}` : '')).filter(Boolean).join(' · ');
     return f.filter(Boolean).join(' · ');
   };
   const obsLine = (e) => { const d = obsDetail(e); return `${obsLabel(e.obs)}${d ? ' · ' + d : ''}`; };
@@ -1068,8 +1149,11 @@
     set({ logs: [entry, ...state.logs], archive: upsertArchive(entry) });
     showToast(L().diaperLogged[sel.kind]);
   };
-  const OBS_FIELDS = ['vax', 'vaxBrand', 'dose', 'med', 'medQty', 'temp', 'size'];
-  const emptyObsForm = (kind) => ({ kind, vax: '', vaxBrand: '', dose: '', med: '', medQty: '', temp: '', size: '' });
+  const OBS_FIELDS = ['vax', 'vaxBrand', 'dose', 'med', 'medQty', 'temp', 'size', 'wt', 'len', 'hc'];
+  const emptyObsForm = (kind) => ({ kind, vax: '', vaxBrand: '', dose: '', med: '', medQty: '', temp: '', size: '', wt: '', len: '', hc: '' });
+  // a typed measurement: a number (comma or dot), or NaN
+  const measNum = (x) => { const t = String(x || '').trim().replace(',', '.'); return /^\d+(\.\d+)?$/.test(t) ? +t : NaN; };
+  const MEAS_RANGE = { wt: [0.5, 30, 100, 'badWt'], len: [30, 130, 10, 'badLen'], hc: [20, 60, 10, 'badHc'] };
   // the fields a kind keeps (cleaned); an error message when something required is missing
   const obsValues = (kind, src) => {
     const v = {}, t = (x) => String(x || '').trim();
@@ -1077,6 +1161,7 @@
     if (kind === 'med') { if (t(src.med)) v.med = t(src.med).slice(0, 100); if (t(src.medQty)) v.medQty = t(src.medQty).slice(0, 50); }
     if (kind === 'fever' && t(src.temp)) v.temp = String(Math.round(parseFloat(t(src.temp).replace(',', '.')) * 10) / 10);
     if (kind === 'vomit' && VOMIT_SIZES.includes(src.size)) v.size = src.size;
+    if (kind === 'measure') MEAS.forEach(([k]) => { const n = measNum(src[k]); if (!isNaN(n)) v[k] = String(Math.round(n * MEAS_RANGE[k][2]) / MEAS_RANGE[k][2]); });
     return v;
   };
   const obsError = (kind, src) => {
@@ -1084,6 +1169,10 @@
     if (kind === 'vaccine' && !vaxOf(src.vax)) return l.needVax;
     if (kind === 'med' && !String(src.med || '').trim()) return l.needMed;
     if (kind === 'fever' && t && !(/^\d+(\.\d+)?$/.test(t) && +t >= 34 && +t <= 43)) return l.badTemp;
+    if (kind === 'measure') {
+      if (!MEAS.some(([k]) => String(src[k] || '').trim())) return l.needMeasure;
+      for (const [k] of MEAS) { const [lo, hi, , msg] = MEAS_RANGE[k], n = measNum(src[k]); if (String(src[k] || '').trim() && !(n >= lo && n <= hi)) return l[msg]; }
+    }
     return '';
   };
   const logObsKind = (key) => {
@@ -1119,6 +1208,43 @@
     return [...keys.filter(k => k.startsWith(n)), ...keys.filter(k => !k.startsWith(n) && k.includes(n))].slice(0, 6).map(k => byKey.get(k));
   };
   // the last 3 different medicines given (name and amount)
+  // ---- medicines: last dose and paracetamol guide (leaflet: 6 h between doses, 4 doses a day at most) ----
+  const PARA_WORDS = ['paracetamol', 'doliprane', 'dafalgan', 'efferalgan', 'dolko', 'perfalgan', 'acetaminophen', 'tylenol'];
+  // the name holds a paracetamol word, or is the start of one (4 letters or more: « dolip »)
+  const isPara = (name) => { const n = normTxt(name || '').trim(); return PARA_WORDS.some(w => n.includes(w) || (n.length >= 4 && w.startsWith(n))); };
+  const medEntries = () => {
+    const seen = new Set();
+    return [...state.logs, ...state.archive].filter(e => e && e.type === 'obs' && e.obs === 'med' && e.med && e.timestamp <= Date.now() && !seen.has(e.id) && seen.add(e.id)).sort((a, b) => b.timestamp - a.timestamp);
+  };
+  const agoText = (ms) => { const l = L(), m = Math.floor(ms / 60000); return m < 1 ? l.agoNow : m < 60 ? l.agoMin(m) : l.agoHM(Math.floor(m / 60), m % 60); };
+  const whenText = (ts) => {
+    const d = new Date(ts), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    if (ts >= t0.getTime() + 2 * DAY) return `${dateOf(ts)} ${timeOf(ts)}`;
+    return ts >= t0.getTime() + DAY ? `${L().tomorrow} ${timeOf(ts)}` : ts >= t0.getTime() ? timeOf(ts) : ts >= t0.getTime() - DAY ? `${L().yesterday} ${timeOf(ts)}` : `${dateOf(ts)} ${timeOf(ts)}`;
+  };
+  // the paracetamol guide for a new dose now: { soon, last, next, n } or null
+  const paraCheck = () => {
+    const now = Date.now(), list = medEntries().filter(e => isPara(e.med) && e.timestamp > now - DAY);
+    if (!list.length) return null;
+    const last = list[0], soon = now - last.timestamp < 6 * 3600e3, many = list.length >= 4;
+    // next possible dose: 6 h after the last one, and not before the 4th most recent leaves the 24 h
+    const next = Math.max(last.timestamp + 6 * 3600e3, many ? list[3].timestamp + DAY : 0);
+    return soon || many ? { soon, many, last, n: list.length, next } : null;
+  };
+  // under the name in the new-medicine window: its last dose, and the paracetamol warning
+  const medInfoHtml = (name) => {
+    const l = L(), n = String(name || '').trim();
+    if (!n) return '';
+    const last = medEntries().find(e => normTxt(e.med).trim() === normTxt(n));
+    let h = last ? `<div class="med-last">🕒 ${esc(l.medLastOf(last.med, agoText(Date.now() - last.timestamp), whenText(last.timestamp)))}</div>` : '';
+    const p = isPara(n) ? paraCheck() : null;
+    if (p) h += `<div class="med-warn"><b>⚠️ ${esc(l.paraTitle)}</b>
+      ${p.soon ? `<div>${esc(l.paraSoon(agoText(Date.now() - p.last.timestamp), p.last.med, whenText(p.last.timestamp)))} ${esc(l.paraNext(whenText(p.next)))}</div>` : ''}
+      ${p.many ? `<div>${esc(l.paraMany(p.n))}${p.soon ? '' : ` ${esc(l.paraNext(whenText(p.next)))}`}</div>` : ''}
+      <small>${esc(l.paraSrc)}</small></div>`;
+    return h;
+  };
+  const paraWarn = (name) => isPara(name) && !!paraCheck();
   const recentMeds = () => {
     const seen = new Set(), out = [];
     for (const e of sortDesc(state.archive.filter(x => x.type === 'obs' && x.med))) {
@@ -1311,8 +1437,11 @@
     set({ logs: state.logs.filter(l => l.id !== id), timers, view: tt, ...(e.type === 'eat' && e.unit ? { unit: e.unit } : {}) });
   };
 
+  // "Copy sleep data"…: every entry of the type, home screen and archive (each entry once)
   const copyType = (type) => {
-    const items = copyOrdered(state.logs.filter(e => inGroup(e, type)));
+    const all = new Map();
+    [...state.archive, ...state.logs].forEach(e => { if (e && e.id && inGroup(e, type)) all.set(e.id, e); });
+    const items = copyOrdered([...all.values()]);
     if (!items.length) return showToast(L().nothingCopy);
     copy(items.map(lineFor).join('\n\n'), L().copiedN(items.length));
   };
@@ -1371,7 +1500,7 @@
     } catch (e) { return false; }
   };
   // keep only the fields an entry can have, with the right kinds of values
-  const ENTRY_STR = ['id', 'type', 'mode', 'unit', 'side', 'size', 'consistency', 'anomaly', 'anomalyNote', 'diaper', 'obs', 'milk', 'vax', 'vaxBrand', 'dose', 'med', 'medQty', 'temp'];
+  const ENTRY_STR = ['id', 'type', 'mode', 'unit', 'side', 'size', 'consistency', 'anomaly', 'anomalyNote', 'diaper', 'obs', 'milk', 'vax', 'vaxBrand', 'dose', 'med', 'medQty', 'temp', 'wt', 'len', 'hc'];
   const ENTRY_NUM = ['timestamp', 'trueStartedAt', 'duration', 'endTimestamp'];
   const cleanEntry = (x) => {
     if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id || x.id.length > 60 || !ENTRY_TYPES.includes(x.type) || !Number.isFinite(x.timestamp)) return null;
@@ -1492,7 +1621,7 @@
       origMis: entryEnd(e) - (e.timestamp + dur * 1000), mode: e.mode || '',
       seq: hasSeq(e) || phasedEntry(e) ? e.seq.map(p => ({ m: p.m, s: p.s, ...(p.p ? { p: p.p } : {}) })) : null,
       size: e.size || '', consistency: e.consistency || '', diaper: e.type === 'poop' ? dKind(e) : '', obs: e.obs || '', breast: !!e.breast, side: e.side || '',
-      vax: e.vax || '', vaxBrand: e.vaxBrand || '', dose: e.dose || '', med: e.med || '', medQty: e.medQty || '', temp: e.temp || '',
+      vax: e.vax || '', vaxBrand: e.vaxBrand || '', dose: e.dose || '', med: e.med || '', medQty: e.medQty || '', temp: e.temp || '', wt: e.wt || '', len: e.len || '', hc: e.hc || '',
       autoMilk: !!e.breast && (!!e.milkAuto || !String(e.milk || '').trim()), milkGap: e.milkGap || '', origSide: e.side || '',
       solid: !!e.solid, items: e.solid ? [...(e.items || []).map(it => ({ name: it.name, qty: it.qty || '' })), ...emptyItems()].slice(0, Math.max(2, (e.items || []).length)) : null,
       ...durParts(dur)
@@ -1637,6 +1766,10 @@
       }
       showToast(l.kidSaved);
     },
+    saveBackup: () => saveBackup(),   // defined further down
+    pickBackup: () => pickBackup(),
+    cancelRestore: () => upd({ restoreAsk: null }),
+    confirmRestore: () => doRestore(),
     askDeleteChild: () => { if (state.children.length > 1) upd({ deleteChildAsk: true }); },
     cancelDeleteChild: () => upd({ deleteChildAsk: false }),
     confirmDeleteChild: () => {
@@ -1873,6 +2006,12 @@
       set({ unit: v, timers });
     },
     openGraphs: () => upd({ view: 'graphs', selectedDay: null }),
+    openGrowth: () => upd({ view: 'growth', selectedDay: null }),
+    closeGrowth: () => upd({ view: 'graphs', selectedDay: null }),
+    openSummary: () => upd({ view: 'summary', selectedDay: null }),
+    sumDays: (v) => upd({ sumDays: +v }),
+    copySummary: () => copy(summaryText(), L().smCopied),
+    growthTab: (v) => upd({ growthTab: v }),
     closeGraphs: () => upd({ view: 'home', selectedDay: null }),
     metric: (v) => upd({ metric: v }),
     selectDay: (v) => upd({ selectedDay: +v }),
@@ -1961,9 +2100,17 @@
       const box = el.parentElement.querySelector('.ing-sugg'), m = medMatches(v);
       box.innerHTML = m.map(name => `<button type="button" ${attr('pickMed', `${sc}|${name}`)}>${esc(name)}</button>`).join('');
       box.hidden = !m.length;
+      if (sc === 'new') {   // no redraw while typing: refresh the last dose, the warning and the button
+        const info = root.querySelector('#medinfo_new'), btn = root.querySelector('[data-a="saveObsForm"]');
+        if (info) info.innerHTML = medInfoHtml(v);
+        if (btn) btn.textContent = paraWarn(v) ? L().saveAnyway : L().save;
+      }
     },
     obs_medQty: (v, root, el) => patchObs(el.dataset.scope, { medQty: v }),
     obs_temp: (v, root, el) => patchObs(el.dataset.scope, { temp: v }),
+    obs_wt: (v, root, el) => patchObs(el.dataset.scope, { wt: v }),
+    obs_len: (v, root, el) => patchObs(el.dataset.scope, { len: v }),
+    obs_hc: (v, root, el) => patchObs(el.dataset.scope, { hc: v }),
     // typed volume: no redraw (a redraw would recreate the field and send the cursor back to the start);
     // only the panel title and the highlighted preset are refreshed
     milk: (v, root) => {
@@ -2506,7 +2653,7 @@
         <div class="grabber"></div>${helpBtn('obs', 'corner')}
         <div class="modal-title">${l.obsWhat}</div>
         <div class="hint">${l.obsHint}</div>
-        <div class="obs-die">${OBS_PICK.map(k => `<button class="obs-item" ${attr('obsKind', k.key)}><span class="em">${k.emoji}</span><span class="lb">${esc(fr() ? k.fr : k.en)}</span></button>`).join('')}</div>
+        <div class="obs-die">${OBS_PICK.map(k => { const lm = k.key === 'med' ? medEntries()[0] : null; return `<button class="obs-item" ${attr('obsKind', k.key)}><span class="em">${k.emoji}</span><span class="lb">${esc(fr() ? k.fr : k.en)}${lm ? `<small class="obs-last">${esc(l.medLastAny(lm.med, agoText(Date.now() - lm.timestamp)))}</small>` : ''}</span></button>`; }).join('')}</div>
         <button class="rules-link vb-link" ${attr('openVaxBook')}>${l.vbOpen}</button>
         <button class="cancel-wide" ${attr('cancelObs')}>${l.cancel}</button>
       </div></div>`;
@@ -2533,11 +2680,14 @@
       return `${rec.length ? `<div class="fl">${l.medRecent}</div><div class="recent-list">${rec.map((m, i) => `<button type="button" ${attr('useMed', `${sc}|${i}`)}>${esc(m.med)}${m.medQty ? ' · ' + esc(m.medQty) : ''}</button>`).join('')}</div>` : ''}
         <div class="fl">${l.medLbl}</div>
         <div class="ing-name"><input type="text" id="obsmed_${sc}" data-i="obs_med" data-scope="${sc}" value="${esc(src.med || '')}" placeholder="${esc(l.medPh)}" autocomplete="off" enterkeyhint="next"><div class="ing-sugg" hidden></div></div>
+        ${sc === 'new' ? `<div class="med-info" id="medinfo_new">${medInfoHtml(src.med)}</div>` : ''}
         <div class="fl">${l.medQty}</div>
         <input type="text" class="ing-qty" id="obsqty_${sc}" data-i="obs_medQty" data-scope="${sc}" value="${esc(src.medQty || '')}" placeholder="${esc(l.medQtyPh)}" autocomplete="off" enterkeyhint="done">`;
     }
     if (kind === 'fever') return `<div class="fl">${l.tempLbl}</div>
       <div class="temp-row"><input type="text" inputmode="decimal" class="ing-qty" id="obstemp_${sc}" data-i="obs_temp" data-scope="${sc}" value="${esc(src.temp ? tempText(src.temp) : '')}" placeholder="${esc(l.tempPh)}" autocomplete="off" enterkeyhint="done"><span>°C</span></div>`;
+    if (kind === 'measure') return `<div class="hint">${l.measHint}</div>` + MEAS.map(([k, lb, ph, u]) => `<div class="fl">${l[lb]}</div>
+      <div class="temp-row"><input type="text" inputmode="decimal" class="ing-qty" id="obs${k}_${sc}" data-i="obs_${k}" data-scope="${sc}" value="${esc(src[k] ? tempText(src[k]) : '')}" placeholder="${esc(l[ph])}" autocomplete="off" enterkeyhint="${k === 'hc' ? 'done' : 'next'}"><span>${u}</span></div>`).join('');
     if (kind === 'vomit') return `<div class="fl">${l.howBig}</div>
       <div class="sizes vomit${src.size ? ' has-sel' : ''}">${VOMIT_SIZES.map((k, i) => `<button class="size-btn${src.size === k ? ' on' : ''}" aria-pressed="${src.size === k}" ${attr('obsSize', `${sc}|${k}`)}><span style="font-size:${20 + i * 9}px">🤮</span><span>${l[k]}</span></button>`).join('')}</div>`;
     return '';
@@ -2548,7 +2698,7 @@
     const l = L(), k = obsKindOf(f.kind);
     return modal(`<div class="modal-title">${k ? k.emoji : ''} ${esc(obsLabel(f.kind))}</div>
       ${obsFieldsHtml(f.kind, f, 'new')}
-      <div class="modal-btns"><button class="btn-line" ${attr('cancelObsForm')}>${l.cancel}</button><button class="btn-solid obs" ${attr('saveObsForm')}>${l.save}</button></div>`, 'm370');
+      <div class="modal-btns"><button class="btn-line" ${attr('cancelObsForm')}>${l.cancel}</button><button class="btn-solid obs" ${attr('saveObsForm')}>${f.kind === 'med' && paraWarn(f.med) ? l.saveAnyway : l.save}</button></div>`, 'm370');
   };
 
   const deleteHtml = () => {
@@ -3059,6 +3209,7 @@
     return `<div class="full graphs"><div class="full-in">
       <div class="bar"><button class="back" ${attr('closeGraphs')}>‹ ${l.back}</button><div class="mid">${l.trends}${helpBtn('graphs')}</div><span style="width:54px"></span></div>
       <div class="tabs">${tab('sleep', l.mSleep)}${tab('eat', l.mEat)}${tab('poop', l.mPoop)}</div>
+      ${zoom ? '' : `<button class="rules-link gr-link" ${attr('openGrowth')}>${l.grOpen}</button><button class="rules-link gr-link" ${attr('openSummary')}>${l.smOpen}</button>`}
       <div class="panel summary"><div class="ph">${c.heading}</div>
         <div class="big-row" style="--c:${th.c}"><span class="big">${c.big}</span><span class="big-unit">${c.unit}</span></div>
         <div class="big-sub">${c.sub}</div></div>
@@ -3134,6 +3285,8 @@
         html: () => plainCard('routine', l.routineSetTitle, `<div class="set-help">${l.routineHelp}</div>${timeRow('routineAt', l.routineAt)}${timeRow('nightAt', l.nightAt)}${timeRow('feedCutoff', l.feedCutoff)}`) },
       { id: 'durLink', cat: 'data', words: [l.durLink, l.durLinkHelp],
         html: () => toggleCard('durLink', l.durLink, 'durLink', 'toggleDurLink', l.durLinkHelp) },
+      { id: 'backup', cat: 'data', words: [l.bkTitle, l.bkHelp, l.bkSave, l.bkLoad],
+        html: () => plainCard('backup', l.bkTitle, `<div class="set-help">${l.bkHelp}</div><button class="rules-link bk-btn" ${attr('saveBackup')}>${l.bkSave}</button><button class="rules-link bk-btn" ${attr('pickBackup')}>${l.bkLoad}</button>`) },
       { id: 'import', cat: 'data', words: [l.importTitle, g.importHelp, l.importHelp],
         html: () => plainCard('import', l.importTitle, `<div class="set-help">${g.importHelp}</div><button class="rules-link" ${attr('openImport')}>${g.importGo}</button>`) }
     ];
@@ -3228,6 +3381,238 @@
     </div></div>`;
   };
 
+  // ---- backup file: every "ict_" key of the app ----
+  const BK_APP = 'little-tracker';
+  const ictKeys = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('ict_')) out.push(k); } } catch (e) {} return out; };
+  const saveBackup = () => {
+    const l = L();
+    try {
+      save();
+      const data = {};
+      ictKeys().forEach(k => { data[k] = localStorage.getItem(k); });
+      const name = `little-tracker-${todayIso()}.json`;
+      const blob = new Blob([JSON.stringify({ app: BK_APP, v: 1, at: Date.now(), data })], { type: 'application/json' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      showToast(l.bkSaved(name));
+    } catch (e) { showToast(l.bkFail); }
+  };
+  // the contents of a backup file, or null when it is not one
+  const readBackup = (text) => {
+    try {
+      const b = JSON.parse(text);
+      if (!b || b.app !== BK_APP || !b.data || typeof b.data !== 'object') return null;
+      const data = {};
+      for (const [k, v] of Object.entries(b.data)) { if (/^ict_[A-Za-z0-9_]{1,60}$/.test(k) && typeof v === 'string') data[k] = v; }
+      const kids = validKids(JSON.parse(data.ict_children || 'null'));
+      if (!kids.length) return null;
+      const count = (id) => { try { const a = JSON.parse(data[`ict_${id}_archive`] || '[]'); return Array.isArray(a) ? a.length : 0; } catch (e) { return 0; } };
+      return { at: Number.isFinite(b.at) ? b.at : null, kids: kids.map(c => ({ name: kidName(c), n: count(c.id) })), data };
+    } catch (e) { return null; }
+  };
+  const pickBackup = () => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { const b = readBackup(String(r.result || '')); if (!b) showToast(L().bkBad); else upd({ restoreAsk: b }); };
+      r.onerror = () => showToast(L().bkBad);
+      r.readAsText(f);
+    };
+    inp.click();
+  };
+  // replace everything; if writing fails half way, put back what was there
+  const doRestore = () => {
+    const b = state.restoreAsk;
+    if (!b) return;
+    const before = {};
+    ictKeys().forEach(k => { before[k] = localStorage.getItem(k); });
+    try {
+      Object.keys(before).forEach(k => localStorage.removeItem(k));
+      Object.entries(b.data).forEach(([k, v]) => localStorage.setItem(k, v));
+      localStorage.setItem('ict_view', 'settings');
+    } catch (e) {
+      try { ictKeys().forEach(k => localStorage.removeItem(k)); Object.entries(before).forEach(([k, v]) => localStorage.setItem(k, v)); } catch (e2) {}
+      state.restoreAsk = null; showToast(L().bkErr); return;
+    }
+    try { sessionStorage.setItem('ict_restored', '1'); } catch (e) {}
+    location.reload();
+  };
+  const restoreHtml = () => {
+    const b = state.restoreAsk;
+    if (!b) return '';
+    const l = L(), when = b.at ? new Date(b.at).toLocaleString(locale(), { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+    return modal(`<div class="warn">⚠️</div><div class="modal-title">${esc(l.bkAskTitle)}</div>
+      <div class="modal-body">${when ? `<b>${esc(l.bkFrom(when))}</b><br>` : ''}${b.kids.map(k => esc(l.bkKid(k.name, k.n))).join('<br>')}<br><br>${esc(l.bkWarn)}</div>
+      <div class="modal-btns"><button class="btn-line" ${attr('cancelRestore')}>${l.cancel}</button><button class="btn-solid danger" ${attr('confirmRestore')}>${esc(l.bkGo)}</button></div>`);
+  };
+
+  // ---- summary for the doctor: the last 7, 14 or 30 days ----
+  const SUM_DAYS = [7, 14, 30];
+  const colon = () => (fr() ? ' : ' : ': ');
+  const numTxt = (x) => { const v = String(Math.round(x * 10) / 10); return fr() ? v.replace('.', ',') : v; };
+  const summaryData = () => {
+    const l = L(), n = SUM_DAYS.includes(state.sumDays) ? state.sumDays : 7;
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    const from = t0.getTime() - (n - 1) * DAY, now = Date.now();
+    const seen = new Set();
+    const every = [...state.logs, ...state.archive].filter(e => e && !seen.has(e.id) && seen.add(e.id)).sort((a, b) => a.timestamp - b.timestamp);
+    const inP = every.filter(e => e.timestamp >= from && e.timestamp <= now);
+    // averages: over the days of the period since the first entry ever (a new baby has fewer days)
+    const first = every.length ? new Date(every[0].timestamp).setHours(0, 0, 0, 0) : from;
+    const days = Math.max(1, Math.min(n, Math.round((t0.getTime() - Math.max(from, first)) / DAY) + 1));
+    const perDay = (x) => numTxt(x / days);
+    const at = (e) => `${dateOf(e.timestamp)} ${timeOf(e.timestamp)}`;
+    const secs = [];
+    // sleep
+    const sleeps = inP.filter(e => e.type === 'sleep');
+    if (sleeps.length) {
+      const tot = sleeps.reduce((t, e) => t + sleepSecs(e), 0), long = sleeps.reduce((a, e) => (sleepSecs(e) > sleepSecs(a) ? e : a), sleeps[0]);
+      secs.push({ key: 'sleep', title: l.smSleep, rows: [[l.smSleepDay, durLabel(tot / days)], [l.smNaps, perDay(sleeps.length)], [l.smLongest, `${durLabel(sleepSecs(long))} (${dateOf(long.timestamp)})`]], items: [] });
+    } else secs.push({ key: 'sleep', title: l.smSleep, rows: [], items: [] });
+    // feeds
+    const bottles = inP.filter(e => e.type === 'eat' && !e.breast && !e.solid), breasts = inP.filter(e => e.type === 'eat' && e.breast), solids = inP.filter(e => e.type === 'eat' && e.solid);
+    const fRows = [];
+    if (bottles.length) {
+      const ml = bottles.reduce((t, e) => t + toMl(e.milk, e.unit), 0), withMl = bottles.filter(e => toMl(e.milk, e.unit) > 0).length;
+      fRows.push([l.smBottles, perDay(bottles.length)], [l.smMilk, `${Math.round(ml / days)} ml`]);
+      if (withMl) fRows.push([l.smPerBottle, `${Math.round(ml / withMl)} ml`]);
+    }
+    if (breasts.length) fRows.push([l.smBreasts, perDay(breasts.length)], [l.smBreastDur, durLabel(breasts.reduce((t, e) => t + (e.duration || 0), 0) / breasts.length)]);
+    if (solids.length) fRows.push([l.smSolids, String(solids.length)]);
+    // foods eaten for the first time in the period
+    const firstSeen = new Map();
+    every.filter(e => e.type === 'eat' && e.solid).forEach(e => (e.items || []).forEach(it => { const k = normTxt(it.name || '').trim(); if (k && !firstSeen.has(k)) firstSeen.set(k, { name: it.name.trim(), ts: e.timestamp }); }));
+    const byDay = new Map();
+    [...firstSeen.values()].filter(f => f.ts >= from && f.ts <= now).forEach(f => { const d = dateOf(f.ts); byDay.set(d, [...(byDay.get(d) || []), f.name]); });
+    const foods = [...byDay.entries()].map(([d, names]) => `${d}${colon()}${names.join(', ')}`);
+    secs.push({ key: 'feed', title: l.smFeed, rows: fRows, items: foods.length ? [[l.smNewFoods, foods]] : [] });
+    // diapers
+    const diapers = inP.filter(e => e.type === 'poop'), anoms = diapers.filter(e => e.anomaly && hasPoop(e)).map(e => `${at(e)}${colon()}${anomalyLabelFor(e)}`);
+    secs.push({ key: 'diaper', title: l.smDiaper, rows: diapers.length ? [[l.smPees, perDay(diapers.filter(hasPee).length)], [l.smPoos, perDay(diapers.filter(hasPoop).length)]] : [], items: anoms.length ? [[l.smAnoms, anoms]] : [] });
+    // health (measurements belong to the growth page)
+    const obs = inP.filter(e => e.type === 'obs' && e.obs !== 'measure');
+    const hRows = [], spit = obs.filter(e => e.obs === 'spitup').length, cough = obs.filter(e => e.obs === 'cough').length;
+    if (spit) hRows.push([l.smSpit, String(spit)]);
+    if (cough) hRows.push([l.smCough, String(cough)]);
+    const events = obs.filter(e => e.obs !== 'spitup' && e.obs !== 'cough').map(e => `${at(e)}${colon()}${obsLine(e)}`);
+    secs.push({ key: 'health', title: l.smHealth, rows: hRows, items: events.length ? [[l.smEvents, events]] : [] });
+    const kid = curKid();
+    return { n, days, from, to: now, kid, empty: !inP.length, secs,
+      head: l.smOf(kidName(kid), kid.birth ? ageLabel(kid.birth) : ''), range: l.smRange(dateOf(from), dateOf(now), n) };
+  };
+  const summaryText = () => {
+    const l = L(), d = summaryData(), out = [d.head, d.range, ''];
+    if (d.empty) out.push(l.smNone, '');
+    else d.secs.forEach(s => {
+      out.push(s.title);
+      if (!s.rows.length && !s.items.length) out.push(`- ${l.smNoSec}`);
+      s.rows.forEach(([a, b]) => out.push(`- ${a}${colon()}${b}`));
+      s.items.forEach(([t, list]) => { out.push(`- ${t}${colon().trimEnd()}`); list.forEach(x => out.push(`   • ${x}`)); });
+      out.push('');
+    });
+    if (!d.empty && d.days < d.n) out.push(l.smAvgOn(d.days));
+    out.push(l.smFooter);
+    return out.join('\n');
+  };
+  const summaryHtml = () => {
+    const l = L(), d = summaryData();
+    const chips = SUM_DAYS.map(k => `<button class="fchip${d.n === k ? ' on' : ''}" ${attr('sumDays', k)}>${esc(l.smDays(k))}</button>`).join('');
+    const card = (s) => `<div class="panel plain sm-sec sm-${s.key}"><div class="vx-head">${esc(s.title)}</div>
+      ${!s.rows.length && !s.items.length ? `<div class="no-data s">${esc(l.smNoSec)}</div>` : ''}
+      ${s.rows.map(([a, b]) => `<div class="sm-row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}
+      ${s.items.map(([t, list]) => `<div class="sm-sub">${esc(t)}</div>${list.map(x => `<div class="sm-item">${esc(x)}</div>`).join('')}`).join('')}</div>`;
+    return `<div class="full graphs"><div class="full-in">
+      <div class="bar"><button class="back" ${attr('closeGrowth')}>‹ ${l.back}</button><div class="mid">${l.smTitle}${helpBtn('summary')}</div><span style="width:54px"></span></div>
+      <div class="vx-kid"><b>${esc(d.head)}</b><br>${esc(d.range)}</div>
+      <div class="fchips sm-days">${chips}</div>
+      <button class="btn-solid obs sm-copy" ${attr('copySummary')}>${l.smCopy}</button>
+      ${d.empty ? `<div class="panel plain"><div class="no-data s">${esc(l.smNone)}</div></div>` : d.secs.map(card).join('')}
+      ${!d.empty && d.days < d.n ? `<div class="vx-note">${esc(l.smAvgOn(d.days))}</div>` : ''}
+    </div></div>`;
+  };
+
+  // ---- growth (WHO charts) ----
+  const lmsAt = (key, m) => {
+    const t = WHO_LMS[key];
+    if (!t || !(m >= 0 && m <= 24)) return null;
+    const i = Math.min(Math.floor(m), 23), f = m - i;
+    return [0, 1, 2].map(j => t[i][j] + (t[i + 1][j] - t[i][j]) * f);
+  };
+  const lmsVal = ([L_, M, S], z) => (Math.abs(L_) < 1e-9 ? M * Math.exp(S * z) : M * Math.pow(1 + L_ * S * z, 1 / L_));
+  const lmsZ = ([L_, M, S], x) => (Math.abs(L_) < 1e-9 ? Math.log(x / M) / S : (Math.pow(x / M, L_) - 1) / (L_ * S));
+  const normCdf = (z) => {   // Abramowitz and Stegun 7.1.26
+    const x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + 0.3275911 * x);
+    const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+    return z >= 0 ? (1 + y) / 2 : (1 - y) / 2;
+  };
+  // percentile (0-100) of a value at an age in months, or null (no sex, outside 0-2 years)
+  const grPercentile = (sex, k, m, x) => { const p = lmsAt(`${sex}_${k}`, m); return p && x > 0 ? normCdf(lmsZ(p, x)) * 100 : null; };
+  const grPctText = (p) => { const l = L(); if (p == null) return ''; if (p < 1) return l.grLow; if (p > 99) return l.grHigh; return l.grPct(Math.round(p)); };
+  const measureEntries = () => {
+    const seen = new Set();
+    return [...state.logs, ...state.archive].filter(e => e && e.type === 'obs' && e.obs === 'measure' && !seen.has(e.id) && seen.add(e.id)).sort((a, b) => a.timestamp - b.timestamp);
+  };
+  const grChart = (sex, g, pts) => {
+    const key = `${sex}_${g.k}`, W = 340, H = 240, pl = 34, pr = 26, pt = 10, pb = 30;
+    const curve = (z) => { const out = []; for (let m = 0; m <= 24; m += 0.5) out.push([m, lmsVal(lmsAt(key, m), z)]); return out; };
+    const lines = GR_LINES.map(([p, z]) => ({ p, c: curve(z) }));
+    const vals = [...lines[0].c.map(c => c[1]), ...lines[4].c.map(c => c[1]), ...pts.map(p => p.v)];
+    const lo = Math.floor(Math.min(...vals) / g.step) * g.step, hi = Math.ceil(Math.max(...vals) / g.step) * g.step;
+    const X = (m) => pl + (m / 24) * (W - pl - pr), Y = (v) => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
+    const path = (c) => c.map(([m, v], i) => `${i ? 'L' : 'M'}${X(m).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+    const band = `${path(lines[4].c)}${lines[0].c.slice().reverse().map(([m, v]) => `L${X(m).toFixed(1)},${Y(v).toFixed(1)}`).join('')}Z`;
+    let grid = '';
+    for (let v = lo; v <= hi + 1e-9; v += g.step) grid += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" class="gr-grid"/><text x="${pl - 5}" y="${Y(v) + 3.5}" class="gr-yl">${v}</text>`;
+    for (let m = 0; m <= 24; m += 3) grid += `<line x1="${X(m)}" x2="${X(m)}" y1="${pt}" y2="${H - pb}" class="gr-grid"/><text x="${X(m)}" y="${H - pb + 13}" class="gr-xl">${m}</text>`;
+    const curves = lines.map(({ p, c }) => `<path d="${path(c)}" class="gr-line${p === 50 ? ' med' : p === 15 || p === 85 ? ' dash' : ''}"/><text x="${W - pr + 3}" y="${Y(c[c.length - 1][1]) + 3.5}" class="gr-pl">${p}</text>`).join('');
+    const shown = pts.filter(p => p.m <= 24);
+    const dots = (shown.length > 1 ? `<path d="${path(shown.map(p => [p.m, p.v]))}" class="gr-kid"/>` : '')
+      + shown.map((p, i) => `<circle cx="${X(p.m).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${i === shown.length - 1 ? 5 : 3.5}" class="gr-dot"/>`).join('');
+    return `<svg class="gr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(L()[MEAS.find(x => x[0] === g.f)[1]])}">
+      <path d="${band}" class="gr-band"/>${grid}${curves}${dots}
+      <text x="${(pl + W - pr) / 2}" y="${H - 3}" class="gr-xl">${esc(L().grAxis)}</text><text x="4" y="${pt + 2}" class="gr-unit">${g.unit}</text></svg>`;
+  };
+  const growthHtml = () => {
+    const l = L(), kid = curKid(), birth = parseBirth(kid.birth), sex = kid.sex === 'f' || kid.sex === 'm' ? kid.sex : '';
+    const all = measureEntries(), tab = GR_METRICS.some(g => g.k === state.growthTab) ? state.growthTab : 'w', g = GR_METRICS.find(x => x.k === tab);
+    const ageM = (e) => (birth ? (e.timestamp - birth.getTime()) / MONTH_MS : null);
+    const pts = birth ? all.filter(e => e[g.f] && ageM(e) >= 0).map(e => ({ e, m: ageM(e), v: +e[g.f] })) : [];
+    const pct = (e, k, f) => (sex && birth && ageM(e) >= 0 ? grPercentile(sex, k, ageM(e), +e[f]) : null);
+    const lastE = [...all].reverse().find(e => e[g.f]);
+    const when = (e) => [shortDate(new Date(e.timestamp)), kid.birth && ageM(e) >= 0 ? ((ageParts(kid.birth, new Date(e.timestamp)) || {}).total === 0 ? l.grBirth : l.grAt(ageLabel(kid.birth, new Date(e.timestamp)))) : ''].filter(Boolean).join(' · ');
+    const fix = !birth ? l.grNoBirth(kidName(kid)) : !sex ? l.grNoSex(kidName(kid)) : '';
+    const tabs = GR_METRICS.map(x => `<button ${attr('growthTab', x.k)} class="${x.k === tab ? 'on' : ''}">${esc(l[MEAS.find(m => m[0] === x.f)[1]])}</button>`).join('');
+    const last = lastE ? (() => {
+      const p = grPctText(pct(lastE, g.k, g.f));
+      return `<div class="big-row"><span class="big">${esc(tempText(lastE[g.f]))}</span><span class="big-unit">${g.unit}</span></div>
+        <div class="big-sub">${esc(when(lastE))}${p ? `<br><b class="gr-pct">${esc(p)}</b>` : ''}</div>`;
+    })() : `<div class="no-data s">${esc(all.length ? l.grNoneTab : l.grNone)}</div>`;
+    const list = [...all].reverse().map(e => {
+      const vals = MEAS.map(([k, , , u]) => {
+        if (!e[k]) return '';
+        const gm = GR_METRICS.find(x => x.f === k), p = grPctText(pct(e, gm.k, k));
+        return `${esc(l[MEAS.find(x => x[0] === k)[1]])} <b>${esc(tempText(e[k]))} ${u}</b>${p ? ` <span class="gr-p">(${esc(p)})</span>` : ''}`;
+      }).filter(Boolean).join('<br>');
+      return `<div class="vx-row"><span class="vx-ic">📏</span><span class="vx-txt"><small>${esc(when(e))}</small><span class="gr-vals">${vals}</span></span></div>`;
+    }).join('');
+    const over = birth && all.some(e => ageM(e) > 24);
+    return `<div class="full graphs"><div class="full-in">
+      <div class="bar"><button class="back" ${attr('closeGrowth')}>‹ ${l.back}</button><div class="mid">${l.grTitle}${helpBtn('growth')}</div><span style="width:54px"></span></div>
+      <div class="vx-kid">${kid.sex === 'f' ? '👧' : kid.sex === 'm' ? '👦' : '👶'} <b>${esc(kidName(kid))}</b>${kid.birth ? ` · ${esc(ageLabel(kid.birth))}` : ''}</div>
+      ${fix ? `<div class="panel plain gr-fix"><div class="set-help">${esc(fix)}</div><button class="rules-link" ${attr('editChild')}>${l.grFix}</button></div>` : ''}
+      <div class="tabs gr-tabs">${tabs}</div>
+      <div class="panel summary gr-last"><div class="ph">${esc(l.grLast)} · ${esc(l[MEAS.find(m => m[0] === g.f)[1]])}</div>${last}</div>
+      ${!fix ? `<div class="panel gr-chart">${grChart(sex, g, pts)}<div class="gr-legend">${esc(l.grLegend)}</div></div>` : ''}
+      ${over ? `<div class="vx-note">${esc(l.grOver)}</div>` : ''}
+      ${all.length ? `<div class="panel plain vx-sec gr-list"><div class="vx-head">${esc(l.grList)} <span>${all.length}</span></div>${list}</div>` : ''}
+      <div class="vx-note">${esc(l.grNote)}</div>
+    </div></div>`;
+  };
+
   // list of children: switch, add, edit
   const childPickerHtml = () => {
     if (!state.childPicker) return '';
@@ -3285,15 +3670,16 @@
   let navStack = [];          // levels above the home screen: { view, overlay }
   let navPending = [];        // entries to push once a programmatic "back" has finished
   let navPopping = false;     // a programmatic "back" is under way
-  const overlayOpen = () => !!(state.poopPicker || state.obsPicker || state.obsForm || state.rulesOpen || state.childPicker || state.profileForm || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen || (state.posEdit && state.view === state.posEdit.type) || state.resumePrompt != null || !!state.fillPrompt);
-  const closeOverlays = () => Object.assign(state, { poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, obsForm: null, rulesOpen: false, childPicker: false, profileForm: null, deleteChildAsk: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null, posEdit: null, resumePrompt: null, fillPrompt: null, fillSide: null });
-  const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan', 'vax'].includes(v) || ((v === 'sleep' || v === 'eat') && !!state.timers[v]);
+  const overlayOpen = () => !!(state.restoreAsk || state.poopPicker || state.obsPicker || state.obsForm || state.rulesOpen || state.childPicker || state.profileForm || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.editDraft || state.shareChoice || state.importOpen || (state.posEdit && state.view === state.posEdit.type) || state.resumePrompt != null || !!state.fillPrompt);
+  const closeOverlays = () => Object.assign(state, { restoreAsk: null, poopPicker: false, poopSel: emptyPoopSel(), anomalyOn: false, anomalyKind: null, anomalyNote: '', obsPicker: false, obsForm: null, rulesOpen: false, childPicker: false, profileForm: null, deleteChildAsk: false, switchPrompt: null, sidePrompt: null, deleteTarget: null, editDraft: null, mismatchPrompt: false, shareChoice: false, importOpen: false, importText: '', importInfo: null, posEdit: null, resumePrompt: null, fillPrompt: null, fillSide: null });
+  const viewAvailable = (v) => ['home', 'graphs', 'archive', 'settings', 'plan', 'vax', 'growth', 'summary'].includes(v) || ((v === 'sleep' || v === 'eat') && !!state.timers[v]);
   const sameLevel = (a, b) => a.view === b.view && !!a.overlay === !!b.overlay && !!a.day === !!b.day && !!a.sub === !!b.sub && !!a.tour === !!b.tour;
   // the history the current screen needs: pages, then the one-day view of the trends, then a popup,
   // then the warning opened from the edit window (back closes only the warning)
   const navWanted = () => {
     const v = state.view, base = navStack.filter(l => !l.overlay && !l.day && !l.tour);
-    let pages = v === 'home' ? [] : base.length && base[base.length - 1].view === v ? base : [...base, { view: v }];
+    const at = base.findIndex(l => l.view === v);   // a page already open underneath: back to it
+    let pages = v === 'home' ? [] : at >= 0 ? base.slice(0, at + 1) : [...base, { view: v }];
     if (v === 'graphs' && state.selectedDay != null) pages = [...pages, { view: v, day: true }];
     if (overlayOpen()) pages = [...pages, { view: v, overlay: true }];
     if (state.mismatchPrompt && state.editDraft) pages = [...pages, { view: v, overlay: true, sub: true }];
@@ -3466,10 +3852,26 @@
     { key: 'health', t: ['Santé', 'Health'], r: [
       ['Régurgitation (lait, bébé RGO) et Toux : un toucher enregistre à l’heure actuelle.', 'Spit-up (milk, reflux baby) and Cough: one tap logs it at the current time.'],
       ['Vaccin : choix dans le calendrier vaccinal français 2026 (obligatoires, puis recommandés ou selon la situation, puis l’ancien méningocoque C à part), chaque groupe trié par l’âge de la 1re dose. Sous chaque vaccin, en petit : un ou deux noms commerciaux et les âges des doses. Ensuite, nom commercial et dose facultatifs. Le vaccin est obligatoire pour enregistrer.', 'Vaccine: pick from the 2026 French schedule (mandatory, then recommended or depending on the situation, then the former meningococcal C on its own), each group sorted by the age of the first dose. Under each vaccine, small: one or two brands and the ages of the doses. Then optional brand and dose. The vaccine is required to save.'],
+      ['Médicament : sous le bouton 💊 de la fenêtre Santé, la dernière prise (tous médicaments) ; dans la fenêtre, dès que le nom est choisi, la dernière prise de ce médicament (« il y a 3 h 20 »).', 'Medicine: under the 💊 button of the Health window, the last dose (any medicine); in the window, once the name is chosen, the last dose of that medicine (“3 h 20 ago”).'],
+      ['Paracétamol (Doliprane, Dafalgan, Efferalgan, Paracétamol… comptés ensemble) : un cadre orange prévient si la dernière prise date de moins de 6 h (avec l’heure de la prochaine prise possible) ou s’il y a déjà 4 prises sur les dernières 24 h. Repères de la notice de Doliprane 2,4 % suspension buvable (base de données publique des médicaments). On peut quand même enregistrer (« Enregistrer quand même »). Ce n’est pas un avis médical.', 'Paracetamol (Doliprane, Dafalgan, Efferalgan, Paracetamol… counted together): an orange box warns if the last dose was less than 6 h ago (with the time of the next possible dose) or if there are already 4 doses in the last 24 h. Guide from the Doliprane 2.4% oral suspension leaflet (French public medicines database). You can still save (“Save anyway”). This is not medical advice.'],
       ['Médicament : propositions en tapant, ou n’importe quel nom ; quantité libre facultative ; les 3 derniers médicaments sont proposés en tête.', 'Medicine: suggestions while typing, or any name; optional free amount; the last 3 medicines are offered at the top.'],
       ['Fièvre : température en °C facultative, entre 34 et 43 °C.', 'Fever: optional temperature in °C, between 34 and 43 °C.'],
       ['Vomi (nourriture digérée, maladie…) : taille petit, moyen ou gros, facultative. À ne pas confondre avec la régurgitation.', 'Vomit (digested food, illness…): size small, medium or large, optional. Not the same as spit-up.'],
+      ['Mesure : poids (kg, 0,5 à 30), taille (cm, 30 à 130) et tour de tête (cm, 20 à 60), chacun facultatif mais au moins un. Enregistrée à l’heure actuelle ; la date se change avec ✎ (par exemple pour une mesure prise chez le médecin).', 'Measurement: weight (kg, 0.5 to 30), length (cm, 30 to 130) and head circumference (cm, 20 to 60), each optional but at least one. Saved at the current time; change the date with ✎ (for example for a measurement taken at the doctor’s).'],
       ['Les anciennes remarques (pleurs, grimaces, hoquet, réveil en pleurs) restent affichées mais ne sont plus proposées.', 'Old notes (crying, grimacing, hiccups, woke up crying) are still shown but no longer offered.']
+    ] },
+    { key: 'summary', t: ['Résumé pour le médecin', 'Summary for the doctor'], r: [
+      ['S’ouvre avec « 🩺 Résumé pour le médecin » dans les statistiques. Il concerne l’enfant affiché, sur les 7, 14 ou 30 derniers jours (aujourd’hui compris).', 'Opens with “🩺 Summary for the doctor” in the statistics. It covers the child shown, over the last 7, 14 or 30 days (today included).'],
+      ['Sommeil : heures de dodo par jour, dodos par jour, plus long dodo. Repas : biberons et lait par jour, tétées par jour et leur durée moyenne, repas de diversification et aliments mangés pour la première fois. Couches : pipis et cacas par jour, anomalies avec leur date. Santé : nombre de régurgitations et de toux, puis fièvres, vomis, médicaments et vaccins avec leur date.', 'Sleep: hours asleep per day, sleeps per day, longest sleep. Feeds: bottles and milk per day, breastfeeds per day and their average length, solid food meals and foods eaten for the first time. Diapers: pees and poops per day, anomalies with their date. Health: number of spit-ups and coughs, then fevers, vomits, medicines and vaccines with their date.'],
+      ['Les moyennes par jour sont calculées sur les jours de la période depuis la toute première entrée (un nouveau-né a moins de jours) ; la page le précise alors.', 'Daily averages are worked out over the days of the period since the very first entry (a newborn has fewer days); the page then says so.'],
+      ['« Copier le résumé » copie le même contenu en texte simple, à coller dans un message.', '“Copy the summary” copies the same content as plain text, to paste into a message.']
+    ] },
+    { key: 'growth', t: ['Croissance', 'Growth'], r: [
+      ['S’ouvre avec « 📏 Croissance » dans les statistiques. Elle utilise les mesures notées dans Santé (accueil et archives) de l’enfant affiché.', 'Opens with “📏 Growth” in the statistics. It uses the measurements logged in Health (home screen and archive) of the child shown.'],
+      ['Courbes OMS de 0 à 2 ans, différentes pour les filles et les garçons : sans date de naissance ou sans sexe dans le profil, les mesures sont listées sans courbe ni percentile.', 'WHO charts from 0 to 2 years, different for girls and boys: without a date of birth or sex in the profile, measurements are listed without a chart or percentile.'],
+      ['Trois onglets : Poids, Taille, Tour de tête. Dernière mesure avec son percentile, puis la courbe : zone du 3e au 97e percentile, médiane (50e) en ligne pleine, 15e et 85e en pointillés, et les points de l’enfant.', 'Three tabs: Weight, Length, Head circumference. Last measurement with its percentile, then the chart: 3rd to 97th percentile area, median (50th) as a solid line, 15th and 85th dotted, and the child’s dots.'],
+      ['Percentile : part des enfants du même âge et du même sexe qui ont une mesure plus petite. En dessous de 1 ou au-dessus de 99, il est affiché ainsi.', 'Percentile: share of children of the same age and sex with a smaller measurement. Below 1 or above 99, it is shown that way.'],
+      ['Les percentiles peuvent un peu différer de ceux du carnet de santé français (courbes 2018). Repère, pas un avis médical.', 'Percentiles may differ a little from those of the French health record (2018 charts). A guide, not medical advice.']
     ] },
     { key: 'vaxbook', t: ['Carnet de vaccins', 'Vaccine book'], r: [
       ['S’ouvre avec « 📒 Carnet de vaccins » en bas de la fenêtre Santé. Il est calculé d’après la date de naissance de l’enfant affiché et les vaccins notés dans Santé (accueil et archives).', 'Opens with “📒 Vaccine book” at the bottom of the Health window. It is worked out from the date of birth of the child shown and the vaccines logged in Health (home screen and archive).'],
@@ -3519,6 +3921,7 @@
     ] },
     { key: 'copy', t: ['Copies et export Excel', 'Copies and Excel export'], r: [
       ['« Copier les données » : Les lire (texte lisible), Un autre téléphone (texte codé) ou Pour un tableur (Excel). Seules les entrées de l’accueil sont copiées.', '“Copy all data”: To read (plain text), Another phone (coded text) or For a spreadsheet (Excel). Only home-screen entries are copied.'],
+      ['« Copier les dodos », « Copier les repas », « Copier les couches », « Copier la santé » (en bas d’une carte ouverte) : toutes les entrées de ce type, celles de l’accueil et celles des archives, en texte lisible.', '“Copy sleep data”, “Copy feed data”, “Copy diaper data”, “Copy health data” (at the bottom of an open card): every entry of that type, on the home screen and in the archive, as plain text.'],
       ['Ordre : dodos, endormissements, repas, diversifications, couches, santé ; du plus ancien au plus récent.', 'Order: sleeps, falling asleep, feeds, solid food, poops, health; oldest first.'],
       ['Excel : une ligne par entrée, cases séparées par « ; », sans unités ; les cases vides sont gardées.', 'Excel: one line per entry, cells separated by “;”, no units; empty cells are kept.'],
       ['Dodo : « Dodo 44min;31/12;10:00;11:00;EB10:00;DB10:06;… » (E / D = état, C / P / S / B = type, puis l’heure de départ).', 'Sleep: “Sleep 44min;31/12;10:00;11:00;EB10:00;DB10:06;…” (E / D = state, C / P / S / B = type, then the start time).']
@@ -3546,7 +3949,9 @@
     { key: 'data', t: ['Données', 'Data'], r: [
       ['Les données restent sur le téléphone ; rien n’est envoyé sur Internet.', 'The data stays on the phone; nothing is sent over the Internet.'],
       ['Chaque enfant a ses données à part sur le téléphone.', 'Each child’s data is kept apart on the phone.'],
-      ['Pas de sauvegarde ni de synchronisation automatique : utilisez le transfert ou copiez les données.', 'No automatic backup or sync: use the transfer or copy the data.'],
+      ['Pas de sauvegarde ni de synchronisation automatique : enregistrez vous-même une sauvegarde (Réglages › Saisie et données › Sauvegarde), ou utilisez le transfert.', 'No automatic backup or sync: save a backup yourself (Settings › Entries and data › Backup), or use the transfer.'],
+      ['Sauvegarde : un fichier little-tracker-AAAA-MM-JJ.json dans Téléchargements, avec tous les enfants, leurs entrées, archives, chronos et réglages, et la langue.', 'Backup: a file little-tracker-YYYY-MM-DD.json in Downloads, with every child, their entries, archive, timers and settings, and the language.'],
+      ['Restaurer : choisir le fichier ; une fenêtre montre sa date et les enfants qu’il contient ; « Tout remplacer » remplace TOUT le contenu de l’appli par la sauvegarde, puis l’appli se recharge. Si l’écriture échoue, rien n’est changé.', 'Restore: pick the file; a window shows its date and the children it holds; “Replace everything” replaces ALL the app’s content with the backup, then the app reloads. If writing fails, nothing is changed.'],
       ['Effacer les données de l’appli (ou la désinstaller) supprime tout.', 'Clearing the app’s data (or uninstalling it) deletes everything.']
     ] }
   ];
@@ -3624,11 +4029,26 @@
       { s: '[data-a="obsKind"][data-v="spitup"]', t: ['Régurgitation (lait, bébé RGO) : un toucher enregistre tout de suite.', 'Spit-up (milk, reflux baby): one tap logs it right away.'] },
       { s: '[data-a="obsKind"][data-v="cough"]', t: ['Toux : un toucher enregistre tout de suite.', 'Cough: one tap logs it right away.'] },
       { s: '[data-a="obsKind"][data-v="vaccine"]', t: ['Vaccin : ouvre une fenêtre. Les vaccins sont triés par âge de la 1re dose, avec en petit un ou deux noms commerciaux et les âges des doses ; ensuite, nom commercial et dose facultatifs.', 'Vaccine: opens a window. Vaccines are sorted by the age of the first dose, with one or two brands and the ages of the doses in small; then optional brand and dose.'] },
-      { s: '[data-a="obsKind"][data-v="med"]', t: ['Médicament : nom (propositions ou texte libre) et quantité facultative.', 'Medicine: name (suggestions or free text) and optional amount.'] },
+      { s: '[data-a="obsKind"][data-v="med"]', t: ['Médicament : nom (propositions ou texte libre) et quantité facultative. La dernière prise s’affiche ; pour le paracétamol, un cadre prévient si la prise est trop proche (moins de 6 h) ou s’il y en a déjà 4 en 24 h.', 'Medicine: name (suggestions or free text) and optional amount. The last dose shows; for paracetamol, a box warns if the dose is too close (less than 6 h) or if there are already 4 in 24 h.'] },
       { s: '[data-a="obsKind"][data-v="fever"]', t: ['Fièvre : température facultative.', 'Fever: optional temperature.'] },
       { s: '[data-a="obsKind"][data-v="vomit"]', t: ['Vomi : taille facultative (différent de la régurgitation).', 'Vomit: optional size (not the same as spit-up).'] },
+      { s: '[data-a="obsKind"][data-v="measure"]', t: ['Mesure : poids, taille et tour de tête, pour les courbes de croissance.', 'Measurement: weight, length and head circumference, for the growth charts.'] },
       { s: '[data-a="openVaxBook"]', t: ['Le carnet de vaccins : doses faites, à faire, en retard et à venir, d’après la date de naissance.', 'The vaccine book: doses done, due, overdue and to come, from the date of birth.'] }
     ], rules: ['health'] },
+    summary: { steps: [
+      { t: ['Le résumé de l’enfant affiché, à montrer ou envoyer au médecin.', 'The summary of the child shown, to show or send to the doctor.'] },
+      { s: '.sm-days', t: ['Choisissez la période : 7, 14 ou 30 derniers jours.', 'Pick the period: last 7, 14 or 30 days.'] },
+      { s: '.sm-copy', t: ['Copie le résumé en texte simple, à coller dans un message.', 'Copies the summary as plain text, to paste into a message.'] },
+      { s: '.sm-sec', t: ['Une carte par thème : sommeil, repas, couches, santé.', 'One card per topic: sleep, feeds, diapers, health.'] }
+    ], rules: ['summary'] },
+    growth: { steps: [
+      { t: ['La croissance de l’enfant affiché, d’après les mesures notées avec 📏 Mesure dans Santé.', 'The growth of the child shown, from the measurements logged with 📏 Measurement in Health.'] },
+      { s: '.gr-fix', t: ['Il manque la date de naissance ou le sexe : complétez le profil pour voir les courbes.', 'The date of birth or sex is missing: complete the profile to see the charts.'] },
+      { s: '.gr-tabs', t: ['Choisissez : poids, taille ou tour de tête.', 'Pick: weight, length or head circumference.'] },
+      { s: '.gr-last', t: ['La dernière mesure, sa date, l’âge et son percentile.', 'The last measurement, its date, the age and its percentile.'] },
+      { s: '.gr-chart', t: ['La courbe OMS de 0 à 2 ans avec les points de l’enfant.', 'The WHO chart from 0 to 2 years with the child’s dots.'] },
+      { s: '.gr-list', t: ['Toutes les mesures, avec leurs percentiles. Pour en modifier une : ✎ dans la carte Santé ou les archives.', 'All measurements, with their percentiles. To change one: ✎ in the Health card or the archive.'] }
+    ], rules: ['growth'] },
     vax: { steps: [
       { t: ['Le carnet de vaccins de l’enfant affiché, calculé d’après sa date de naissance et les vaccins notés dans Santé.', 'The vaccine book of the child shown, worked out from their date of birth and the vaccines logged in Health.'] },
       { s: '.vx-nobirth', t: ['Sans date de naissance, les dates prévues ne peuvent pas être calculées : ajoutez-la ici.', 'Without a date of birth, the due dates cannot be worked out: add it here.'] },
@@ -3638,6 +4058,8 @@
     ], rules: ['vaxbook'] },
     graphs: { steps: [
       { s: '.graphs .tabs', t: ['Choisissez : sommeil, repas ou couches (pipis et cacas).', 'Pick: sleep, feeds or diapers (pees and poops).'] },
+      { s: '[data-a="openSummary"]', t: ['Le résumé pour le médecin : sommeil, repas, couches et santé sur 7, 14 ou 30 jours, à copier.', 'The summary for the doctor: sleep, feeds, diapers and health over 7, 14 or 30 days, to copy.'] },
+      { s: '[data-a="openGrowth"]', t: ['La page Croissance : poids, taille et tour de tête sur les courbes OMS.', 'The Growth page: weight, length and head circumference on the WHO charts.'] },
       { s: '.graphs .summary', t: ['Le résumé des 7 derniers jours.', 'The summary of the last 7 days.'] },
       { s: '.graphs .bars', t: ['Un jour par barre : toucher une barre affiche le détail de ce jour sur 24 h.', 'One day per bar: tap a bar to see that day over 24 hours.'] },
       { t: ['Plus bas : la répartition par heure et la durée ou le volume selon l’heure, sur 3 semaines.', 'Further down: the spread by hour and the length or volume by time of day, over 3 weeks.'] }
@@ -3673,6 +4095,7 @@
       { s: '[data-set="cons"]', open: 'poop', t: ['🧷 Couches › Consistance des cacas : propose liquide, purée ou solide dans la fenêtre Couche (avec un caca). Désactivée, celles déjà saisies sont gardées. Par défaut : activé.', '🧷 Diapers › Poop consistency: offers liquid, mushy or solid in the Diaper window (with a poop). When off, those already saved are kept. Default: on.'] },
       { s: '[data-set="routine"]', open: 'day', t: ['🌆 Journée › Routine du soir et dodo de nuit : début de la routine, heure du dodo de nuit et dernier repas hors routine. Utilisés par la frise et l’allongement du matin. Par défaut : 18:00 / 19:00 / 17:00.', '🌆 Day › Evening routine and night sleep: routine start, night sleep time and last feed outside the routine. Used by the day plan and the morning extra. Default: 6:00 PM / 7:00 PM / 5:00 PM.'] },
       { s: '[data-set="durLink"]', open: 'data', t: ['✎ Saisie et données › La durée modifie l’heure de fin : activé, changer la durée dans ✎ déplace l’heure de fin ; désactivé, seule la durée change et une alerte prévient si les heures ne correspondent plus. Par défaut : activé.', '✎ Entries and data › Length changes the end time: on, changing the length in ✎ moves the end time; off, only the length changes and a warning shows if the times no longer match. Default: on.'] },
+      { s: '[data-set="backup"]', open: 'data', t: ['Sauvegarde : enregistrer tout le contenu de l’appli dans un fichier (Téléchargements), ou restaurer un fichier, ce qui remplace tout après confirmation. Aucun rappel automatique.', 'Backup: save everything in the app to a file (Downloads), or restore a file, which replaces everything after confirmation. No automatic reminder.'] },
       { s: '[data-set="import"]', open: 'data', t: ['Importer des données : coller le message envoyé par un autre téléphone (« Copier les données » › « Un autre téléphone »). Réimporter ne crée pas de doublon.', 'Import data: paste the message sent from another phone (“Copy all data” › “Another phone”). Importing again adds no duplicate.'] }
     ], rules: ['settings', 'profile', 'transfer', 'back', 'data'] }
   };
@@ -3682,7 +4105,7 @@
   // the guide of the screen shown (none while another window is open)
   const guideKey = () => {
     if (state.editDraft || state.switchPrompt != null || state.sidePrompt || state.deleteTarget != null || state.shareChoice || state.importOpen
-      || state.posEdit || state.resumePrompt != null || state.fillPrompt || state.obsForm || state.rulesOpen || state.mismatchPrompt || state.childPicker || state.profileForm) return null;
+      || state.posEdit || state.resumePrompt != null || state.fillPrompt || state.obsForm || state.rulesOpen || state.mismatchPrompt || state.childPicker || state.profileForm || state.restoreAsk) return null;
     if (state.poopPicker) return 'poop';
     if (state.obsPicker) return 'obs';
     const v = state.view;
@@ -3824,7 +4247,9 @@
       + (v === 'settings' ? settingsHtml() : '')
       + (v === 'plan' ? planHtml() : '')
       + (v === 'vax' ? vaxBookHtml() : '')
-      + switchHtml() + resumeHtml() + sideHtml() + fillHtml() + posEditHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + obsFormHtml() + deleteHtml() + editHtml() + mismatchHtml() + rulesHtml() + childPickerHtml() + profileFormHtml() + deleteChildHtml()
+      + (v === 'growth' ? growthHtml() : '')
+      + (v === 'summary' ? summaryHtml() : '')
+      + switchHtml() + resumeHtml() + sideHtml() + fillHtml() + posEditHtml() + shareHtml() + importHtml() + poopHtml() + obsHtml() + obsFormHtml() + deleteHtml() + editHtml() + mismatchHtml() + rulesHtml() + childPickerHtml() + profileFormHtml() + deleteChildHtml() + restoreHtml()
       + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : '');
     window.scrollTo(0, winY);
     [...root.querySelectorAll('.full, .modal, .sheet')].forEach((el, i) => { if (scrolls[i]) el.scrollTop = scrolls[i]; });
@@ -4013,6 +4438,7 @@
 
   checkCountdown();
   render();
+  try { if (sessionStorage.getItem('ict_restored')) { sessionStorage.removeItem('ict_restored'); showToast(L().bkDone); } } catch (e) {}
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
